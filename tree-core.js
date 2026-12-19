@@ -1,0 +1,815 @@
+const LINEAGE_77 = window.LINEAGE_77;
+    const DEFAULT_MEMBERS = window.DEFAULT_MEMBERS;
+
+
+
+    const MEMBERS_KEY = 'fazara_hub_members_v5_full';
+    const LOGS_KEY = 'fazara_hub_logs_v1';
+    const EDITOR_KEY = 'fazara_hub_editor_v1';
+
+    let members = [];
+    let logs = [];
+    let lineageFilter = 'all';
+
+    function loadData() {
+      try {
+        const m = localStorage.getItem(MEMBERS_KEY);
+        members = m ? JSON.parse(m) : DEFAULT_MEMBERS.slice();
+      } catch (e) { members = DEFAULT_MEMBERS.slice(); }
+
+      try {
+        const l = localStorage.getItem(LOGS_KEY);
+        logs = l ? JSON.parse(l) : [
+          { id: 'l0', type: 'add', editor: 'سليمان رمضان', target: 'شجرة العائلة', detail: 'استيراد الشجرة الكاملة من ملفات CSV الرسمية لقبيلة فزارة (505 فردًا مترابطًا + عمود النسب الكامل حتى آدم عليه السلام)', time: new Date().toLocaleString('ar-EG') }
+        ];
+      } catch (e) { logs = []; }
+
+      try {
+        const ed = localStorage.getItem(EDITOR_KEY);
+        if (ed) document.getElementById('editorNameInput').value = ed;
+      } catch (e) {}
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+        localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+      } catch (e) {}
+      // Cloud sync now happens per-document (fazara_members & fazara_logs collections)
+    }
+
+    window.getSeedMembers = () => (members && members.length ? members : DEFAULT_MEMBERS);
+    window.applyRemoteData = function(remoteMembers, remoteLogs) {
+      members = remoteMembers;
+      logs = remoteLogs;
+      try {
+        localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+        localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+      } catch (e) {}
+      updateStats();
+      renderTree();
+      renderDirectory();
+      renderLogs();
+    };
+
+    function getEditorName() {
+      const val = document.getElementById('editorNameInput').value.trim();
+      return val || 'زائر غير مسمى';
+    }
+
+    function addLog(type, target, detail) {
+      const entry = {
+        id: 'l_' + Date.now() + '_' + Math.floor(Math.random()*999),
+        type,
+        editor: getEditorName(),
+        target,
+        detail,
+        time: new Date().toLocaleString('ar-EG'),
+        ts: Date.now()
+      };
+      logs.unshift(entry);
+      if (logs.length > 200) logs = logs.slice(0, 200);
+      saveData();
+      if (typeof window.cloudSaveLog === 'function') window.cloudSaveLog(entry);
+      renderLogs();
+      updateStats();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function initials(name) {
+      const parts = String(name || 'ع').trim().split(/\s+/);
+      return (parts[0][0] || 'ع') + (parts[1] ? parts[1][0] : '');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function updateStats() {
+      document.getElementById('statMembers').textContent = members.length;
+      document.getElementById('statPhones').textContent = members.filter(m => m.phone && m.phone.trim()).length;
+      document.getElementById('statLineage').textContent = LINEAGE_77.length;
+      document.getElementById('statLogs').textContent = logs.length;
+      const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = members.length;
+      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = members.filter(m => m.phone && m.phone.trim()).length;
+      const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = logs.length;
+    }
+
+    const MY_LINEAGE_PATH = ["f_412339", "f_412338", "f_412337", "f_412336", "f_412312", "f_412315", "f_412308", "f_412307", "f_412304", "f_412303", "f_412219", "f_412217", "f_412215", "f_412211", "f_412161", "f_412154", "f_412148", "f_412146"];
+    let expandedNodes = new Set(MY_LINEAGE_PATH);
+    function singleCardName(name) { return String(name || '').trim().split(/\\s+/)[0] || '—'; }
+    function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
+      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-open-add-menu="'+id+'" title="إضافة">＋</button><div class="smart-add-menu hidden" data-add-menu="'+id+'"><button type="button" data-add-kind="child" data-person="'+id+'">ابن</button><button type="button" data-add-kind="sibling" data-person="'+id+'">أخ</button></div></div>';
+
+      const hasPhone = m.phone && m.phone.trim();
+      const hasAddr = m.address && m.address.trim();
+
+      if (compactMode) {
+        const metaParts = [];
+        if (hasPhone) metaParts.push('📞 ' + m.phone);
+        if (hasAddr) metaParts.push('📍 ' + m.address);
+        const displayName = isRoot && m.name.length > 52 ? 'سيف الدين الفزاري (النسب الكامل حتى إبراهيم)' : singleCardName(m.name);
+        const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
+        return `
+          <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
+            <div class="mini-chip-main" ${clickAttr} title="${esc(m.name)}">
+              <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
+              <div style="min-width:0; flex:1 1 auto;">
+                <div class="mini-chip-name">${esc(displayName)}</div>
+                ${metaParts.length ? `<div class="mini-chip-meta">${esc(metaParts.join(' · '))}</div>` : ''}
+              </div>
+              ${childCount > 0 ? `<span class="mini-chip-count ${isExpanded ? 'open' : ''}">${isExpanded ? '▾' : '▸'} ${childCount}</span>` : ''}
+            </div>
+            ${quickActions(m.id)}
+            <div class="mini-chip-btns no-print">
+              <button type="button" class="ico-btn ico-add" data-add-under="${m.id}" title="إضافة ابن">+</button>
+              <button type="button" class="ico-btn" data-edit="${m.id}" title="تعديل / بيانات الاتصال">✎</button>
+              ${m.parentId ? `<button type="button" class="ico-btn ico-del" data-del="${m.id}" title="حذف">×</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      const phoneHtml = hasPhone ? `<span>📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a></span>` : '';
+      const addrHtml = hasAddr ? `<span>📍 ${esc(m.address)}</span>` : '';
+      const showContactRow = hasPhone || hasAddr || (m.note && m.note.trim());
+
+      return `
+        <div class="person-card ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
+          <div class="person-head" ${isRoot ? 'style="justify-content:center;"' : ''}>
+            <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
+            <div style="text-align:right; min-width:0;">
+              <div class="p-name" title="${esc(m.name)}">${esc(singleCardName(m.name))}</div>
+          ${quickActions(m.id)}
+              <span class="p-role ${roleClass}">${esc(m.role || 'فرد في العائلة')}</span>
+            </div>
+          </div>
+          ${showContactRow ? `<div class="p-contact" ${isRoot ? 'style="justify-content:center;"' : ''}>
+            ${addrHtml}
+            ${phoneHtml}
+            ${m.note ? `<span style="color:#0f766e;">📝 ${esc(m.note)}</span>` : ''}
+          </div>` : ''}
+          <div class="p-actions no-print" ${isRoot ? 'style="justify-content:center;"' : ''}>
+            <button type="button" class="btn-light btn-sm" data-edit="${m.id}">✏️ تعديل</button>
+            <button type="button" class="btn-primary btn-sm" data-add-under="${m.id}">+ إضافة ابن</button>
+            ${childCount > 0 ? `<button type="button" class="btn-sky btn-sm" data-toggle-branch="${m.id}">${isExpanded ? `▾ إخفاء (${childCount})` : `▸ عرض (${childCount})`}</button>` : ''}
+            ${m.parentId ? `<button type="button" class="btn-danger btn-sm" data-del="${m.id}">حذف</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildChildrenMap() {
+      const map = new Map();
+      for (const m of members) {
+        const pid = m.parentId || '';
+        if (!map.has(pid)) map.set(pid, []);
+        map.get(pid).push(m);
+      }
+      return map;
+    }
+
+    function renderSubtree(parentId, colorClass, roleClass, q, cmap) {
+      const kids = cmap.get(parentId) || [];
+      if (!kids.length) return '';
+      const qLow = q ? q.toLowerCase() : '';
+      return kids.map(k => {
+        const kKids = cmap.get(k.id) || [];
+        const isExpanded = !!qLow || expandedNodes.has(k.id);
+        const sub = (kKids.length && isExpanded) ? renderSubtree(k.id, colorClass, roleClass, q, cmap) : '';
+        const hay = (k.name + ' ' + (k.role||'') + ' ' + (k.phone||'') + ' ' + (k.address||'') + ' ' + (k.note||'')).toLowerCase();
+        const matches = !qLow || hay.includes(qLow);
+        if (!matches && !sub) return '';
+        return `
+          <div>
+            ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, isExpanded)}
+            ${sub ? `<div class="children-stack">${sub}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBranchLevel(parentId, colorClass, roleClass, cmap) {
+      const kids = cmap.get(parentId) || [];
+      if (!kids.length) return '';
+      return `<div class="branch-level">${kids.map(k => {
+        const kKids = cmap.get(k.id) || [];
+        return `<div class="branch-node">
+          ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
+          ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap)}</div>` : ''}
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    let focusId = 'f_412339';
+    let showWholeTree = true;
+    let inlineMode = ''; // '' | 'edit' | 'add'
+
+    function fitRadialTree() {
+      const stage = document.querySelector('.radial-stage');
+      const inner = document.getElementById('radialInner');
+      if (!stage || !inner) return;
+      inner.style.setProperty('zoom', '1', 'important');
+      inner.style.transform = 'none';
+      requestAnimationFrame(() => {
+        const available = Math.max(260, stage.clientWidth - 24);
+        const naturalWidth = Math.max(inner.scrollWidth, inner.getBoundingClientRect().width);
+        const scale = Math.max(0.22, Math.min(1, available / naturalWidth));
+        inner.style.setProperty('zoom', String(scale), 'important');
+        stage.scrollTo({ left: 0, top: 0, behavior: 'auto' });
+      });
+    }
+
+    function buildPathUp(id, byId) {
+      const path = [];
+      let cur = id;
+      let guard = 0;
+      while (cur && byId.has(cur) && guard++ < 40) {
+        path.push(byId.get(cur));
+        cur = byId.get(cur).parentId;
+      }
+      return path.reverse();
+    }
+
+    function drawSmartConnectors() {
+      const root = document.getElementById('fluidTreeRoot');
+      if (!root || !root.classList.contains('whole-tree-root')) return;
+      const NS = 'http://www.w3.org/2000/svg';
+      const levels = root.querySelectorAll('.whole-tree-branches, .branch-level');
+      levels.forEach(level => {
+        const nodes = [...level.children].filter(el =>
+          el.classList.contains('branch-node') || el.classList.contains('whole-tree-branch')
+        );
+        let svg = level.querySelector(':scope > .smart-connector-svg');
+        if (!svg) {
+          svg = document.createElementNS(NS, 'svg');
+          svg.setAttribute('class', 'smart-connector-svg');
+          svg.setAttribute('aria-hidden', 'true');
+          level.prepend(svg);
+        }
+        if (!nodes.length) { svg.innerHTML = ''; return; }
+
+        const lr = level.getBoundingClientRect();
+        const sx = lr.width / Math.max(1, level.offsetWidth);
+        const sy = lr.height / Math.max(1, level.offsetHeight);
+        const centers = nodes.map(node => {
+          const card = node.querySelector(':scope > .person-card');
+          if (!card) return null;
+          const r = card.getBoundingClientRect();
+          return {
+            x: (r.left + r.width / 2 - lr.left) / (sx || 1),
+            y: (r.top - lr.top) / (sy || 1)
+          };
+        }).filter(Boolean);
+        if (!centers.length) { svg.innerHTML = ''; return; }
+
+        const width = Math.max(1, level.clientWidth);
+        const parentX = width / 2;
+        const endY = Math.max(34, Math.min(...centers.map(p => p.y)));
+        const busY = Math.min(19, endY * 0.48);
+        const height = Math.max(36, endY + 1);
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.innerHTML = '';
+
+        const path = document.createElementNS(NS, 'path');
+        let d = '';
+        if (centers.length === 1) {
+          const x = centers[0].x;
+          d = `M ${parentX} 0 C ${parentX} 12, ${x} ${busY + 10}, ${x} ${endY}`;
+        } else {
+          const minX = Math.min(...centers.map(p => p.x));
+          const maxX = Math.max(...centers.map(p => p.x));
+          // A curved drop from the parent, a shared family bus, then a smooth S-curve to every child.
+          const bend = Math.min(12, Math.max(5, (maxX - minX) * 0.025));
+          d = `M ${parentX} 0 C ${parentX} ${busY * 0.55}, ${parentX} ${busY - 3}, ${parentX + bend} ${busY} `;
+          d += `M ${minX} ${busY} L ${maxX} ${busY} `;
+          centers.forEach(p => {
+            const direction = p.x < parentX ? 1 : -1;
+            const dx = Math.min(22, Math.max(5, Math.abs(p.x - parentX) * 0.18)) * direction;
+            d += `M ${p.x} ${busY} C ${p.x + dx} ${busY}, ${p.x} ${endY - 12}, ${p.x} ${endY} `;
+          });
+        }
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#b88d3c');
+        path.setAttribute('stroke-width', '1.8');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('opacity', '.88');
+        path.setAttribute('vector-effect', 'non-scaling-stroke');
+        svg.appendChild(path);
+      });
+    }
+
+    function renderTree() {
+      const rootEl = document.getElementById('fluidTreeRoot');
+      if (!rootEl) return;
+      const cmap = buildChildrenMap();
+      const byId = new Map(members.map(m => [m.id, m]));
+
+      let focus = byId.get(focusId) || byId.get('f_412339') || byId.get('f_412146') || members[0];
+      if (!focus) { rootEl.innerHTML = ''; return; }
+      focusId = focus.id;
+
+      if (showWholeTree) {
+        const roots = cmap.get('') || members.filter(m => !m.parentId);
+        rootEl.classList.add('whole-tree-root');
+        rootEl.innerHTML = roots.map(r => {
+          const count = (cmap.get(r.id) || []).length;
+          const descendants = renderBranchLevel(r.id, 'av-teal', 'role-indigo', cmap);
+          return `<div class="whole-tree-branch">
+            ${renderPersonCard(r, 'av-amber', 'role-indigo', true, count, true)}
+            ${descendants ? `<div class="whole-tree-branches">${descendants}</div>` : ''}
+          </div>`;
+        }).join('');
+        requestAnimationFrame(() => requestAnimationFrame(drawSmartConnectors));
+        return;
+      }
+      rootEl.classList.remove('whole-tree-root');
+
+      const parent = focus.parentId ? byId.get(focus.parentId) : null;
+      const siblings = parent ? (cmap.get(parent.id) || []).filter(s => s.id !== focus.id) : [];
+      const kids = cmap.get(focus.id) || [];
+      const pathUp = buildPathUp(focus.id, byId);
+
+      const isLongRoot = focus.name.length > 48;
+      const focusDisplayName = isLongRoot ? 'سيف الدين الفزاري' : focus.name;
+      const focusSub = isLongRoot
+        ? 'عمود النسب الكامل حتى عدنان وإبراهيم عليهما السلام'
+        : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
+
+      const parentHtml = parent ? `
+        <div class="parent-pill-row">
+          <button type="button" class="parent-pill" data-focus="${parent.id}">
+            <span class="p-label">↑ الأب</span>
+            <span>${esc(parent.name.length > 26 ? 'سيف الدين الفزاري' : parent.name)}</span>
+          </button>
+          <svg class="svg-v-connector" viewBox="0 0 24 30" fill="none">
+            <line x1="12" y1="0" x2="12" y2="28" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.8"/>
+            <circle cx="12" cy="27" r="3.2" fill="#c99738"/>
+          </svg>
+        </div>
+      ` : '';
+
+      // Inline Edit Form right inside the Focus Card!
+      const inlineEditHtml = inlineMode === 'edit' ? `
+        <form id="inlineEditForm" class="inline-form-box no-print">
+          <input id="inEditName" type="text" placeholder="الاسم" value="${esc(focus.name)}" required />
+          <input id="inEditPhone" type="tel" placeholder="رقم الهاتف (اختياري)" value="${esc(focus.phone || '')}" />
+          <input id="inEditAddr" type="text" placeholder="العنوان / القرية (اختياري)" value="${esc(focus.address || '')}" />
+          <div class="inline-row-btns">
+            <button type="submit" class="btn-primary btn-sm">حفظ ✓</button>
+            <button type="button" class="btn-light btn-sm" data-inline-cancel="1">إلغاء</button>
+          </div>
+        </form>
+      ` : '';
+
+      const heroHtml = `
+        <div class="focus-band">
+          <div class="focus-hero-card ${focus.isMe ? 'is-me' : ''}">
+            <div class="hero-orb" data-inline-edit="1" title="تعديل بيانات ${esc(focus.name)}">${esc(initials(focusDisplayName))}</div>
+            <div class="hero-name">${esc(focusDisplayName)}</div>
+            <div class="hero-subrole">${esc(focusSub)}</div>
+            ${focus.phone && inlineMode !== 'edit' ? `<div style="font-size:11.5px;color:#0f766e;margin-bottom:7px;font-weight:700;">📞 <a href="tel:${esc(focus.phone)}" style="color:#0f766e;text-decoration:none;">${esc(focus.phone)}</a></div>` : ''}
+            ${inlineMode !== 'edit' ? `<div class="hero-actions no-print">
+              <button type="button" class="hero-mini-btn add-gold" data-inline-add="1" title="إضافة ابن مباشرة">+</button>
+              <button type="button" class="hero-mini-btn" data-inline-edit="1" title="تعديل في نفس الصفحة">✎</button>
+              ${focus.parentId ? `<button type="button" class="hero-mini-btn del-soft" data-del="${focus.id}" title="حذف">×</button>` : ''}
+            </div>` : ''}
+            ${inlineEditHtml}
+          </div>
+        </div>
+      `;
+
+      // Inline Quick-Add Card right beneath the Focus Card (no popup modal!)
+      const inlineAddHtml = inlineMode === 'add' ? `
+        <form id="inlineAddForm" class="inline-add-panel no-print">
+          <div class="inline-add-title">+ إضافة ابن / فرد تحت «${esc(focusDisplayName)}»</div>
+          <input id="inAddName" type="text" placeholder="اكتب اسم الابن الجديد..." required />
+          <input id="inAddPhone" type="tel" placeholder="رقم الهاتف (اختياري)" />
+          <input id="inAddAddr" type="text" placeholder="العنوان / القرية (اختياري)" />
+          <div class="inline-row-btns">
+            <button type="submit" class="btn-primary btn-sm">إضافة وحفظ ✓</button>
+            <button type="button" class="btn-light btn-sm" data-inline-cancel="1">إلغاء</button>
+          </div>
+        </form>
+      ` : '';
+
+      let bezierHtml = '';
+      if (kids.length >= 2) {
+        const count = Math.min(kids.length, 4);
+        const step = 360 / count;
+        const paths = [];
+        for (let i = 0; i < count; i++) {
+          const ex = Math.round(step * i + step / 2);
+          paths.push(`<path d="M180 2 C180 30, ${ex} 24, ${ex} 50" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.78" fill="none"/>`);
+          paths.push(`<circle cx="${ex}" cy="50" r="3.2" fill="#c99738"/>`);
+        }
+        bezierHtml = `
+          <svg class="bezier-svg" viewBox="0 0 360 54" preserveAspectRatio="none">
+            <circle cx="180" cy="3" r="3.5" fill="#c99738"/>
+            ${paths.join('')}
+          </svg>`;
+      } else {
+        bezierHtml = `
+          <svg class="svg-v-connector" viewBox="0 0 24 34" fill="none">
+            <circle cx="12" cy="3" r="3.2" fill="#c99738"/>
+            <line x1="12" y1="3" x2="12" y2="30" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.78"/>
+            <circle cx="12" cy="31" r="3" fill="#c99738"/>
+          </svg>`;
+      }
+
+      const kidsHtml = kids.length ? `
+        <div class="children-grid ${kids.length === 1 ? 'single' : ''}">
+          ${kids.map(k => {
+            const kCount = (cmap.get(k.id) || []).length;
+            return `
+              <div class="child-card" data-focus="${k.id}">
+                <div class="child-orb">${esc(initials(k.name))}</div>
+                <div class="child-name">${esc(k.name)}</div>
+                <div class="child-sub">${kCount > 0 ? kCount + ' من الأبناء ▾' : (k.phone ? '📞 ' + esc(k.phone) : 'اضغط للفتح')}</div>
+              </div>
+            `;
+          }).join('')}
+          <div class="child-card ghost-add no-print" data-inline-add="1">
+            <div class="child-orb">+</div>
+            <div class="child-name" style="color:#8a6116;">إضافة ابن / ابنة</div>
+          </div>
+        </div>
+      ` : `
+        <div class="children-grid single">
+          <div class="child-card ghost-add no-print" data-inline-add="1">
+            <div class="child-orb">+</div>
+            <div class="child-name" style="color:#8a6116;">إضافة ابن / ابنة</div>
+          </div>
+        </div>
+      `;
+
+      const sibHtml = siblings.length ? `
+        <div style="margin-top:16px; text-align:center;">
+          <div style="font-size:10.5px; color:#527067; font-weight:800; margin-bottom:5px;">الإخوة (${siblings.length}) — اضغط للانتقال</div>
+          <div class="siblings-wrap">
+            ${siblings.slice(0, 12).map(s => `
+              <button type="button" class="sib-pill" data-focus="${s.id}">
+                <span class="sib-dot">${esc(initials(s.name).slice(0,1))}</span>
+                <span>${esc(s.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const trailHtml = pathUp.length > 1 ? `
+        <div class="path-strip">
+          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}">${esc(p.name.length > 20 ? 'سيف الدين' : p.name)}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
+        </div>
+      ` : '';
+
+      rootEl.innerHTML = parentHtml + heroHtml + inlineAddHtml + bezierHtml + kidsHtml + sibHtml + trailHtml;
+    }
+
+    function renderLineage() {
+      const q = document.getElementById('lineageSearch').value.trim();
+      const grid = document.getElementById('lineageGrid');
+      const list = LINEAGE_77.filter(x => {
+        if (lineageFilter !== 'all' && x.tier !== lineageFilter) return false;
+        return !q || x.name.includes(q) || x.note.includes(q);
+      });
+      grid.innerHTML = list.map(x => {
+        const badge = x.tier === 'family' ? 'النسب العائلي' : x.tier === 'tribe' ? 'فزارة وعدنان' : 'تسلسل تراثي';
+        return `
+          <div class="lin-card t-${x.tier}">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b; margin-bottom:3px;">
+              <span>${badge}</span>
+              <strong>الجيل ${x.g}</strong>
+            </div>
+            <div style="font-size:16px; font-weight:800;">${esc(x.name)}</div>
+            <div style="font-size:12px; color:#475569; margin-top:2px;">${esc(x.note)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDirectory() {
+      const q = document.getElementById('dirSearch').value.trim();
+      const grid = document.getElementById('directoryGrid');
+      const list = members.filter(m => !q || (m.name + ' ' + m.phone + ' ' + m.address + ' ' + m.role).includes(q));
+      grid.innerHTML = list.map((m, idx) => {
+        const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
+        return renderPersonCard(m, avs[idx % avs.length], 'role-indigo', false);
+      }).join('');
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('logsList');
+      if (!logs.length) {
+        list.innerHTML = '<div style="text-align:center; color:#64748b; padding:18px;">لا توجد تعديلات مسجلة بعد.</div>';
+        return;
+      }
+      list.innerHTML = logs.map(l => {
+        const cls = l.type === 'add' ? 'log-add' : l.type === 'edit' ? 'log-edit' : 'log-del';
+        const lbl = l.type === 'add' ? 'إضافة' : l.type === 'edit' ? 'تعديل' : 'حذف';
+        return `
+          <div class="log-item">
+            <div>
+              <span class="log-badge ${cls}">${lbl}</span>
+              <strong style="margin:0 6px;">${esc(l.editor)}</strong>
+              <span>← <strong>${esc(l.target)}</strong>: ${esc(l.detail)}</span>
+            </div>
+            <div class="log-time">${esc(l.time)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openModal(mode, personId, parentId) {
+      const sel = document.getElementById('fParent');
+      sel.innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+
+      document.getElementById('personForm').reset();
+      document.getElementById('editId').value = '';
+
+      if (mode === 'edit') {
+        const p = members.find(m => m.id === personId);
+        if (!p) return;
+        document.getElementById('modalTitle').textContent = 'تعديل بيانات الفرد';
+        document.getElementById('editId').value = p.id;
+        document.getElementById('fName').value = p.name || '';
+        document.getElementById('fParent').value = p.parentId || 'p_root';
+        document.getElementById('fRole').value = p.role || '';
+        document.getElementById('fPhone').value = p.phone || '';
+        document.getElementById('fAddress').value = p.address || '';
+        document.getElementById('fNote').value = p.note || '';
+      } else {
+        document.getElementById('modalTitle').textContent = 'إضافة فرد جديد للشجرة';
+        document.getElementById('fParent').value = parentId || 'p_sul';
+      }
+      document.getElementById('personModal').classList.remove('hidden');
+      document.getElementById('fName').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('personModal').classList.add('hidden');
+    }
+
+    function refreshAll() {
+      saveData();
+      updateStats();
+      renderTree();
+      renderDirectory();
+      renderLogs();
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('panel-' + t).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Save editor name
+    document.getElementById('editorNameInput').addEventListener('input', e => {
+      try { localStorage.setItem(EDITOR_KEY, e.target.value); } catch (err) {}
+    });
+
+    // Search & Filters
+    document.getElementById('treeSearch').addEventListener('input', renderTree);
+    document.getElementById('lineageSearch').addEventListener('input', renderLineage);
+    document.getElementById('dirSearch').addEventListener('input', renderDirectory);
+    document.querySelectorAll('.lfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lineageFilter = btn.getAttribute('data-lfilter');
+        document.querySelectorAll('.lfilter-btn').forEach(b => {
+          b.className = b === btn ? 'btn-primary lfilter-btn' : 'btn-light lfilter-btn';
+        });
+        renderLineage();
+      });
+    });
+
+    // Delegated actions on tree & directory
+    function handleCardAction(e) {
+      const toggleBtn = e.target.closest('[data-toggle-branch]');
+      if (toggleBtn) {
+        const id = toggleBtn.getAttribute('data-toggle-branch');
+        if (expandedNodes.has(id)) expandedNodes.delete(id);
+        else expandedNodes.add(id);
+        renderTree();
+        return;
+      }
+      const addKindBtn = e.target.closest('[data-add-kind]');
+      if (addKindBtn) {
+        const personId = addKindBtn.getAttribute('data-person');
+        const person = members.find(m => m.id === personId);
+        if (!person) return;
+        const kind = addKindBtn.getAttribute('data-add-kind');
+        const parentId = kind === 'sibling' ? (person.parentId || 'p_sul') : person.id;
+        openModal('add', null, parentId);
+        return;
+      }
+      const addMenuBtn = e.target.closest('[data-open-add-menu]');
+      if (addMenuBtn) {
+        const id = addMenuBtn.getAttribute('data-open-add-menu');
+        const menu = addMenuBtn.parentElement.querySelector('[data-add-menu="'+id+'"]');
+        if (menu) menu.classList.toggle('hidden');
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) { openModal('edit', editBtn.getAttribute('data-edit')); return; }
+      const addBtn = e.target.closest('[data-add-under]');
+      if (addBtn) { openModal('add', null, addBtn.getAttribute('data-add-under')); return; }
+      const delBtn = e.target.closest('[data-del]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del');
+        const target = members.find(m => m.id === id);
+        if (!target) return;
+        const hasKids = members.some(m => m.parentId === id);
+        if (hasKids) {
+          showToast('لا يمكن حذف فرد تحته أبناء، احذف الأبناء أو انقلهم أولًا');
+          return;
+        }
+        members = members.filter(m => m.id !== id);
+        if (typeof window.cloudDeleteMember === 'function') window.cloudDeleteMember(id);
+        addLog('del', target.name, 'تم حذفه من الشجرة');
+        refreshAll();
+        showToast(`تم حذف «${target.name}» وتسجيل العملية`);
+      }
+    }
+    document.getElementById('fluidTreeRoot').addEventListener('click', handleCardAction);
+    document.getElementById('directoryGrid').addEventListener('click', handleCardAction);
+
+    // Form submit
+    document.getElementById('personForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const name = document.getElementById('fName').value.trim();
+      const parentId = document.getElementById('fParent').value;
+      const role = document.getElementById('fRole').value.trim() || 'فرد في العائلة';
+      const phone = document.getElementById('fPhone').value.trim();
+      const address = document.getElementById('fAddress').value.trim();
+      const note = document.getElementById('fNote').value.trim();
+      if (!name) return;
+
+      if (editId) {
+        const idx = members.findIndex(m => m.id === editId);
+        if (idx !== -1) {
+          const old = members[idx];
+          const changes = [];
+          if (old.name !== name) changes.push(`الاسم: ${name}`);
+          if ((old.phone || '') !== phone) changes.push(`الهاتف: ${phone || 'فارغ'}`);
+          if ((old.address || '') !== address) changes.push(`العنوان: ${address || 'فارغ'}`);
+          if ((old.note || '') !== note) changes.push(`الملاحظة`);
+          members[idx] = { ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role, phone, address, note };
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(members[idx]);
+          addLog('edit', name, changes.length ? changes.join(' · ') : 'تحديث البيانات');
+        }
+        showToast('تم حفظ التعديل وتسجيله في السجل');
+      } else {
+        const newId = 'p_' + Date.now();
+        const newMemberObj = { id: newId, name, parentId, role, phone, address, note };
+        members.push(newMemberObj);
+        expandedNodes.add(parentId);
+        if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newMemberObj);
+        const parentObj = members.find(m => m.id === parentId);
+        addLog('add', name, `أُضيف تحت «${parentObj ? parentObj.name : 'الجد'}»${phone ? ` · هاتف: ${phone}` : ''}`);
+        showToast('تمت إضافة الفرد وتسجيل العملية في السجل');
+      }
+      closeModal();
+      refreshAll();
+    });
+
+    // Buttons
+    document.getElementById('btnAddPersonTop').addEventListener('click', () => openModal('add', null, 'p_sul'));
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    document.getElementById('btnClearLogs').addEventListener('click', () => {
+      logs = [];
+      saveData();
+      renderLogs();
+      updateStats();
+      showToast('تم مسح سجل التعديلات');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ members, logs }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'fazara_family_hub_backup.json'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تنزيل نسخة احتياطية كاملة');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (Array.isArray(parsed.members)) members = parsed.members;
+          if (Array.isArray(parsed.logs)) logs = parsed.logs;
+          addLog('edit', 'استيراد بيانات', `تم استيراد نسخة احتياطية (${file.name})`);
+          refreshAll();
+          showToast('تم استيراد التحديثات بنجاح');
+        } catch (err) {
+          showToast('الملف غير صالح');
+        }
+      };
+      r.readAsText(file);
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const rows = [['الاسم','صلة القرابة','رقم التليفون','العنوان','ملاحظات']];
+      members.forEach(m => rows.push([m.name, m.role, m.phone, m.address, m.note]));
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'fazara_directory.csv'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير دليل الهاتف كملف Excel/CSV');
+    });
+
+    const IS_MOBILE = window.innerWidth <= 760;
+    let compactMode = false;
+    let showFullLineageInTree = !IS_MOBILE;
+
+    const compactBtn = document.getElementById('btnToggleCompact');
+    function syncCompactUI() {
+      if (!compactBtn) return;
+      compactBtn.textContent = compactMode ? '🪪 عرض بطاقات' : '🔘 أيقونات مطوية';
+      compactBtn.className = compactMode ? 'btn-light btn-sm' : 'btn-primary btn-sm';
+      const ancBtn = document.getElementById('btnToggleAncestors');
+      if (ancBtn) ancBtn.textContent = showFullLineageInTree ? 'إخفاء الأجداد' : 'إظهار الأجداد';
+    }
+    syncCompactUI();
+    if (compactBtn) {
+      compactBtn.addEventListener('click', () => {
+        compactMode = !compactMode;
+        syncCompactUI();
+        renderTree();
+      });
+    }
+
+    document.getElementById('btnToggleAncestors')?.addEventListener('click', () => {
+      showFullLineageInTree = !showFullLineageInTree;
+      document.getElementById('btnToggleAncestors').textContent = showFullLineageInTree ? 'إخفاء الأجداد' : 'إظهار الأجداد (آدم ← السيد)';
+      renderTree();
+    });
+
+    document.getElementById('btnExpandAll')?.addEventListener('click', () => {
+      expandedNodes = new Set(members.map(m => m.id));
+      renderTree();
+    });
+    document.getElementById('btnCollapseAll')?.addEventListener('click', () => {
+      expandedNodes = new Set(['f_412146']);
+      renderTree();
+    });
+
+    // Init
+    loadData();
+    window.members = members;
+    window.logs = logs;
+    updateStats();
+    expandedNodes = new Set(members.map(m => m.id));
+    showWholeTree = true;
+    renderTree();
+    setTimeout(fitWholeTreeOnScreen, 120);
+    renderLineage();
+    renderDirectory();
+    renderLogs();
+    document.getElementById('focusMeBtn')?.addEventListener('click', () => {
+      expandedNodes = new Set(MY_LINEAGE_PATH);
+      document.getElementById('treeSearch').value = '';
+      renderTree();
+      setTimeout(() => {
+        const me = document.querySelector('.person-card.me-highlight');
+        if (me) me.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    });
+    document.getElementById('bulkSeedBtn')?.addEventListener('click', async () => {
+      if (!confirm('سيتم رفع جميع الأفراد الحاليين (' + members.length + ' فردًا) إلى قاعدة بيانات Firestore (fazarafamli). هل تريد المتابعة؟')) return;
+      if (typeof window.cloudBulkSeedDefault === 'function') {
+        showToast('جارٍ رفع ' + members.length + ' فردًا إلى السحابة...');
+        try {
+          await window.cloudBulkSeedDefault();
+          showToast('تم رفع الـ ' + members.length + ' فردًا إلى Firestore بنجاح ✓');
+        } catch (e) {
+          showToast('تعذّر الرفع — تأكد من قواعد Firestore والاتصال');
+        }
+      } else {
+        showToast('الاتصال بـ Firebase غير مفعّل حاليًا');
+      }
+    });
