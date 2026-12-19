@@ -264,7 +264,7 @@
       try {
         const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const {
-          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit, increment
+          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit, increment, getDoc
         } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
         const app = initializeApp(FIREBASE_CONFIG);
@@ -281,7 +281,12 @@
         try {
           const visitKey = 'fazara_visit_counted_' + new Date().toISOString().slice(0, 10);
           if (!localStorage.getItem(visitKey)) {
-            await setDoc(visitsRef, { count: increment(1), updatedAt: new Date().toISOString() }, { merge: true });
+            const counterSnap = await getDoc(visitsRef);
+            if (!counterSnap.exists()) {
+              await setDoc(visitsRef, { count: 2001, updatedAt: new Date().toISOString() });
+            } else {
+              await setDoc(visitsRef, { count: increment(1), updatedAt: new Date().toISOString() }, { merge: true });
+            }
             localStorage.setItem(visitKey, '1');
           }
         } catch (err) { console.warn('تعذر تسجيل الزيارة:', err); }
