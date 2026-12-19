@@ -589,7 +589,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function openModal(mode, personId, parentId) {
       const sel = document.getElementById('fParent');
-      sel.innerHTML = members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+      const parentById = new Map(members.map(m => [m.id, m]));
+      sel.innerHTML = '<option value="">— اختر الأب / الجد —</option>' + members.map(m => {
+        const lineage = buildPathUp(m.id, parentById).map(person => person.name).reverse().join(' ← ');
+        const label = (lineage || m.name) + ' · #' + String(m.id).slice(-6);
+        return `<option value="${esc(m.id)}">${esc(label)}</option>`;
+      }).join('');
 
       document.getElementById('personForm').reset();
       document.getElementById('editId').value = '';
@@ -686,7 +691,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       renderTree();
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const cards = [...document.querySelectorAll('#fluidTreeRoot .person-card')];
-        const target = cards.find(card => card.querySelector('[data-edit="' + CSS.escape(id) + '"]') || card.querySelector('[data-toggle-branch="' + CSS.escape(id) + '"]') || card.querySelector('[data-person="' + CSS.escape(id) + '"]')) || cards.find(card => card.querySelector('.p-name')?.title === person.name);
+        const target = cards.find(card => card.querySelector('[data-edit="' + CSS.escape(id) + '"]') || card.querySelector('[data-toggle-branch="' + CSS.escape(id) + '"]') || card.querySelector('[data-person="' + CSS.escape(id) + '"]'));
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
           target.classList.add('search-jump-highlight');
