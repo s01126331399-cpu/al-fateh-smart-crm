@@ -10,9 +10,10 @@ permissions:
   pages: write
   id-token: write
 
+# لا تلغِ نشرًا جاريًا عند وصول تحديث جديد؛ دع عمليات النشر تكتمل بالترتيب.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -23,14 +24,68 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate local assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit, unquote
+          import sys
+
+          root = Path(".")
+          class AssetChecker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "script" and attrs.get("src"):
+                      self.refs.append(attrs["src"])
+                  if tag == "link" and attrs.get("href") and "stylesheet" in attrs.get("rel", "").split():
+                      self.refs.append(attrs["href"])
+                  if tag in ("img", "source") and attrs.get("src"):
+                      self.refs.append(attrs["src"])
+
+          page = root / "index.html"
+          if not page.is_file():
+              print("ERROR: index.html is missing")
+              sys.exit(1)
+
+          checker = AssetChecker()
+          checker.feed(page.read_text(encoding="utf-8"))
+          missing = []
+          for ref in checker.refs:
+              parsed = urlsplit(ref)
+              if parsed.scheme or ref.startswith(("//", "#", "data:")):
+                  continue
+              local = unquote(parsed.path).lstrip("/")
+              if local and not (root / local).is_file():
+                  missing.append(ref)
+
+          if missing:
+              print("ERROR: Missing local assets:")
+              for item in missing:
+                  print(" -", item)
+              sys.exit(1)
+
+          print(f"OK: index.html and {len(checker.refs)} referenced local assets checked.")
+          PY
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
+
+      - name: Prepare static site
+        run: touch .nojekyll
+
       - name: Upload site files
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
