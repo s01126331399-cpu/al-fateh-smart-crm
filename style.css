@@ -2410,3 +2410,24 @@ body .children-stack{border-color:#a5c9eb!important}
   0%, 100% { outline-color: #38bdf8; }
   50% { outline-color: #a78bfa; }
 }
+
+
+/* Display full selected lineage beneath the search box */
+.search-selected-lineage {
+  display: block;
+  margin-top: 7px;
+  padding: 8px 11px;
+  max-height: 90px;
+  overflow-y: auto;
+  direction: rtl;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: 11px;
+  font-weight: 700;
+  color: #365b7b;
+  background: linear-gradient(110deg, #eef8ff, #edfcf7, #f5f0ff);
+  border: 1px solid #d5e8f6;
+  border-radius: 10px;
+}
