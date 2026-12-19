@@ -654,12 +654,15 @@ function connectRootlessMembers(list) {
         return;
       }
       const matches = members.filter(m => (m.name || '').toLowerCase().includes(q)).slice(0, 12);
-      searchResultsBox.innerHTML = matches.length ? matches.map(m =>
-        `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
+      const byId = new Map(members.map(m => [m.id, m]));
+      searchResultsBox.innerHTML = matches.length ? matches.map(m => {
+        const path = buildPathUp(m.id, byId).map(p => p.name).reverse();
+        const breadcrumb = path.slice(-4).join(' ← ');
+        return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
           <span class="suggestion-name">${esc(m.name)}</span>
-          <small>${esc(m.role || 'فرد في القبيلة')}</small>
-        </button>`
-      ).join('') : '<div class="tree-search-empty">لا توجد أسماء مطابقة</div>';
+          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')}</small>
+        </button>`;
+      }).join('') : '<div class="tree-search-empty">لا توجد أسماء مطابقة</div>';
       searchResultsBox.classList.remove('hidden');
       renderTree();
     }
@@ -688,7 +691,7 @@ function connectRootlessMembers(list) {
       renderTree();
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const cards = [...document.querySelectorAll('#fluidTreeRoot .person-card')];
-        const target = cards.find(card => card.querySelector('.p-name')?.title === person.name);
+        const target = cards.find(card => card.querySelector('[data-edit="' + CSS.escape(id) + '"]') || card.querySelector('[data-toggle-branch="' + CSS.escape(id) + '"]') || card.querySelector('[data-person="' + CSS.escape(id) + '"]')) || cards.find(card => card.querySelector('.p-name')?.title === person.name);
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
           target.classList.add('search-jump-highlight');
