@@ -2608,3 +2608,16 @@ body .children-stack{border-color:#a5c9eb!important}
  #fluidTreeRoot .whole-tree-root>.whole-tree-branch>.person-card{height:16px!important;min-height:16px!important;max-height:16px!important;}
  #fluidTreeRoot .person-card .p-name{font-size:6.2px!important;line-height:8px!important;}
 }
+
+
+/* Hide all extra member metadata beside names in every tree layout */
+#fluidTreeRoot .mini-chip-meta,
+#fluidTreeRoot .mini-chip-count,
+#fluidTreeRoot .p-role,
+#fluidTreeRoot .p-contact,
+#fluidTreeRoot .person-card .p-actions,
+#fluidTreeRoot .person-card small,
+#fluidTreeRoot .person-card .member-meta,
+#fluidTreeRoot .person-card .person-info{display:none!important;}
+#fluidTreeRoot .mini-chip-main{gap:0!important;}
+#fluidTreeRoot .mini-chip-name{margin:0!important;}
