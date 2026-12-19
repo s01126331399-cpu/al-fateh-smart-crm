@@ -57,6 +57,7 @@ function connectRootlessMembers(list) {
 
     window.applyRemoteData = function(remoteMembers, remoteLogs) {
       members = remoteMembers;
+      window.members = members;
       const repairedRoots = connectRootlessMembers(members);
       logs = remoteLogs;
       repairedRoots.forEach(m => { if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(m); });
@@ -619,6 +620,7 @@ function connectRootlessMembers(list) {
     }
 
     function refreshAll() {
+      window.members = members;
       saveData();
       updateStats();
       renderTree();
