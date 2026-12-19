@@ -311,7 +311,8 @@ function connectRootlessMembers(list) {
         const width = Math.max(1, level.clientWidth);
         const parentX = width / 2;
         const endY = Math.max(34, Math.min(...centers.map(p => p.y)));
-        // Stop connector paths at the top edge of each child card, not below it.\n        const cardTopY = p => Math.max(busY + 4, p.y - 2);
+        // Stop connector paths at the top edge of each child card, not below it.
+        const cardTopY = p => Math.max(busY + 4, p.y - 2);
         const busY = Math.min(19, endY * 0.48);
         const height = Math.max(36, endY + 1);
         svg.setAttribute('width', width);
