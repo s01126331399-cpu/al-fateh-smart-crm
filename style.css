@@ -3778,3 +3778,15 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot .smart-action-delete{background:#fff1f2!important;color:#be123c!important;border:1px solid #fecdd3!important;}
 #fluidTreeRoot .smart-action-sibling{background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;}
 #fluidTreeRoot .smart-action-child{background:#ccfbf1!important;color:#0f766e!important;border:1px solid #99f6e4!important;}
+
+/* Tiny add-entry card in the same visual scale as tree member cards */
+#fluidTreeRoot .smart-inline-add-card{box-sizing:border-box!important;width:58px!important;min-width:58px!important;max-width:58px!important;padding:2px!important;margin:1px!important;gap:2px!important;border-radius:6px!important;border:1px solid #b8d5ef!important;background:linear-gradient(145deg,#fff,#eef6ff)!important;box-shadow:0 2px 5px #4777a51a!important;}
+#fluidTreeRoot .smart-inline-add-head{justify-content:center!important;gap:2px!important;}#fluidTreeRoot .smart-inline-add-head strong{display:none!important;}
+#fluidTreeRoot .smart-inline-add-mark{width:10px!important;height:10px!important;flex:0 0 10px!important;font-size:8px!important;border-radius:3px!important;}
+#fluidTreeRoot .smart-inline-add-close{width:10px!important;height:10px!important;min-height:10px!important;font-size:8px!important;line-height:9px!important;}
+#fluidTreeRoot .smart-inline-add-kind{grid-template-columns:1fr 1fr!important;gap:1px!important;}#fluidTreeRoot .smart-inline-add-kind button{font-size:0!important;min-height:13px!important;padding:1px!important;border-radius:3px!important;}
+#fluidTreeRoot .smart-inline-add-kind button[data-inline-add-kind="child"]::after{content:"↓";font-size:8px!important;}#fluidTreeRoot .smart-inline-add-kind button[data-inline-add-kind="sibling"]::after{content:"↔";font-size:8px!important;}
+#fluidTreeRoot .smart-inline-add-form{gap:2px!important;}#fluidTreeRoot .smart-inline-add-form input{height:17px!important;padding:1px 2px!important;font-size:7px!important;border-radius:3px!important;}
+#fluidTreeRoot .smart-inline-add-form input[name="inlineMemberPhone"],#fluidTreeRoot .smart-inline-add-form input[name="inlineMemberAddress"]{display:none!important;}
+#fluidTreeRoot .smart-inline-add-actions{grid-template-columns:1fr!important;gap:1px!important;}#fluidTreeRoot .smart-inline-add-actions button{min-height:14px!important;padding:1px!important;font-size:0!important;border-radius:3px!important;}
+#fluidTreeRoot .smart-inline-save::after{content:"✓";font-size:8px!important;}#fluidTreeRoot .smart-inline-cancel{display:none!important;}
