@@ -120,7 +120,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
     function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
       const changeClass = recentChangeClass(m.name); 
-      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">↔</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">↓</button></div>';
+      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
 
       const hasPhone = m.phone && m.phone.trim();
       const hasAddr = m.address && m.address.trim();
