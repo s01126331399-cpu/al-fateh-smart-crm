@@ -741,7 +741,11 @@ const LINEAGE_77 = window.LINEAGE_77;
     document.getElementById('personForm').addEventListener('submit', e => {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
-      const name = document.getElementById('fName').value.trim();
+      const rawName = document.getElementById('fName').value.trim();
+      // Enforce one Arabic/Latin name token; even if entered without spaces,
+      // split common joined full names into their first recognizable token.
+      const name = rawName.replace(/[\\u0600-\\u06FF]+|[A-Za-z]+/g, match => match).match(/[\\u0600-\\u06FF]+|[A-Za-z]+/)?.[0] || '';
+      document.getElementById('fName').value = name;
       const parentId = document.getElementById('fParent').value;
       const role = document.getElementById('fRole').value.trim() || 'فرد في العائلة';
       const phone = document.getElementById('fPhone').value.trim();
