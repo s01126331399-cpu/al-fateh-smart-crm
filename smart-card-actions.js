@@ -3,7 +3,7 @@
   if (!root) return;
 
   // The two quick actions are visible for exactly one second after a name click.
-  const AUTO_HIDE_MS = 1000;
+  const AUTO_HIDE_MS = 4000;
   let hideTimer = null;
 
   function closeAll() {
