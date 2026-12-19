@@ -11,7 +11,7 @@
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   function findPersonCard(trigger, personId) {
-    const directCard = trigger.closest('.person-card, .mini-chip');
+    const directCard = trigger ? trigger.closest('.person-card, .mini-chip') : null;
     if (directCard) return directCard;
     const action = root.querySelector('[data-smart-actions="' + CSS.escape(personId) + '"]');
     return action ? action.closest('.person-card, .mini-chip') : null;
