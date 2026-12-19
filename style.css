@@ -3421,3 +3421,29 @@ body .children-stack{border-color:#a5c9eb!important}
     filter:drop-shadow(0 0 3px rgba(32,185,178,.4));
   }
 }
+
+
+/* 2026-12-20: terminal siblings are packed together after expanded sibling branches. */
+#fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling{
+  flex:0 0 auto!important;
+  width:max-content!important;
+  min-width:56px!important;
+  margin-inline:1px!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling > .mini-chip{
+  flex:0 0 auto!important;
+  width:56px!important;
+  min-width:56px!important;
+  max-width:56px!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling{
+    min-width:48px!important;
+    margin-inline:1px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling > .person-card,
+  #fluidTreeRoot.whole-tree-root .branch-level > .branch-node.terminal-sibling > .mini-chip{
+    width:48px!important;min-width:48px!important;max-width:48px!important;
+  }
+}
