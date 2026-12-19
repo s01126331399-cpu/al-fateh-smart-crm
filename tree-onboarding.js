@@ -1,0 +1,202 @@
+const PROFILE_KEY = 'fazara_user_profile_v1';
+    let obSelectedMemberId = '';
+    let obSelectedParentId = '';
+
+    function showOnboarding() {
+      const ov = document.getElementById('onboardOverlay');
+      if (!ov) return;
+      // Prefill saved profile if user reopened manually
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        if (saved && saved.name) {
+          document.getElementById('obName').value = saved.name || '';
+          document.getElementById('obPhone').value = saved.phone || '';
+          document.getElementById('obAddr').value = saved.address || '';
+        }
+      } catch (e) {}
+      ov.classList.remove('hidden');
+    }
+
+    function hideOnboarding() {
+      document.getElementById('onboardOverlay')?.classList.add('hidden');
+    }
+
+    // Apply saved profile on startup (center tree directly on user's name!)
+    (function initProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+        if (saved && saved.memberId) {
+          focusId = saved.memberId;
+          const edInp = document.getElementById('editorNameInput');
+          if (edInp && saved.name) edInp.value = saved.name;
+          renderTree();
+        } else {
+          // First time opening -> show onboarding!
+          setTimeout(showOnboarding, 180);
+        }
+      } catch (e) {
+        setTimeout(showOnboarding, 180);
+      }
+    })();
+
+    // Wire profile switcher button in header
+    document.getElementById('openProfileBtn')?.addEventListener('click', showOnboarding);
+
+    // Search existing names in onboarding
+    const obNameInp = document.getElementById('obName');
+    const obMatches = document.getElementById('obMatches');
+    const obSelWrap = document.getElementById('obSelectedWrap');
+    const obSelTxt = document.getElementById('obSelectedTxt');
+    const obParentGroup = document.getElementById('obParentGroup');
+
+    if (obNameInp && obMatches) {
+      obNameInp.addEventListener('input', () => {
+        const q = obNameInp.value.trim().toLowerCase();
+        obSelectedMemberId = '';
+        obSelWrap.classList.add('hidden');
+        obParentGroup.classList.remove('hidden');
+        if (!q) { obMatches.classList.add('hidden'); return; }
+        const byId = new Map(members.map(m => [m.id, m]));
+        const hits = members.filter(m => m.name.toLowerCase().includes(q)).slice(0, 10);
+        if (!hits.length) { obMatches.classList.add('hidden'); return; }
+        obMatches.innerHTML = hits.map(h => {
+          const p = h.parentId ? byId.get(h.parentId) : null;
+          const pName = p ? (p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name) : 'الجذر';
+          return `<div class="ob-match" data-ob-pick="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">ابن ${esc(pName)}</span></div>`;
+        }).join('');
+        obMatches.classList.remove('hidden');
+      });
+
+      obMatches.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-ob-pick]');
+        if (!item) return;
+        const id = item.getAttribute('data-ob-pick');
+        const mem = members.find(m => m.id === id);
+        if (!mem) return;
+        obSelectedMemberId = mem.id;
+        obNameInp.value = mem.name;
+        if (mem.phone) document.getElementById('obPhone').value = mem.phone;
+        if (mem.address) document.getElementById('obAddr').value = mem.address;
+        obSelTxt.textContent = '✓ تم تحديد اسمك في الشجرة: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
+        obSelWrap.classList.remove('hidden');
+        obParentGroup.classList.add('hidden');
+        obMatches.classList.add('hidden');
+      });
+
+      document.getElementById('obClearSel')?.addEventListener('click', () => {
+        obSelectedMemberId = '';
+        obSelWrap.classList.add('hidden');
+        obParentGroup.classList.remove('hidden');
+        obNameInp.focus();
+      });
+    }
+
+    // Search parent in onboarding (for brand-new relatives)
+    const obPInp = document.getElementById('obParentSearch');
+    const obPMatches = document.getElementById('obParentMatches');
+    const obPSelWrap = document.getElementById('obParentSelectedWrap');
+    const obPSelTxt = document.getElementById('obParentSelectedTxt');
+    if (obPInp && obPMatches) {
+      obPInp.addEventListener('input', () => {
+        const q = obPInp.value.trim().toLowerCase();
+        obSelectedParentId = '';
+        obPSelWrap.classList.add('hidden');
+        if (!q) { obPMatches.classList.add('hidden'); return; }
+        const byId = new Map(members.map(m => [m.id, m]));
+        const hits = members.filter(m => m.name.toLowerCase().includes(q)).slice(0, 10);
+        if (!hits.length) { obPMatches.classList.add('hidden'); return; }
+        obPMatches.innerHTML = hits.map(h => {
+          const p = h.parentId ? byId.get(h.parentId) : null;
+          const pName = p ? (p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name) : 'الجذر';
+          return `<div class="ob-match" data-ob-parent="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">ابن ${esc(pName)}</span></div>`;
+        }).join('');
+        obPMatches.classList.remove('hidden');
+      });
+      obPMatches.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-ob-parent]');
+        if (!item) return;
+        const id = item.getAttribute('data-ob-parent');
+        const mem = members.find(m => m.id === id);
+        if (!mem) return;
+        obSelectedParentId = mem.id;
+        obPInp.value = mem.name;
+        obPSelTxt.textContent = '✓ الأب المحدّد: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
+        obPSelWrap.classList.remove('hidden');
+        obPMatches.classList.add('hidden');
+      });
+      document.getElementById('obClearParent')?.addEventListener('click', () => {
+        obSelectedParentId = '';
+        obPSelWrap.classList.add('hidden');
+        obPInp.focus();
+      });
+    }
+
+    // Enter Tree button -> update existing OR create new under chosen father -> focus directly on user!
+    document.getElementById('obEnterBtn')?.addEventListener('click', () => {
+      const name = (document.getElementById('obName').value || '').trim();
+      const phone = (document.getElementById('obPhone').value || '').trim();
+      const addr = (document.getElementById('obAddr').value || '').trim();
+      if (!name) {
+        showToast('اكتب اسمك أولًا');
+        document.getElementById('obName').focus();
+        return;
+      }
+
+      const edInp = document.getElementById('editorNameInput');
+      if (edInp) edInp.value = name;
+      try { localStorage.setItem(EDITOR_KEY, name); } catch (e) {}
+
+      let targetMember = null;
+      if (obSelectedMemberId) {
+        targetMember = members.find(m => m.id === obSelectedMemberId);
+        if (targetMember) {
+          let changed = false;
+          if (phone && targetMember.phone !== phone) { targetMember.phone = phone; changed = true; }
+          if (addr && targetMember.address !== addr) { targetMember.address = addr; changed = true; }
+          if (changed) {
+            saveData();
+            if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(targetMember);
+            addLog('edit', targetMember.name, 'تحديث بيانات الهاتف / العنوان عند الدخول');
+          }
+        }
+      } else {
+        // Not found -> create new member under selected parent (or focusId if not specified)
+        const parentId = obSelectedParentId || focusId || 'f_412339';
+        const newObj = {
+          id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          name,
+          parentId,
+          role: 'عضو مسجّل',
+          phone,
+          address: addr,
+          note: 'أضاف بياناته عند الدخول للموقع'
+        };
+        members.push(newObj);
+        saveData();
+        if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newObj);
+        addLog('add', name, 'تسجيل عضو جديد عند الدخول');
+        targetMember = newObj;
+      }
+
+      if (targetMember) {
+        focusId = targetMember.id;
+        try {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify({ memberId: targetMember.id, name: targetMember.name, phone, address: addr }));
+        } catch (e) {}
+      }
+
+      hideOnboarding();
+      updateStats();
+      renderTree();
+      renderDirectory();
+      showToast('أهلًا بك يا ' + name + ' — الشجرة مفتوحة على اسمك!');
+    });
+
+    document.getElementById('obSkipBtn')?.addEventListener('click', () => {
+      hideOnboarding();
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ memberId: 'f_412339', name: 'زائر', skipped: true }));
+      } catch (e) {}
+    });
+
+    // FAB behavior is handled once by the inline quick-add controller below.
