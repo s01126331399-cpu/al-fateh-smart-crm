@@ -286,7 +286,7 @@
       },{passive:false});
       const finishTouch=()=>{
         const ended=panStart;pinchStart=0;panStart=null;
-        if(ended&&moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);
+        if(ended){if(moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);}
         moved=false;
       };
       stage.addEventListener('touchend',finishTouch,{passive:true});
@@ -314,7 +314,8 @@
       });
       const stopPan=glide=>{
         const ended=zoomPointerState;zoomPointerState=null;stage.classList.remove('tree-panning');
-        if(glide!==false&&ended?.moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);
+        if(!ended)return;
+        if(glide!==false&&ended.moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);
       };
       window.addEventListener('mouseup',()=>stopPan(true));
       window.addEventListener('blur',()=>stopPan(false));
