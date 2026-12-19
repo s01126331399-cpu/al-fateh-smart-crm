@@ -2365,3 +2365,48 @@ body .children-stack{border-color:#a5c9eb!important}
   .alt-tree-card,.smart10-card{font-size:6.2px!important;padding:1px 2px!important}
   .smart10-grid{grid-template-columns:repeat(auto-fit,minmax(36px,1fr))!important}
 }
+
+
+/* Smart search suggestions and instant-match highlight */
+.search-results-box {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 5px);
+  z-index: 1000;
+  max-height: min(320px, 55vh);
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #cfe5f7;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(35, 85, 130, .16);
+  padding: 5px;
+}
+.search-drawer { position: relative; z-index: 30; }
+.tree-search-suggestion {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #17324d;
+  text-align: right;
+  cursor: pointer;
+}
+.tree-search-suggestion:hover,
+.tree-search-suggestion:focus-visible { background: #eaf6ff; outline: 0; }
+.tree-search-suggestion .suggestion-name { font-weight: 800; font-size: 13px; }
+.tree-search-suggestion small { color: #69849b; font-size: 10px; }
+.tree-search-empty { padding: 12px; color: #6b8296; text-align: center; font-size: 12px; }
+.person-card.search-jump-highlight {
+  outline: 3px solid #38bdf8 !important;
+  box-shadow: 0 0 0 7px rgba(56, 189, 248, .18), 0 12px 28px rgba(14, 165, 233, .22) !important;
+  animation: searchJumpPulse 1.1s ease-in-out 2;
+}
+@keyframes searchJumpPulse {
+  0%, 100% { outline-color: #38bdf8; }
+  50% { outline-color: #a78bfa; }
+}
