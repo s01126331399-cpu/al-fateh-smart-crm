@@ -302,14 +302,14 @@ function connectRootlessMembers(list) {
           const r = card.getBoundingClientRect();
           return {
             x: (r.left + r.width / 2 - lr.left) / (sx || 1),
-            y: (r.top - lr.top) / (sy || 1)
+            y: (r.top - lr.top) / (sy || 1),\n            bottom: (r.bottom - lr.top) / (sy || 1)
           };
         }).filter(Boolean);
         if (!centers.length) { svg.innerHTML = ''; return; }
 
         const width = Math.max(1, level.clientWidth);
         const parentX = width / 2;
-        const endY = Math.max(34, Math.min(...centers.map(p => p.y)));
+        const endY = Math.max(34, Math.min(...centers.map(p => p.y)));\n        // Stop connector paths at the top edge of each child card, not below it.\n        const cardTopY = p => Math.max(busY + 4, p.y - 2);
         const busY = Math.min(19, endY * 0.48);
         const height = Math.max(36, endY + 1);
         svg.setAttribute('width', width);
@@ -322,7 +322,7 @@ function connectRootlessMembers(list) {
         let d = '';
         if (centers.length === 1) {
           const x = centers[0].x;
-          d = `M ${parentX} 0 C ${parentX} 12, ${x} ${busY + 10}, ${x} ${endY}`;
+          const targetY = cardTopY(centers[0]);\n          d = `M ${parentX} 0 C ${parentX} 12, ${x} ${busY + 10}, ${x} ${targetY}`;
         } else {
           const minX = Math.min(...centers.map(p => p.x));
           const maxX = Math.max(...centers.map(p => p.x));
@@ -333,7 +333,7 @@ function connectRootlessMembers(list) {
           centers.forEach(p => {
             const direction = p.x < parentX ? 1 : -1;
             const dx = Math.min(22, Math.max(5, Math.abs(p.x - parentX) * 0.18)) * direction;
-            d += `M ${p.x} ${busY} C ${p.x + dx} ${busY}, ${p.x} ${endY - 12}, ${p.x} ${endY} `;
+            const targetY = cardTopY(p);\n            d += `M ${p.x} ${busY} C ${p.x + dx} ${busY}, ${p.x} ${targetY - 12}, ${p.x} ${targetY} `;
           });
         }
         // Draw only parent-to-child connector lines; no dangling line under child cards.
