@@ -116,7 +116,7 @@
         <label for="importJsonInput" class="btn-label btn-light btn-sm">استيراد تحديثات</label>
         <input id="importJsonInput" type="file" accept=".json" class="hidden" />
         <button id="btnPrint" type="button" class="btn-light btn-sm">طباعة / PDF</button>
-        <button id="btnPrintA1" type="button" class="btn-sky btn-sm">📄 تصدير PDF مقاس A1</button>
+        <button id="btnPrintA1" type="button" class="btn-sky btn-sm">📐 تصدير PDF بأكبر مقاس</button>
       </div>
     </section>
 
@@ -510,7 +510,7 @@
   inner.style.zoom='1';
   requestAnimationFrame(()=>{
    const w=Math.max(inner.scrollWidth,inner.offsetWidth),h=Math.max(inner.scrollHeight,inner.offsetHeight);
-   const scale=Math.max(.05,Math.min(1,1080/w,740/h));
+   const scale=1; // Preserve full native tree size; never shrink for export.
    inner.style.setProperty('zoom',String(scale),'important');
    document.body.classList.add('print-tree-a1');
    window.print();
