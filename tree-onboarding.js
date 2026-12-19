@@ -2,6 +2,19 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
     let obSelectedMemberId = '';
     let obSelectedParentId = '';
 
+    function onboardingLineage(member) {
+      const byId = new Map(members.map(item => [item.id, item]));
+      const chain = [];
+      let current = member;
+      const seen = new Set();
+      while (current && !seen.has(current.id) && chain.length < 40) {
+        seen.add(current.id);
+        chain.push(current.name || '—');
+        current = current.parentId ? byId.get(current.parentId) : null;
+      }
+      return chain.reverse().slice(-6).join(' ← ');
+    }
+
     function showOnboarding() {
       const ov = document.getElementById('onboardOverlay');
       if (!ov) return;
@@ -60,9 +73,8 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         const hits = members.filter(m => m.name.toLowerCase().includes(q)).slice(0, 10);
         if (!hits.length) { obMatches.classList.add('hidden'); return; }
         obMatches.innerHTML = hits.map(h => {
-          const p = h.parentId ? byId.get(h.parentId) : null;
-          const pName = p ? (p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name) : 'الجذر';
-          return `<div class="ob-match" data-ob-pick="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">ابن ${esc(pName)}</span></div>`;
+          const lineage = onboardingLineage(h);
+          return `<div class="ob-match" data-ob-pick="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">${esc(lineage)} · #${esc(String(h.id).slice(-6))}</span></div>`;
         }).join('');
         obMatches.classList.remove('hidden');
       }));
@@ -77,7 +89,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         (mem.name || '').split(/\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
         if (mem.phone) document.getElementById('obPhone').value = mem.phone;
         if (mem.address) document.getElementById('obAddr').value = mem.address;
-        obSelTxt.textContent = '✓ تم تحديد اسمك في الشجرة: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
+        obSelTxt.textContent = '✓ تم تحديد: ' + onboardingLineage(mem) + ' · #' + String(mem.id).slice(-6);
         obSelWrap.classList.remove('hidden');
         obParentGroup.classList.add('hidden');
         obMatches.classList.add('hidden');
@@ -106,9 +118,8 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         const hits = members.filter(m => m.name.toLowerCase().includes(q)).slice(0, 10);
         if (!hits.length) { obPMatches.classList.add('hidden'); return; }
         obPMatches.innerHTML = hits.map(h => {
-          const p = h.parentId ? byId.get(h.parentId) : null;
-          const pName = p ? (p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name) : 'الجذر';
-          return `<div class="ob-match" data-ob-parent="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">ابن ${esc(pName)}</span></div>`;
+          const lineage = onboardingLineage(h);
+          return `<div class="ob-match" data-ob-parent="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">${esc(lineage)} · #${esc(String(h.id).slice(-6))}</span></div>`;
         }).join('');
         obPMatches.classList.remove('hidden');
       });
@@ -120,7 +131,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         if (!mem) return;
         obSelectedParentId = mem.id;
         obPInp.value = mem.name;
-        obPSelTxt.textContent = '✓ الأب المحدّد: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
+        obPSelTxt.textContent = '✓ الأب المحدّد: ' + onboardingLineage(mem) + ' · #' + String(mem.id).slice(-6);
         obPSelWrap.classList.remove('hidden');
         obPMatches.classList.add('hidden');
       });
