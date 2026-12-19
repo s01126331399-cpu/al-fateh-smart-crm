@@ -115,7 +115,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const metaParts = [];
         if (hasPhone) metaParts.push('📞 ' + m.phone);
         if (hasAddr) metaParts.push('📍 ' + m.address);
-        const displayName = isRoot && m.name.length > 52 ? 'سيف الدين الفزاري (النسب الكامل حتى إبراهيم)' : singleCardName(m.name);
+        const displayName = singleCardName(m.name);
         const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
         return `
           <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
