@@ -667,12 +667,26 @@ const LINEAGE_77 = window.LINEAGE_77;
       // Unified smart search: name, phone, address, role, notes, and full ancestry chain.
       const normalizeSearch = value => String(value || '').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ة]/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\\s\\-]+/g,' ').trim();
       const nq = normalizeSearch(q);
+      const queryTokens = [...new Set(nq.split(' ').filter(Boolean))];
       const byId = new Map(members.map(m => [m.id, m]));
-      const matches = members.filter(m => {
+      const scored = members.map(m => {
         const path = buildPathUp(m.id, byId).map(p => p.name).join(' ');
+        const fullName = normalizeSearch(m.name);
         const haystack = normalizeSearch([m.name,m.phone,m.address,m.role,m.note,path].join(' '));
-        return haystack.includes(nq);
-      }).slice(0, 15);
+        const nameTokens = fullName.split(' ').filter(Boolean);
+        let score = 0;
+        queryTokens.forEach(token => {
+          if (nameTokens.some(n => n === token)) score += 12;
+          else if (nameTokens.some(n => n.startsWith(token))) score += 8;
+          else if (nameTokens.some(n => n.includes(token))) score += 5;
+          else if (haystack.includes(token)) score += 2;
+        });
+        if (fullName.includes(nq)) score += 18;
+        if (queryTokens.length > 1 && queryTokens.every(token => haystack.includes(token))) score += 10;
+        if (queryTokens.length > 1 && queryTokens.every(token => nameTokens.some(n => n.includes(token)))) score += 16;
+        return { member:m, score, path };
+      }).filter(x => x.score > 0).sort((a,b) => b.score-a.score || String(a.member.name).localeCompare(String(b.member.name),'ar')).slice(0,15);
+      const matches = scored.map(x => x.member);
       searchResultsBox.innerHTML = matches.length ? matches.map(m => {
         const path = buildPathUp(m.id, byId).map(p => p.name).reverse();
         const breadcrumb = path.join(' ← ');
@@ -683,7 +697,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           ${meta ? `<small class="unified-search-meta">${esc(meta)}</small>` : ''}
           <small>فتح مكانه في الشجرة · #${esc(String(m.id).slice(-6))}</small>
         </button>`;
-      }).join('') : '<div class="tree-search-empty">لا توجد نتائج مطابقة للاسم أو الهاتف أو العنوان أو النسب</div>';
+      }).join('') : '<div class="tree-search-empty">لا توجد نتائج قريبة؛ جرّب اسمين أو جزءًا من الاسم أو رقم الهاتف أو اسم الجد</div>';
       searchResultsBox.classList.remove('hidden');
       renderTree();
     }
