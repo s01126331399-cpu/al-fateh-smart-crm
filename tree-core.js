@@ -183,9 +183,15 @@ const LINEAGE_77 = window.LINEAGE_77;
     function buildChildrenMap() {
       const map = new Map();
       for (const m of members) {
-        // Hide the standalone prophetic lineage entry from the visual tree only; preserve the stored member data.
+        // Visual-only filter: under سليمان رمضان محمد show أحمد ومحمد فقط.
+        // Keep every other member record and its descendants untouched in storage.
         if (m.id === 'f_412482') continue;
         const pid = m.parentId || '';
+        if (pid === 'f_412339') {
+          const firstName = String(m.name || '').trim().split(/\\s+/)[0]
+            .replace(/[أإآ]/g, 'ا');
+          if (firstName !== 'احمد' && firstName !== 'محمد') continue;
+        }
         if (!map.has(pid)) map.set(pid, []);
         map.get(pid).push(m);
       }
