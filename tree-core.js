@@ -596,8 +596,58 @@ const LINEAGE_77 = window.LINEAGE_77;
       try { localStorage.setItem(EDITOR_KEY, e.target.value); } catch (err) {}
     });
 
-    // Search & Filters
-    document.getElementById('treeSearch').addEventListener('input', renderTree);
+    // Smart search: live name suggestions + jump to the matching person in the tree
+    const treeSearchInput = document.getElementById('treeSearch');
+    const searchResultsBox = document.getElementById('searchResultsBox');
+
+    function showTreeSearchSuggestions() {
+      const q = treeSearchInput.value.trim().toLowerCase();
+      if (!q) {
+        searchResultsBox.innerHTML = '';
+        searchResultsBox.classList.add('hidden');
+        renderTree();
+        return;
+      }
+      const matches = members.filter(m => (m.name || '').toLowerCase().includes(q)).slice(0, 12);
+      searchResultsBox.innerHTML = matches.length ? matches.map(m =>
+        `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
+          <span class="suggestion-name">${esc(m.name)}</span>
+          <small>${esc(m.role || 'فرد في القبيلة')}</small>
+        </button>`
+      ).join('') : '<div class="tree-search-empty">لا توجد أسماء مطابقة</div>';
+      searchResultsBox.classList.remove('hidden');
+      renderTree();
+    }
+
+    function jumpToTreePerson(id) {
+      const person = members.find(m => m.id === id);
+      if (!person) return;
+      focusId = id;
+      showWholeTree = false;
+      const byId = new Map(members.map(m => [m.id, m]));
+      expandedNodes = new Set(buildPathUp(id, byId).map(p => p.id));
+      treeSearchInput.value = person.name;
+      searchResultsBox.classList.add('hidden');
+      renderTree();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const cards = [...document.querySelectorAll('#fluidTreeRoot .person-card')];
+        const target = cards.find(card => card.querySelector('.p-name')?.title === person.name);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          target.classList.add('search-jump-highlight');
+          setTimeout(() => target.classList.remove('search-jump-highlight'), 2200);
+        }
+      }));
+    }
+
+    treeSearchInput.addEventListener('input', showTreeSearchSuggestions);
+    searchResultsBox.addEventListener('click', e => {
+      const item = e.target.closest('[data-jump-person]');
+      if (item) jumpToTreePerson(item.getAttribute('data-jump-person'));
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#searchDrawer')) searchResultsBox.classList.add('hidden');
+    });
     document.getElementById('lineageSearch').addEventListener('input', renderLineage);
     document.getElementById('dirSearch').addEventListener('input', renderDirectory);
     document.querySelectorAll('.lfilter-btn').forEach(btn => {
