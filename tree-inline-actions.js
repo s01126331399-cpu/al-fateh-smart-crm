@@ -1,0 +1,88 @@
+const rootStage = document.getElementById('fluidTreeRoot');
+    if (rootStage) {
+      rootStage.addEventListener('click', (e) => {
+        if (e.target.closest('[data-inline-edit]')) {
+          e.stopPropagation();
+          inlineMode = inlineMode === 'edit' ? '' : 'edit';
+          renderTree();
+          setTimeout(() => document.getElementById('inEditName')?.focus(), 40);
+          return;
+        }
+        if (e.target.closest('[data-inline-add]')) {
+          e.stopPropagation();
+          inlineMode = inlineMode === 'add' ? '' : 'add';
+          renderTree();
+          setTimeout(() => document.getElementById('inAddName')?.focus(), 40);
+          return;
+        }
+        if (e.target.closest('[data-inline-cancel]')) {
+          e.stopPropagation();
+          inlineMode = '';
+          renderTree();
+          return;
+        }
+        // Reset inlineMode when navigating to another person
+        if (e.target.closest('[data-focus]')) {
+          inlineMode = '';
+        }
+      });
+
+      rootStage.addEventListener('submit', (e) => {
+        if (e.target.id === 'inlineEditForm') {
+          e.preventDefault();
+          const mem = members.find(m => m.id === focusId);
+          if (!mem) return;
+          const newName = (document.getElementById('inEditName').value || '').trim();
+          const newPhone = (document.getElementById('inEditPhone').value || '').trim();
+          const newAddr = (document.getElementById('inEditAddr').value || '').trim();
+          if (!newName) return;
+          mem.name = newName;
+          mem.phone = newPhone;
+          mem.address = newAddr;
+          saveData();
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(mem);
+          addLog('edit', mem.name, 'تعديل سريع من نفس الصفحة');
+          inlineMode = '';
+          updateStats();
+          renderTree();
+          renderDirectory();
+          showToast('تم حفظ التعديل ✓');
+        } else if (e.target.id === 'inlineAddForm') {
+          e.preventDefault();
+          const name = (document.getElementById('inAddName').value || '').trim();
+          const phone = (document.getElementById('inAddPhone').value || '').trim();
+          const addr = (document.getElementById('inAddAddr').value || '').trim();
+          if (!name) return;
+          const newObj = {
+            id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            name,
+            parentId: focusId,
+            role: 'ابن / فرد جديد',
+            phone,
+            address: addr,
+            note: ''
+          };
+          members.push(newObj);
+          saveData();
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newObj);
+          addLog('add', name, 'إضافة سريعة من نفس الصفحة');
+          inlineMode = '';
+          updateStats();
+          renderTree();
+          renderDirectory();
+          showToast('تمت إضافة «' + name + '» بنجاح ✓');
+        }
+      });
+    }
+
+    // Floating golden FAB "+ إضافة فرد" opens inline quick-add right on the same page (no modal!)
+    document.getElementById('fabAddPerson')?.addEventListener('click', (e) => {
+      e.stopImmediatePropagation();
+      document.querySelector('.bnav-btn[data-bnav="tree"]')?.click();
+      inlineMode = 'add';
+      renderTree();
+      setTimeout(() => {
+        const inp = document.getElementById('inAddName');
+        if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      }, 60);
+    }, true);
