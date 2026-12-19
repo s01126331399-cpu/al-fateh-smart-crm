@@ -40,27 +40,12 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     window.getSeedMembers = () => (members && members.length ? members : DEFAULT_MEMBERS);
-function connectRootlessMembers(list) {
-      const seedOrder = new Map(DEFAULT_MEMBERS.map((m, i) => [m.id, i]));
-      const rootId = DEFAULT_MEMBERS[0] && DEFAULT_MEMBERS[0].id;
-      const byId = new Map(list.map(m => [m.id, m]));
-      const changed = [];
-      list.forEach(m => {
-        if (m.parentId && byId.has(m.parentId)) return;
-        if (m.id === rootId) { m.parentId = ''; return; }
-        const i = seedOrder.get(m.id);
-        const parentId = (Number.isInteger(i) && i > 0) ? DEFAULT_MEMBERS[i - 1].id : rootId;
-        if (parentId && byId.has(parentId)) { m.parentId = parentId; changed.push(m); }
-      });
-      return changed;
-    }
-
+// Never infer a person's father from name similarity or array order.
+    // Missing-parent records remain visible as separate roots until their lineage is verified.
     window.applyRemoteData = function(remoteMembers, remoteLogs) {
       members = remoteMembers;
       window.members = members;
-      const repairedRoots = connectRootlessMembers(members);
       logs = remoteLogs;
-      repairedRoots.forEach(m => { if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(m); });
       try {
         localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
         localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
