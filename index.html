@@ -2407,7 +2407,7 @@
     let expandedNodes = new Set(MY_LINEAGE_PATH);
     function singleCardName(name) { return String(name || '').trim().split(/\\s+/)[0] || '—'; }
     function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
-      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-add-under="'+id+'" title="إضافة ابن">＋</button></div>';
+      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-open-add-menu="'+id+'" title="إضافة">＋</button><div class="smart-add-menu hidden" data-add-menu="'+id+'"><button type="button" data-add-kind="child" data-person="'+id+'">ابن</button><button type="button" data-add-kind="sibling" data-person="'+id+'">أخ</button></div></div>';
 
       const hasPhone = m.phone && m.phone.trim();
       const hasAddr = m.address && m.address.trim();
@@ -2908,6 +2908,23 @@
         if (expandedNodes.has(id)) expandedNodes.delete(id);
         else expandedNodes.add(id);
         renderTree();
+        return;
+      }
+      const addKindBtn = e.target.closest('[data-add-kind]');
+      if (addKindBtn) {
+        const personId = addKindBtn.getAttribute('data-person');
+        const person = members.find(m => m.id === personId);
+        if (!person) return;
+        const kind = addKindBtn.getAttribute('data-add-kind');
+        const parentId = kind === 'sibling' ? (person.parentId || 'p_sul') : person.id;
+        openModal('add', null, parentId);
+        return;
+      }
+      const addMenuBtn = e.target.closest('[data-open-add-menu]');
+      if (addMenuBtn) {
+        const id = addMenuBtn.getAttribute('data-open-add-menu');
+        const menu = addMenuBtn.parentElement.querySelector('[data-add-menu="'+id+'"]');
+        if (menu) menu.classList.toggle('hidden');
         return;
       }
       const editBtn = e.target.closest('[data-edit]');
@@ -4153,4 +4170,12 @@ input[type=text],input[type=tel],select,textarea{background:#fff;color:#20324a;b
 .fab-gold{background:linear-gradient(135deg,#bfdbfe,#99f6e4);color:#164e63;border-color:#fff;box-shadow:0 6px 18px rgba(59,130,246,.18)}.bottom-nav{background:rgba(255,255,255,.92);border-color:#d5e5f4;box-shadow:0 8px 24px rgba(55,95,145,.18)}.bnav-btn{color:#6b829d}.bnav-btn.active{background:linear-gradient(180deg,#dbeafe,#ccfbf1);color:#1e40af;border-color:#bfdbfe;box-shadow:none}.bnav-btn.active svg{color:#0d9488}
 .lin-card,.step-card{background:#fff;border-color:#d5e5f4;color:#334e70}.tree-view-switch{background:#fff;border-color:#d7e6f5}.tree-view-switch .view-btn{background:#f8fbff;color:#375578;border-color:#d5e5f4}.tree-view-switch .view-btn.active{background:linear-gradient(135deg,#bfdbfe,#99f6e4);color:#164e63;border-color:#93c5fd}.alt-tree-card{background:linear-gradient(145deg,#eff6ff,#ecfdf5);border-color:#bfdbfe;color:#1e3a5f}.alt-tree-card small{color:#0f766e}.alt-tree-branch{border-color:#bcebe5;background:rgba(255,255,255,.58)}.alt-generation{background:#fff;border-color:#d5e5f4}.alt-generation h3{color:#1d4ed8}.smart10-card{background:linear-gradient(145deg,#eff6ff,#ccfbf1);border-color:#93c5fd;color:#1e3a5f}.smart10-card small{color:#0f766e}.smart10-section{background:#fff;border-color:#d5e5f4}.smart10-section h3{color:#1d4ed8}.smart10-table{color:#334e70}.smart10-table td,.smart10-table th{border-color:#d5e5f4}.smart10-table th{color:#1d4ed8;background:#eff6ff}.smart10-view-btn{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}.smart10-view-btn.active{background:#bfdbfe;color:#164e63}
 .smart-card-actions{background:rgba(255,255,255,.96);border-color:#bfdbfe}.smart-action-edit{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}.smart-action-add{background:#ccfbf1!important;color:#0f766e!important;border-color:#99f6e4!important}
+</style>
+
+<style id="inline-add-child-sibling-menu">
+.smart-card-actions{position:relative!important;flex-wrap:wrap!important}
+.smart-add-menu{display:flex;align-items:center;gap:3px;margin:0 2px}
+.smart-add-menu.hidden{display:none!important}
+.smart-add-menu button{font-size:8px!important;line-height:1!important;padding:3px 7px!important;min-height:19px!important;border-radius:6px!important;background:#e0f2fe!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;white-space:nowrap}
+.smart-add-menu button[data-add-kind="sibling"]{background:#ccfbf1!important;color:#0f766e!important;border-color:#99f6e4!important}
 </style>
