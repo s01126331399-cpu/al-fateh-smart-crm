@@ -292,7 +292,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           // A curved drop from the parent, a shared family bus, then a smooth S-curve to every child.
           const bend = Math.min(12, Math.max(5, (maxX - minX) * 0.025));
           d = `M ${parentX} 0 C ${parentX} ${busY * 0.55}, ${parentX} ${busY - 3}, ${parentX + bend} ${busY} `;
-          d += `M ${minX} ${busY} L ${maxX} ${busY} `;
+          d += `M ${minX} ${busY} C ${minX + (maxX-minX)*0.28} ${busY-2.5}, ${minX + (maxX-minX)*0.72} ${busY+2.5}, ${maxX} ${busY} `;
           centers.forEach(p => {
             const direction = p.x < parentX ? 1 : -1;
             const dx = Math.min(22, Math.max(5, Math.abs(p.x - parentX) * 0.18)) * direction;
@@ -301,11 +301,22 @@ const LINEAGE_77 = window.LINEAGE_77;
         }
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', '#b88d3c');
-        path.setAttribute('stroke-width', '1.8');
+        path.setAttribute('stroke', 'url(#smartLineGradient)');
+        path.setAttribute('stroke-width', '1.65');
         path.setAttribute('stroke-linecap', 'round');
         path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('opacity', '.88');
+        path.setAttribute('opacity', '.92');
+        const defs = document.createElementNS(NS, 'defs');
+        const gradient = document.createElementNS(NS, 'linearGradient');
+        gradient.setAttribute('id', 'smartLineGradient');
+        gradient.setAttribute('x1', '0%'); gradient.setAttribute('y1', '0%');
+        gradient.setAttribute('x2', '100%'); gradient.setAttribute('y2', '0%');
+        [['0%','#60a5fa'],['50%','#2dd4bf'],['100%','#a78bfa']].forEach(([offset,color]) => {
+          const stop = document.createElementNS(NS, 'stop');
+          stop.setAttribute('offset', offset); stop.setAttribute('stop-color', color);
+          gradient.appendChild(stop);
+        });
+        defs.appendChild(gradient); svg.appendChild(defs);
         path.setAttribute('vector-effect', 'non-scaling-stroke');
         svg.appendChild(path);
       });
