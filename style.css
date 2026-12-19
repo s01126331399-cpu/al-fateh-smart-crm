@@ -2446,3 +2446,13 @@ body .children-stack{border-color:#a5c9eb!important}
  .whole-tree-root .person-card,.whole-tree-root>.whole-tree-branch>.person-card{width:26px!important;min-width:26px!important;max-width:26px!important;flex:0 0 26px!important;}
  .whole-tree-root .p-name{max-width:23px!important;font-size:5.2px!important;}
 }
+
+
+/* Tight-width member cards across alternate layouts */
+.smart10-grid{grid-template-columns:repeat(auto-fill,minmax(44px,44px))!important;justify-content:center!important;align-items:start!important}
+.smart10-card,.alt-tree-card{width:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;box-sizing:border-box!important;overflow:hidden!important;overflow-wrap:anywhere!important;text-align:center!important}
+.smart10-card{padding:2px!important;font-size:6.5px!important;line-height:1.05!important}
+.smart10-card small{display:none!important}
+.smart10-row{justify-content:center!important;flex-wrap:wrap!important}
+.smart10-flow{align-items:flex-start!important}
+@media(max-width:700px){.smart10-grid{grid-template-columns:repeat(auto-fill,minmax(34px,34px))!important}.smart10-card,.alt-tree-card{width:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;font-size:5.8px!important;padding:1px!important}}
