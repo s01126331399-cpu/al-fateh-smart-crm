@@ -3041,3 +3041,37 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot .person-card.recent-edited,#fluidTreeRoot .mini-chip.recent-edited{border-color:#c084fc!important;background:linear-gradient(135deg,rgba(101,55,143,.72),rgba(37,24,57,.94))!important;box-shadow:0 0 0 1px rgba(192,132,252,.25),0 0 12px rgba(192,132,252,.18)!important}
 #fluidTreeRoot .person-card.recent-added .p-name,#fluidTreeRoot .mini-chip.recent-added .mini-chip-name{color:#a5f3fc!important}
 #fluidTreeRoot .person-card.recent-edited .p-name,#fluidTreeRoot .mini-chip.recent-edited .mini-chip-name{color:#e9d5ff!important}
+
+
+/* 2026-12-19: near-zero whitespace across the family tree */
+#fluidTreeRoot.whole-tree-root,
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch,
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch,
+#fluidTreeRoot.whole-tree-root .children-stack {
+  margin:0!important;
+  padding-bottom:0!important;
+  row-gap:0!important;
+  column-gap:0!important;
+}
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level {
+  gap:0!important;
+  column-gap:0!important;
+  row-gap:0!important;
+  padding:1px 0 0!important;
+  margin:0!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack {
+  padding:1px 0 0!important;
+  margin:0!important;
+  gap:0!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .whole-tree-branches,
+  #fluidTreeRoot.whole-tree-root .branch-level,
+  #fluidTreeRoot.whole-tree-root .children-stack {
+    gap:0!important;
+    padding-top:1px!important;
+  }
+}
