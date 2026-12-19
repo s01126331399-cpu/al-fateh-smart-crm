@@ -676,14 +676,9 @@ function connectRootlessMembers(list) {
       const fullPath = buildPathUp(id, byId);
       // Show the selected person's complete lineage, all the way to the oldest ancestor in the data.
       const lineageText = fullPath.map(p => p.name).join(' ← ');
-      let lineageDisplay = document.getElementById('searchSelectedLineage');
-      if (!lineageDisplay) {
-        lineageDisplay = document.createElement('div');
-        lineageDisplay.id = 'searchSelectedLineage';
-        lineageDisplay.className = 'search-selected-lineage';
-        treeSearchInput.closest('#searchDrawer')?.appendChild(lineageDisplay);
-      }
-      lineageDisplay.textContent = lineageText;
+      const lineageDisplay = document.getElementById('searchSelectedLineage');
+      if (lineageDisplay) lineageDisplay.classList.remove('hidden');
+      if (lineageDisplay) lineageDisplay.textContent = lineageText;
       lineageDisplay.title = lineageText;
       focusId = id;
       showWholeTree = false;
