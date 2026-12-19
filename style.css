@@ -3193,3 +3193,12 @@ body .children-stack{border-color:#a5c9eb!important}
 #treeStage.radial-stage::-webkit-scrollbar-corner{
   background:#dbeafe!important;
 }
+
+
+/* Numbered ruler overlays for tree canvas */
+#treeStage{position:relative!important;}
+#treeStage .tree-number-ruler{position:absolute;z-index:20;background:#f0f9ff;color:#075985;font:11px Tahoma,sans-serif;box-shadow:0 1px 5px #64748b55;pointer-events:none;}
+#treeStage .tree-number-ruler.top{top:0;left:0;height:24px;border-bottom:1px solid #38bdf8;background:repeating-linear-gradient(90deg,#f0f9ff 0 49px,#7dd3fc 49px 50px);}
+#treeStage .tree-number-ruler.left{top:24px;left:0;width:25px;bottom:0;border-right:1px solid #38bdf8;background:repeating-linear-gradient(180deg,#f0f9ff 0 49px,#7dd3fc 49px 50px);}
+#treeStage .tree-number-ruler span{position:absolute;padding:1px 3px;background:#e0f2fe;border-radius:3px;}
+#treeStage .tree-number-ruler.left span{left:1px;}
