@@ -3351,24 +3351,29 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Instant live search dropdown across all 505 people
+    // Smart live search suggestions: match partial names, rank exact/start matches first, show parent and generation context.
     const tsInp = document.getElementById('treeSearch');
     const srBox = document.getElementById('searchResultsBox');
     if (tsInp && srBox) {
+      const normSearch = value => String(value || '').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u065F\u0670]/g,'').trim();
       tsInp.addEventListener('input', () => {
-        const q = tsInp.value.trim().toLowerCase();
+        const raw = tsInp.value.trim();
+        const q = normSearch(raw);
         if (!q) { srBox.classList.add('hidden'); srBox.innerHTML = ''; return; }
         const byId = new Map(members.map(m => [m.id, m]));
-        const hits = members.filter(m =>
-          (m.name + ' ' + (m.phone||'') + ' ' + (m.address||'') + ' ' + (m.role||'')).toLowerCase().includes(q)
-        ).slice(0, 18);
+        const hits = members.map(m => {
+          const name = normSearch(m.name), details = normSearch([m.phone,m.address,m.role].join(' '));
+          let score = name === q ? 0 : name.startsWith(q) ? 1 : name.includes(q) ? 2 : details.includes(q) ? 3 : 99;
+          return {m,score};
+        }).filter(x=>x.score<99).sort((a,b)=>a.score-b.score || String(a.m.name).localeCompare(String(b.m.name),'ar')).slice(0,20);
         if (!hits.length) {
-          srBox.innerHTML = '<div style="padding:10px;color:#9ab3aa;font-size:12px;text-align:center;">لا توجد نتائج مطابقة</div>';
+          srBox.innerHTML = '<div style="padding:10px;color:#9ab3aa;font-size:12px;text-align:center;">مفيش أسماء مطابقة — جرّب جزء من الاسم</div>';
         } else {
-          srBox.innerHTML = hits.map(h => {
-            const p = h.parentId ? byId.get(h.parentId) : null;
-            const pTxt = p ? 'ابن ' + (p.name.length > 22 ? 'سيف الدين الفزاري' : p.name) : 'الجذر الأعلى';
-            return `<div class="sr-item" data-sr-focus="${h.id}"><span>${esc(h.name.length > 32 ? h.name.slice(0,32)+'…' : h.name)}</span><span class="sr-parent">${esc(pTxt)}</span></div>`;
+          srBox.innerHTML = hits.map(({m}) => {
+            const p = m.parentId ? byId.get(m.parentId) : null;
+            const parentTxt = p ? 'الأب: ' + p.name : 'الجذر الأعلى';
+            const roleTxt = m.role ? ' · ' + m.role : '';
+            return `<div class="sr-item" data-sr-focus="${esc(m.id)}"><span><strong>${esc(m.name)}</strong><small class="sr-parent" style="display:block;text-align:right;margin-top:2px">${esc(parentTxt+roleTxt)}</small></span><span class="sr-parent">فتح ↗</span></div>`;
           }).join('');
         }
         srBox.classList.remove('hidden');
