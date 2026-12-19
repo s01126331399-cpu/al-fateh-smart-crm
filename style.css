@@ -2303,3 +2303,25 @@ header{background:rgba(255,255,255,.9);border-bottom-color:#dce9f8}
 .smart-card-actions{background:rgba(255,255,255,.97);border-color:#bfdbfe}
 .smart-action-edit{background:#f3e8ff!important;color:#6d28d9!important;border-color:#ddd6fe!important}
 .smart-action-add{background:#ccfbf1!important;color:#0f766e!important;border-color:#99f6e4!important}
+
+
+/* FINAL VISIBLE THEME OVERRIDE — pastel light UI */
+html,body{background:#f2f8ff!important;color:#243b5a!important}
+body{background-image:linear-gradient(135deg,#eff6ff 0%,#f0fdfa 42%,#faf5ff 100%)!important}
+body header,body header .container{background:#ffffff!important}
+body header{border-bottom:3px solid #a5d8ff!important;box-shadow:0 5px 22px #b7d8f333!important}
+body .radial-stage,body .tree-canvas{background:#eaf5ff!important;border:1px solid #c5e2ff!important;border-radius:20px!important}
+body .person-card,body .mini-chip,body .whole-tree-root .person-card,body .whole-tree-root .mini-chip{background:#ffffff!important;color:#243b5a!important;border:1px solid #b9d8f5!important;box-shadow:0 4px 12px #8db8dc24!important}
+body .person-card.root-style,body .mini-chip.root-style{background:linear-gradient(135deg,#d1fae5,#dbeafe)!important;border:2px solid #6ee7b7!important}
+body .person-card.me-highlight,body .mini-chip.me-highlight{background:linear-gradient(135deg,#fef3c7,#fce7f3)!important;border:2px solid #f9a8d4!important}
+body .p-name,body .mini-chip-name{color:#1e3a5f!important}
+body .avatar{background:#dbeafe!important;color:#1d4ed8!important;border-color:#93c5fd!important}
+body .p-role{background:#f3e8ff!important;color:#7e22ce!important;border-color:#d8b4fe!important}
+body .mini-chip-count{background:#ccfbf1!important;color:#0f766e!important;border-color:#5eead4!important}
+body .panel-card,body .stat-summary-pill,body .bottom-nav,body .lin-card,body .step-card{background:#fff!important;border-color:#c8def4!important;color:#243b5a!important}
+body button.btn-primary,body .bnav-btn.active{background:linear-gradient(135deg,#bfdbfe,#a7f3d0)!important;color:#164e63!important;border-color:#93c5fd!important}
+body button.btn-sky{background:#ccfbf1!important;color:#0f766e!important;border-color:#5eead4!important}
+body button.btn-amber{background:#f3e8ff!important;color:#6d28d9!important;border-color:#d8b4fe!important}
+body .branches-row{border-color:#a5c9eb!important}
+body .branch-col::before{background:#60a5fa!important;box-shadow:0 0 8px #60a5fa55!important}
+body .children-stack{border-color:#a5c9eb!important}
