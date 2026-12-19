@@ -268,6 +268,34 @@ const LINEAGE_77 = window.LINEAGE_77;
       return path.reverse();
     }
 
+    function buildCompleteLineageNames(pathUp) {
+      if (!Array.isArray(pathUp) || !pathUp.length) return [];
+      const youngestToOldest = pathUp.slice().reverse();
+      const names = [];
+
+      youngestToOldest.forEach((person, index) => {
+        const rawName = String(person.name || '').trim();
+        const isTopRoot = index === youngestToOldest.length - 1;
+        if (isTopRoot && person.id === 'f_412146' && /\s+بن\s+/.test(rawName)) {
+          rawName.split(/\s+بن\s+/).map(name => name.trim()).filter(Boolean).forEach(name => names.push(name));
+        } else if (rawName) {
+          names.push(rawName);
+        }
+      });
+
+      // The root record contains the line through Ibrahim. Add the remaining
+      // heritage sequence from the site's existing 77-generation reference list.
+      const root = pathUp[0];
+      if (root && root.id === 'f_412146' && Array.isArray(LINEAGE_77)) {
+        LINEAGE_77.filter(item => Number(item.g) > 58).forEach(item => {
+          if (item.name) names.push(String(item.name).trim());
+        });
+      }
+      return names;
+    }
+
+
+
     function drawSmartConnectors() {
       const root = document.getElementById('fluidTreeRoot');
       if (!root || !root.classList.contains('whole-tree-root')) return;
@@ -391,6 +419,17 @@ const LINEAGE_77 = window.LINEAGE_77;
       const siblings = parent ? (cmap.get(parent.id) || []).filter(s => s.id !== focus.id) : [];
       const kids = cmap.get(focus.id) || [];
       const pathUp = buildPathUp(focus.id, byId);
+      const completeLineageNames = buildCompleteLineageNames(pathUp);
+      const lineagePanelHtml = completeLineageNames.length
+        ? '<details class="full-lineage-panel" open>' +
+          '<summary><span>النسب الكامل</span><small>' + completeLineageNames.length + ' اسمًا في السلسلة المسجلة</small></summary>' +
+          '<div class="full-lineage-chain">' +
+          completeLineageNames.map((name, index) =>
+            (index ? '<span class="full-lineage-separator">بن</span>' : '') +
+            '<span class="full-lineage-person"><small>' + (index + 1) + '</small>' + esc(name) + '</span>'
+          ).join('') +
+          '</div><p class="full-lineage-note">يُعرض النسب بحسب روابط الشجرة والتسلسل التراثي المحفوظ بالموقع. ما بعد عدنان مذكور على سبيل الرواية التاريخية لا القطع.</p></details>'
+        : '';
 
       const isLongRoot = focus.name.length > 48;
       const focusDisplayName = isLongRoot ? 'سيف الدين الفزاري' : focus.name;
@@ -521,11 +560,11 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const trailHtml = pathUp.length > 1 ? `
         <div class="path-strip">
-          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}">${esc(p.name.length > 20 ? 'سيف الدين' : p.name)}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
+          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}" title="${esc(p.name)}">${esc(p.name)}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
         </div>
       ` : '';
 
-      rootEl.innerHTML = parentHtml + heroHtml + inlineAddHtml + bezierHtml + kidsHtml + sibHtml + trailHtml;
+      rootEl.innerHTML = parentHtml + heroHtml + lineagePanelHtml + inlineAddHtml + bezierHtml + kidsHtml + sibHtml + trailHtml;
     }
 
     function renderLineage() {
@@ -734,7 +773,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const byId = new Map(members.map(member => [member.id, member]));
       const fullPath = buildPathUp(id, byId);
-      const lineageText = fullPath.map(member => member.name).join(' ← ');
+      const lineageText = buildCompleteLineageNames(fullPath).join(' بن ');
       const lineageDisplay = document.getElementById('searchSelectedLineage');
 
       if (lineageDisplay) {
