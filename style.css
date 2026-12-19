@@ -3237,3 +3237,8 @@ body .children-stack{border-color:#a5c9eb!important}
   #treeStage #radialInner{width:max-content!important;max-width:none!important;margin:0!important;}
   #treeStage #fluidTreeRoot{width:max-content!important;min-width:100%!important;}
 }
+
+
+/* FIX 2026-12-19: legacy #searchResultsBox display:none was hiding live autocomplete. */
+#searchResultsBox:not(.hidden){display:block!important;}
+#searchResultsBox.hidden{display:none!important;}
