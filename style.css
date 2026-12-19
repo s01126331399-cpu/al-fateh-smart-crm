@@ -2965,3 +2965,72 @@ body .children-stack{border-color:#a5c9eb!important}
    width:62px!important;min-width:62px!important;max-width:62px!important;
  }
 }
+
+
+/* FINAL WIDTH-OF-SUBTREE LAYOUT: each parent reserves the full width of its descendants.
+   Fixed-width grid columns caused wide child groups to spill into neighboring cards. */
+#fluidTreeRoot.whole-tree-root{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ width:max-content!important;min-width:100%!important;max-width:none!important;
+ overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ width:max-content!important;min-width:max-content!important;max-width:none!important;
+ flex:0 0 auto!important;
+}
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:flex-start!important;justify-content:center!important;
+ width:max-content!important;min-width:max-content!important;max-width:none!important;
+ flex:0 0 auto!important;gap:0 10px!important;padding:12px 6px 0!important;
+ margin:0!important;position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ width:max-content!important;min-width:56px!important;max-width:none!important;
+ flex:0 0 auto!important;position:relative!important;margin:0!important;padding:0!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack{
+ display:block!important;width:max-content!important;min-width:max-content!important;
+ max-width:none!important;flex:0 0 auto!important;margin:0!important;
+ padding:8px 0 0!important;border:0!important;position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node>.person-card,
+#fluidTreeRoot.whole-tree-root .branch-node>.mini-chip{
+ width:56px!important;min-width:56px!important;max-width:56px!important;
+ flex:0 0 56px!important;box-sizing:border-box!important;
+}
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+ width:72px!important;min-width:72px!important;max-width:72px!important;
+ flex:0 0 72px!important;
+}
+/* No pseudo-line can hang below a terminal person card. */
+#fluidTreeRoot.whole-tree-root .branch-node::before,
+#fluidTreeRoot.whole-tree-root .branch-node::after,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,
+#fluidTreeRoot.whole-tree-root .branch-level::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,
+#fluidTreeRoot.whole-tree-root .children-stack::before{
+ content:none!important;display:none!important;border:0!important;height:0!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+ position:absolute!important;left:0!important;top:0!important;
+ pointer-events:none!important;overflow:visible!important;z-index:1!important;
+}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root .whole-tree-branches,
+ #fluidTreeRoot.whole-tree-root .branch-level{gap:0 6px!important;padding-top:8px!important}
+ #fluidTreeRoot.whole-tree-root .branch-node{min-width:48px!important}
+ #fluidTreeRoot.whole-tree-root .branch-node>.person-card,
+ #fluidTreeRoot.whole-tree-root .branch-node>.mini-chip{
+  width:48px!important;min-width:48px!important;max-width:48px!important;flex-basis:48px!important
+ }
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+  width:62px!important;min-width:62px!important;max-width:62px!important;flex-basis:62px!important
+ }
+}
