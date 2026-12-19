@@ -116,7 +116,7 @@
         <label for="importJsonInput" class="btn-label btn-light btn-sm">استيراد تحديثات</label>
         <input id="importJsonInput" type="file" accept=".json" class="hidden" />
         <button id="btnPrint" type="button" class="btn-light btn-sm">طباعة / PDF</button>
-        <button id="btnPrintA1" type="button" class="btn-sky btn-sm">📐 تصدير PDF بأكبر مقاس</button>
+        <label class="btn-label btn-light btn-sm" for="treePrintSize">مقاس الورق</label><select id="treePrintSize" class="btn-light btn-sm" aria-label="اختيار مقاس ورق الطباعة"><option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="A0" selected>A0</option></select><button id="btnPrintA1" type="button" class="btn-sky btn-sm">🖨️ طباعة الخريطة فقط</button>
       </div>
     </section>
 
@@ -503,18 +503,31 @@
 <script>
 (function(){
  const b=document.getElementById('btnPrintA1'); if(!b)return;
+ const sizes={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]};
  b.addEventListener('click',()=>{
   const stage=document.getElementById('treeStage'),inner=document.getElementById('radialInner'),panel=document.getElementById('panel-tree');
+  const selector=document.getElementById('treePrintSize');
   if(!stage||!inner||!panel){window.print();return;}
-  const prior=inner.style.zoom||'';
-  inner.style.zoom='1';
+  const selected=sizes[selector?.value]||sizes.A0;
+  const priorZoom=inner.style.zoom;
+  const priorImportant=inner.style.getPropertyPriority('zoom');
+  const pageStyle=document.getElementById('dynamicTreePrintPage')||document.createElement('style');
+  pageStyle.id='dynamicTreePrintPage';
+  pageStyle.textContent='@page{size:'+selected[0]+'mm '+selected[1]+'mm landscape;margin:8mm;}';
+  document.head.appendChild(pageStyle);
+  inner.style.setProperty('zoom','1','important');
   requestAnimationFrame(()=>{
-   const w=Math.max(inner.scrollWidth,inner.offsetWidth),h=Math.max(inner.scrollHeight,inner.offsetHeight);
-   const scale=1; // Preserve full native tree size; never shrink for export.
+   const width=Math.max(inner.scrollWidth,inner.offsetWidth,stage.scrollWidth);
+   const printableWidth=(selected[0]-16)*96/25.4;
+   const scale=width>0?printableWidth/width:1;
    inner.style.setProperty('zoom',String(scale),'important');
    document.body.classList.add('print-tree-a1');
    window.print();
-   setTimeout(()=>{document.body.classList.remove('print-tree-a1');inner.style.zoom=prior;},1200);
+   const restore=()=>{
+    document.body.classList.remove('print-tree-a1');
+    if(priorZoom)inner.style.setProperty('zoom',priorZoom,priorImportant);else inner.style.removeProperty('zoom');
+   };
+   setTimeout(restore,1200);
   });
  });
 })();
