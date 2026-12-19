@@ -2570,3 +2570,17 @@ body .children-stack{border-color:#a5c9eb!important}
  #fluidTreeRoot .whole-tree-root .branch-node>.person-card{width:48px!important;min-width:48px!important;max-width:48px!important}
  #fluidTreeRoot .whole-tree-root>.whole-tree-branch>.person-card{width:62px!important;min-width:62px!important;max-width:62px!important}
 }
+
+
+/* Name-click actions: hidden until the member name is tapped */
+#fluidTreeRoot .person-card .smart-card-actions{display:none!important}
+#fluidTreeRoot .person-card.actions-open .smart-card-actions{display:flex!important;justify-content:center!important;gap:3px!important;margin:2px 0 0!important;padding:0!important}
+#fluidTreeRoot .person-card .smart-card-actions button{width:15px!important;height:15px!important;min-width:15px!important;padding:0!important;font-size:9px!important;line-height:13px!important}
+#fluidTreeRoot .person-card{padding-top:2px!important;padding-bottom:2px!important;min-height:0!important}
+#fluidTreeRoot .person-head{min-height:0!important;margin:0!important;padding:0!important;line-height:1!important}
+#fluidTreeRoot .person-head>div{margin:0!important;padding:0!important;line-height:1!important}
+#fluidTreeRoot .person-card .p-name{display:block!important;margin:0!important;padding:2px 0!important;line-height:1.05!important;min-height:0!important;cursor:pointer!important}
+#fluidTreeRoot .person-card .p-role{display:none!important}
+#fluidTreeRoot .person-card .p-actions{display:none!important}
+#fluidTreeRoot .person-card.actions-open{padding-bottom:3px!important}
+#fluidTreeRoot .person-card .smart-add-menu{position:absolute!important;z-index:50!important}
