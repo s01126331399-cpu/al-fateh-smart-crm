@@ -61,6 +61,9 @@
 
   <div class="container">
     <div class="stat-summary-wrap">
+      <div class="stat-summary-pill" id="visitorCounter" style="margin-top:8px;">
+        <span>👁️ إجمالي الزيارات: <strong id="totalVisits">—</strong></span>
+      </div>
       <div class="stat-summary-pill">
         <span><strong id="pillMembers">505</strong> فردًا</span>
         <span class="dot-sep">•</span>
@@ -261,13 +264,27 @@
       try {
         const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const {
-          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit
+          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit, increment
         } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
         const app = initializeApp(FIREBASE_CONFIG);
         const db = getFirestore(app);
         const membersCol = collection(db, 'fazara_members');
         const logsCol = collection(db, 'fazara_logs');
+
+        // Lightweight visit counter stored separately; does not touch family member data.
+        const visitsRef = doc(db, 'fazara_visits', 'total');
+        const totalVisitsEl = document.getElementById('totalVisits');
+        onSnapshot(visitsRef, (snap) => {
+          if (snap.exists() && totalVisitsEl) totalVisitsEl.textContent = Number(snap.data().count || 0).toLocaleString('ar-EG');
+        }, (err) => { console.warn('عداد الزيارات غير متاح:', err); });
+        try {
+          const visitKey = 'fazara_visit_counted_' + new Date().toISOString().slice(0, 10);
+          if (!localStorage.getItem(visitKey)) {
+            await setDoc(visitsRef, { count: increment(1), updatedAt: new Date().toISOString() }, { merge: true });
+            localStorage.setItem(visitKey, '1');
+          }
+        } catch (err) { console.warn('تعذر تسجيل الزيارة:', err); }
 
         let latestMembers = window.members || [];
         let latestLogs = window.logs || [];
