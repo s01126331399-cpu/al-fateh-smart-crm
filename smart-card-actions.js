@@ -2,14 +2,9 @@
   const root = document.getElementById('fluidTreeRoot');
   if (!root) return;
 
-  // Hide the edit/add shortcuts automatically after inactivity.
+  // The two quick actions are visible for exactly one second after a name click.
   const AUTO_HIDE_MS = 1000;
-  const ADD_MENU_HIDE_MS = 1000;
   let hideTimer = null;
-
-  const openedCards = () => [...root.querySelectorAll(
-    '.person-card.card-actions-open, .person-card.actions-open, .mini-chip.card-actions-open, .mini-chip.actions-open'
-  )];
 
   function closeAll() {
     if (hideTimer) clearTimeout(hideTimer);
@@ -17,35 +12,24 @@
     root.querySelectorAll('.card-actions-open, .actions-open').forEach(card => {
       card.classList.remove('card-actions-open', 'actions-open');
     });
-    root.querySelectorAll('.smart-add-menu').forEach(menu => menu.classList.add('hidden'));
   }
 
-  function scheduleHide(delay = AUTO_HIDE_MS) {
+  function scheduleHide() {
     if (hideTimer) clearTimeout(hideTimer);
-    hideTimer = setTimeout(closeAll, delay);
-  }
-
-  function keepOpenBriefly() {
-    if (hideTimer) clearTimeout(hideTimer);
-    hideTimer = null;
+    hideTimer = setTimeout(closeAll, AUTO_HIDE_MS);
   }
 
   root.addEventListener('click', event => {
     const actionButton = event.target.closest('.smart-card-actions button');
     if (actionButton) {
-      // The add menu needs a little extra time so the user can choose child/sibling.
-      if (actionButton.hasAttribute('data-open-add-menu')) scheduleHide(ADD_MENU_HIDE_MS);
-      else scheduleHide(180);
+      // Clicking an action still performs it; the shortcut row closes after one second.
+      scheduleHide();
       return;
     }
 
-    const addChoice = event.target.closest('[data-add-kind]');
-    if (addChoice) {
-      scheduleHide(180);
-      return;
-    }
+    const clickedName = event.target.closest('.p-name, .mini-chip-name');
+    const card = clickedName && clickedName.closest('.person-card, .mini-chip');
 
-    const card = event.target.closest('.person-card, .mini-chip');
     if (!card || !root.contains(card)) {
       closeAll();
       return;
@@ -53,32 +37,17 @@
 
     const wasOpen = card.classList.contains('card-actions-open') ||
       card.classList.contains('actions-open');
+
     closeAll();
     if (!wasOpen) {
       card.classList.add('card-actions-open');
-      scheduleHide(AUTO_HIDE_MS);
+      scheduleHide();
     }
   });
 
-  // Keep shortcuts visible while the pointer is over them on desktop.
-  root.addEventListener('pointerover', event => {
-    if (event.target.closest('.smart-card-actions')) keepOpenBriefly();
-  });
-  root.addEventListener('pointerout', event => {
-    const panel = event.target.closest('.smart-card-actions');
-    if (!panel || panel.contains(event.relatedTarget)) return;
-    scheduleHide(AUTO_HIDE_MS);
-  });
-
-  root.addEventListener('focusin', event => {
-    if (event.target.closest('.smart-card-actions')) keepOpenBriefly();
-  });
-  root.addEventListener('focusout', event => {
-    if (event.target.closest('.smart-card-actions')) scheduleHide(AUTO_HIDE_MS);
-  });
-
+  // Never pause the one-second timer for hover or keyboard focus.
   document.addEventListener('click', event => {
-    if (!root.contains(event.target) && !event.target.closest('.smart-card-actions')) closeAll();
+    if (!root.contains(event.target)) closeAll();
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeAll();
