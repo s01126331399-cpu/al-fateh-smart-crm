@@ -229,9 +229,9 @@ const LINEAGE_77 = window.LINEAGE_77;
       const kids = cmap.get(parentId) || [];
       if (!kids.length) return '';
 
-      // Visual-only packing: keep siblings with descendants in their original order,
-      // then place all terminal siblings together in one compact run. This prevents
-      // childless cards from being stranded between wide descendant subtrees.
+      // Split direct children visually only: children with descendants keep their
+      // own branches, while childless siblings are grouped in one compact row
+      // immediately beneath their shared father.
       const branchSiblings = [];
       const terminalSiblings = [];
       kids.forEach(k => {
@@ -239,16 +239,24 @@ const LINEAGE_77 = window.LINEAGE_77;
         const kKids = cmap.get(k.id) || [];
         (kKids.length ? branchSiblings : terminalSiblings).push(k);
       });
-      const orderedSiblings = branchSiblings.concat(terminalSiblings);
 
-      return `<div class="branch-level" data-terminal-count="${terminalSiblings.length}">${orderedSiblings.map(k => {
+      const renderBranchNode = k => {
         const kKids = cmap.get(k.id) || [];
         const nodeClass = kKids.length ? 'has-descendants' : 'terminal-sibling';
         return `<div class="branch-node ${nodeClass}" data-tree-member="${esc(k.id)}">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
           ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry)}</div>` : ''}
         </div>`;
-      }).join('')}</div>`;
+      };
+
+      const branchRowHtml = branchSiblings.length
+        ? `<div class="branch-sibling-row">${branchSiblings.map(renderBranchNode).join('')}</div>`
+        : '';
+      const terminalGroupHtml = terminalSiblings.length
+        ? `<div class="terminal-sibling-group" data-terminal-count="${terminalSiblings.length}">${terminalSiblings.map(renderBranchNode).join('')}</div>`
+        : '';
+
+      return `<div class="branch-level" data-parent-id="${esc(parentId)}">${terminalGroupHtml}${branchRowHtml}</div>`;
     }
 
     let focusId = 'f_412339';
@@ -316,9 +324,25 @@ const LINEAGE_77 = window.LINEAGE_77;
       const levels = root.querySelectorAll('.whole-tree-branches, .branch-level');
 
       levels.forEach((level, levelIndex) => {
-        const nodes = [...level.children].filter(el =>
-          el.classList.contains('branch-node') || el.classList.contains('whole-tree-branch')
+        // A terminal-sibling group is one compact child group under its father.
+        // Expand its cards into individual connector targets while keeping the group
+        // visually centered as a single direct-child unit.
+        const directGroups = [...level.children].filter(el =>
+          el.classList.contains('branch-node') ||
+          el.classList.contains('whole-tree-branch') ||
+          el.classList.contains('terminal-sibling-group') ||
+          el.classList.contains('branch-sibling-row')
         );
+        const nodes = directGroups.flatMap(group => {
+          if (group.classList.contains('terminal-sibling-group') ||
+              group.classList.contains('branch-sibling-row')) {
+            return [...group.children].filter(child =>
+              child.classList.contains('branch-node') ||
+              child.classList.contains('whole-tree-branch')
+            );
+          }
+          return [group];
+        });
         let svg = level.querySelector(':scope > .smart-connector-svg');
         if (!svg) {
           svg = document.createElementNS(NS, 'svg');
