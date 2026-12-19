@@ -682,7 +682,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         .replace(/[ة]/g, 'ه')
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
         .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-        .replace(/[\\s-]+/g, ' ')
+        .replace(/[\s-]+/g, ' ')
         .trim();
 
       const nq = normalizeSearch(q);
