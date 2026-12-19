@@ -182,14 +182,18 @@ const LINEAGE_77 = window.LINEAGE_77;
       return map;
     }
 
-    function renderSubtree(parentId, colorClass, roleClass, q, cmap) {
+    function renderSubtree(parentId, colorClass, roleClass, q, cmap, ancestry = new Set()) {
+      if (ancestry.has(parentId)) return '';
+      const nextAncestry = new Set(ancestry);
+      nextAncestry.add(parentId);
       const kids = cmap.get(parentId) || [];
       if (!kids.length) return '';
       const qLow = q ? q.toLowerCase() : '';
       return kids.map(k => {
+        if (nextAncestry.has(k.id)) return '';
         const kKids = cmap.get(k.id) || [];
         const isExpanded = !!qLow || expandedNodes.has(k.id);
-        const sub = (kKids.length && isExpanded) ? renderSubtree(k.id, colorClass, roleClass, q, cmap) : '';
+        const sub = (kKids.length && isExpanded) ? renderSubtree(k.id, colorClass, roleClass, q, cmap, nextAncestry) : '';
         const hay = (k.name + ' ' + (k.role||'') + ' ' + (k.phone||'') + ' ' + (k.address||'') + ' ' + (k.note||'')).toLowerCase();
         const matches = !qLow || hay.includes(qLow);
         if (!matches && !sub) return '';
@@ -202,14 +206,18 @@ const LINEAGE_77 = window.LINEAGE_77;
       }).join('');
     }
 
-    function renderBranchLevel(parentId, colorClass, roleClass, cmap) {
+    function renderBranchLevel(parentId, colorClass, roleClass, cmap, ancestry = new Set()) {
+      if (ancestry.has(parentId)) return '';
+      const nextAncestry = new Set(ancestry);
+      nextAncestry.add(parentId);
       const kids = cmap.get(parentId) || [];
       if (!kids.length) return '';
       return `<div class="branch-level">${kids.map(k => {
+        if (nextAncestry.has(k.id)) return '';
         const kKids = cmap.get(k.id) || [];
         return `<div class="branch-node">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
-          ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap)}</div>` : ''}
+          ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry)}</div>` : ''}
         </div>`;
       }).join('')}</div>`;
     }
