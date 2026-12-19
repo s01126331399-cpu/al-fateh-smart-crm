@@ -260,7 +260,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const sx = lr.width / Math.max(1, level.offsetWidth);
         const sy = lr.height / Math.max(1, level.offsetHeight);
         const centers = nodes.map(node => {
-          const card = node.querySelector(':scope > .person-card');
+          const card = node.querySelector(':scope > .person-card, :scope > .mini-chip');
           if (!card) return null;
           const r = card.getBoundingClientRect();
           return {
