@@ -3962,5 +3962,47 @@
 })();
 </script>
 
+
+<style id="smart-compact-family-cards-v1">
+/* Smart compact layout: smaller cards, tighter sibling spacing, keep names readable */
+.whole-tree-root .person-card,
+.whole-tree-root > .whole-tree-branch > .person-card {
+  max-width:180px!important;
+  padding:5px 8px!important;
+  border-radius:11px!important;
+}
+.whole-tree-root .p-name {
+  font-size:11.5px!important;
+  line-height:1.28!important;
+  max-width:164px!important;
+}
+.whole-tree-root .branch-level,
+.whole-tree-root .whole-tree-branches {
+  gap:clamp(3px,.45vw,8px)!important;
+  padding-top:27px!important;
+}
+.whole-tree-root .branch-node > .children-stack {
+  gap:2px!important;
+}
+.alt-tree-view {gap:8px!important;padding:8px!important;}
+.alt-tree-card {padding:6px 9px!important;border-radius:10px!important;font-size:11.5px!important;}
+.alt-tree-card small {font-size:9px!important;margin-top:2px!important;}
+.alt-tree-children {gap:5px!important;margin-top:6px!important;padding-top:6px!important;}
+.alt-tree-branch {min-width:130px!important;flex:1 1 130px!important;padding:5px!important;border-radius:10px!important;}
+.alt-generation {padding:8px!important;border-radius:11px!important;}
+.alt-generation-members {gap:4px!important;}
+@media(max-width:700px){
+ .whole-tree-root .person-card,
+ .whole-tree-root > .whole-tree-branch > .person-card {
+   max-width:130px!important;padding:4px 6px!important;
+ }
+ .whole-tree-root .p-name {font-size:10.5px!important;max-width:118px!important;line-height:1.25!important;}
+ .whole-tree-root .branch-level,
+ .whole-tree-root .whole-tree-branches {gap:3px!important;padding-top:24px!important;}
+ .alt-tree-card {padding:5px 7px!important;font-size:10.5px!important;}
+ .alt-tree-branch {min-width:110px!important;flex-basis:110px!important;}
+}
+</style>
+
 </body>
 </html>
