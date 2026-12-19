@@ -665,7 +665,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const breadcrumb = path.slice(-4).join(' ← ');
         return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
           <span class="suggestion-name">${esc(m.name)}</span>
-          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')}</small>
+          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')} · #${esc(String(m.id).slice(-6))}</small>
         </button>`;
       }).join('') : '<div class="tree-search-empty">لا توجد أسماء مطابقة</div>';
       searchResultsBox.classList.remove('hidden');
