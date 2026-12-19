@@ -408,8 +408,14 @@
       <div class="onboard-sub">اكتب بياناتك لنفتح الشجرة مباشرة على اسمك ويسهل تعديلها</div>
 
       <div class="form-group">
-        <label>اسمك (ابحث واختر اسمك من الشجرة، أو اكتب اسمًا جديدًا)</label>
-        <input id="obName" type="text" placeholder="مثال: سليمان رمضان" autocomplete="off" />
+        <label>اسمك الخماسي (كل خانة اسم واحد — ويمكنك اختيار اسم موجود من الاقتراحات)</label>
+        <div class="ob-five-name-grid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;direction:rtl;">
+          <input id="obName" type="text" placeholder="الأول" autocomplete="off" />
+          <input id="obName2" type="text" placeholder="الثاني" autocomplete="off" />
+          <input id="obName3" type="text" placeholder="الثالث" autocomplete="off" />
+          <input id="obName4" type="text" placeholder="الرابع" autocomplete="off" />
+          <input id="obName5" type="text" placeholder="الخامس" autocomplete="off" />
+        </div>
         <div id="obMatches" class="ob-matches hidden"></div>
         <div id="obSelectedWrap" class="ob-selected-chip hidden">
           <span id="obSelectedTxt"></span>
