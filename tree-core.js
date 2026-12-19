@@ -9,6 +9,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     let members = [];
     let logs = [];
+    let auditEvents = [];
     let lineageFilter = 'all';
 
     function loadData() {
@@ -68,6 +69,10 @@ const LINEAGE_77 = window.LINEAGE_77;
         ts: Date.now()
       };
       logs.unshift(entry);
+      const auditEntry = { ...entry, eventType: type, recordedAt: new Date().toISOString(), source: 'tree-ui' };
+      auditEvents.unshift(auditEntry);
+      try { localStorage.setItem('fazara_audit_events_v1', JSON.stringify(auditEvents)); } catch (e) {}
+      if (typeof window.cloudSaveAuditEvent === 'function') window.cloudSaveAuditEvent(auditEntry);
       // Keep the full local audit history; Firestore stores each event as its own document.
       saveData();
       if (typeof window.cloudSaveLog === 'function') window.cloudSaveLog(entry);
@@ -535,6 +540,13 @@ const LINEAGE_77 = window.LINEAGE_77;
         const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
         return renderPersonCard(m, avs[idx % avs.length], 'role-indigo', false);
       }).join('');
+    }
+
+    window.applyAuditEvents = function(events) { auditEvents = Array.isArray(events) ? events : []; renderAuditEvents(); };
+    function renderAuditEvents() {
+      const box = document.getElementById('auditEventsList'); if (!box) return;
+      if (!auditEvents.length) { box.innerHTML = '<div style="padding:16px;color:#64748b;text-align:center">السجل الجديد جاهز، وسيظهر هنا أول تعديل يتم بعد تفعيله.</div>'; return; }
+      box.innerHTML = auditEvents.map(e => '<div class="log-item"><div><span class="log-badge '+(e.type==='add'?'log-add':e.type==='edit'?'log-edit':'log-del')+'">'+(e.type==='add'?'إضافة':e.type==='edit'?'تعديل':'حذف')+'</span> <strong>'+esc(e.editor)+'</strong> · <strong>'+esc(e.target)+'</strong><div>'+esc(e.detail)+'</div></div><div class="log-time">'+esc(e.time)+'</div></div>').join('');
     }
 
     function renderLogs() {
