@@ -3242,3 +3242,100 @@ body .children-stack{border-color:#a5c9eb!important}
 /* FIX 2026-12-19: legacy #searchResultsBox display:none was hiding live autocomplete. */
 #searchResultsBox:not(.hidden){display:block!important;}
 #searchResultsBox.hidden{display:none!important;}
+
+
+/* Complete ancestry panel in focused-tree mode */
+.full-lineage-panel{
+  width:min(1100px,96%);
+  box-sizing:border-box;
+  margin:10px auto 14px;
+  padding:10px 12px;
+  direction:rtl;
+  text-align:right;
+  border:1px solid rgba(13,148,136,.24);
+  border-radius:16px;
+  background:linear-gradient(135deg,#f0fdfa,#eff6ff);
+  color:#12334a;
+  box-shadow:0 8px 24px rgba(15,118,110,.08);
+}
+.full-lineage-panel>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  cursor:pointer;
+  list-style:none;
+  font-size:14px;
+  font-weight:900;
+  color:#0f766e;
+}
+.full-lineage-panel>summary::-webkit-details-marker{display:none}
+.full-lineage-panel>summary:after{
+  content:"⌄";
+  color:#0f766e;
+  font-size:18px;
+  margin-inline-start:8px;
+}
+.full-lineage-panel:not([open])>summary:after{content:"‹"}
+.full-lineage-panel>summary small{
+  margin-inline-start:auto;
+  color:#64748b;
+  font-size:11px;
+  font-weight:700;
+}
+.full-lineage-chain{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:5px;
+  margin-top:12px;
+  line-height:1.7;
+}
+.full-lineage-person{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  padding:5px 9px;
+  border:1px solid #cbd5e1;
+  border-radius:10px;
+  background:#fff;
+  color:#17324d;
+  font-size:12px;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+.full-lineage-person small{
+  display:inline-flex;
+  flex:0 0 18px;
+  width:18px;
+  height:18px;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:#ccfbf1;
+  color:#0f766e;
+  font-size:9px;
+  font-weight:900;
+}
+.full-lineage-separator{
+  color:#0f766e;
+  font-size:11px;
+  font-weight:900;
+}
+.full-lineage-note{
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px solid #dbeafe;
+  color:#64748b;
+  font-size:10px;
+  line-height:1.7;
+}
+.path-strip{max-width:min(100%,1000px)!important;flex-wrap:wrap!important}
+.path-chip{max-width:min(100%,240px)!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.5!important;text-align:center!important}
+#searchSelectedLineage{white-space:normal!important;max-height:none!important}
+@media(max-width:700px){
+  .full-lineage-panel{width:100%;padding:9px;margin:8px auto 12px}
+  .full-lineage-person{font-size:11px;padding:4px 7px}
+}
