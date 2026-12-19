@@ -3339,3 +3339,38 @@ body .children-stack{border-color:#a5c9eb!important}
   .full-lineage-panel{width:100%;padding:9px;margin:8px auto 12px}
   .full-lineage-person{font-size:11px;padding:4px 7px}
 }
+
+/* Fazara premium connectors: soft halo, clean gradient core and subtle junction dots. */
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{
+  fill:none!important;
+  stroke:#d7e9f7!important;
+  stroke-width:4.4!important;
+  opacity:.82!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
+  fill:none!important;
+  stroke-width:1.75!important;
+  opacity:.98!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source{
+  fill:#4f8fe8!important;
+  stroke:#ffffff!important;
+  stroke-width:1.15!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction{
+  fill:#20b9b2!important;
+  stroke:#ffffff!important;
+  stroke-width:1.15!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{
+  fill:#20b9b2!important;
+  stroke:#ffffff!important;
+  stroke-width:1.05!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{stroke-width:3.8!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.55!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.9;}
+}
