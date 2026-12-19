@@ -561,11 +561,15 @@ function connectRootlessMembers(list) {
       }).join('');
     }
 
+    function logPhoneFor(target) {
+      const person = members.find(m => m.name === target && m.phone && String(m.phone).trim());
+      return person ? ' · 📞 هاتف: ' + person.phone : '';
+    }
     window.applyAuditEvents = function(events) { auditEvents = Array.isArray(events) ? events : []; renderAuditEvents(); };
     function renderAuditEvents() {
       const box = document.getElementById('auditEventsList'); if (!box) return;
       if (!auditEvents.length) { box.innerHTML = '<div style="padding:16px;color:#64748b;text-align:center">السجل الجديد جاهز، وسيظهر هنا أول تعديل يتم بعد تفعيله.</div>'; return; }
-      box.innerHTML = auditEvents.map(e => '<div class="log-item"><div><span class="log-badge '+(e.type==='add'?'log-add':e.type==='edit'?'log-edit':'log-del')+'">'+(e.type==='add'?'إضافة':e.type==='edit'?'تعديل':'حذف')+'</span> <strong>'+esc(e.editor)+'</strong> · <strong>'+esc(e.target)+'</strong><div>'+esc(e.detail)+'</div></div><div class="log-time">'+esc(e.time)+'</div></div>').join('');
+      box.innerHTML = auditEvents.map(e => '<div class="log-item"><div><span class="log-badge '+(e.type==='add'?'log-add':e.type==='edit'?'log-edit':'log-del')+'">'+(e.type==='add'?'إضافة':e.type==='edit'?'تعديل':'حذف')+'</span> <strong>'+esc(e.editor)+'</strong> · <strong>'+esc(e.target)+'</strong>'+esc(logPhoneFor(e.target))+'<div>'+esc(e.detail)+'</div></div><div class="log-time">'+esc(e.time)+'</div></div>').join('');
     }
 
     function renderLogs() {
@@ -582,7 +586,7 @@ function connectRootlessMembers(list) {
             <div>
               <span class="log-badge ${cls}">${lbl}</span>
               <strong style="margin:0 6px;">${esc(l.editor)}</strong>
-              <span>← <strong>${esc(l.target)}</strong>: ${esc(l.detail)}</span>
+              <span>← <strong>${esc(l.target)}</strong>${esc(logPhoneFor(l.target))}: ${esc(l.detail)}</span>
             </div>
             <div class="log-time">${esc(l.time)}</div>
           </div>
