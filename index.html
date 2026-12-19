@@ -477,5 +477,8 @@
 <script src="tree-search-jump.js"></script>
 <script src="tree-views-extra.js"></script>
   <script src="smart-card-actions.js"></script>
+<script>
+(function(){function addRulers(){const s=document.getElementById('treeStage');if(!s||s.querySelector('.tree-number-ruler'))return;const h=document.createElement('div'),v=document.createElement('div');h.className='tree-number-ruler top';v.className='tree-number-ruler left';h.style.width=Math.max(s.scrollWidth,s.clientWidth)+'px';v.style.height=Math.max(s.scrollHeight,s.clientHeight)+'px';for(let n=0;n<=Math.max(s.scrollWidth,s.clientWidth);n+=100){let l=document.createElement('span');l.textContent=n;l.style.left=n+'px';h.appendChild(l)}for(let n=0;n<=Math.max(s.scrollHeight,s.clientHeight);n+=100){let l=document.createElement('span');l.textContent=n;l.style.top=n+'px';v.appendChild(l)}s.append(h,v)}window.addEventListener('load',()=>setTimeout(addRulers,700));window.addEventListener('resize',()=>{const s=document.getElementById('treeStage');if(s){s.querySelectorAll('.tree-number-ruler').forEach(x=>x.remove());addRulers()}});})();
+</script>
 </body>
 </html>
