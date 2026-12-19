@@ -3837,3 +3837,42 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:1px!important;gap:1px!important;}
   #fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
 }
+
+
+/* 2026-12-20 Smart curve finish: fine gradient strokes, soft glow and quiet junctions. */
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  overflow:visible!important;
+  pointer-events:none!important;
+  filter:drop-shadow(0 1px 1.5px rgba(42,86,132,.10))!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{
+  fill:none!important;
+  stroke:#e8f4ff!important;
+  stroke-width:4.2!important;
+  opacity:.78!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
+  fill:none!important;
+  stroke-width:1.55!important;
+  opacity:.98!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source{
+  fill:#5796ef!important;stroke:#fff!important;stroke-width:1.15!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction{
+  fill:#19b9ad!important;stroke:#f7ffff!important;stroke-width:1.1!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{
+  fill:#8a83e8!important;stroke:#fff!important;stroke-width:1.05!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{stroke-width:3.4!important;opacity:.7!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.35!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.5;}
+}
