@@ -3558,3 +3558,103 @@ body .children-stack{border-color:#a5c9eb!important}
   .smart-inline-add-form input{height:25px!important;font-size:9px!important}
   .smart-inline-add-actions button{min-height:25px!important;font-size:9px!important}
 }
+
+
+/* 2026-12-20 Smart spacing pass: reduce empty space without crowding names or connectors. */
+#fluidTreeRoot.whole-tree-root{
+  gap:12px!important;
+  padding:5px 10px 20px!important;
+}
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{
+  gap:clamp(3px,.45vw,7px)!important;
+  padding-top:10px!important;
+  margin-top:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-level{
+  gap:4px!important;
+  padding-top:10px!important;
+  margin-top:0!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group,
+#fluidTreeRoot.whole-tree-root .branch-sibling-row{
+  gap:2px!important;
+  margin:0!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group{
+  padding:2px 3px!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node{
+  margin:0!important;
+  min-width:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{
+  margin:0!important;
+  padding:9px 0 0!important;
+  gap:2px!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack .branch-level{
+  gap:3px!important;
+  padding-top:8px!important;
+}
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch{
+  margin:0!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card{
+  margin:0!important;
+}
+.tree-root.compact-mode .branches-row{
+  gap:4px!important;
+  padding-top:2px!important;
+}
+.tree-root.compact-mode .children-stack{
+  margin-top:2px!important;
+  padding-right:8px!important;
+  gap:2px!important;
+}
+.alt-tree-view{
+  gap:5px!important;
+  padding:5px!important;
+}
+.alt-tree-children{
+  gap:3px!important;
+  margin-top:3px!important;
+  padding-top:3px!important;
+}
+.alt-tree-branch{
+  padding:3px!important;
+}
+.siblings-wrap{
+  gap:4px!important;
+  margin-top:5px!important;
+}
+.children-grid{
+  gap:5px!important;
+}
+.child-card{
+  padding:9px 7px!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root{
+    gap:8px!important;
+    padding:4px 6px 16px!important;
+  }
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{
+    gap:2px!important;
+    padding-top:7px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-level{
+    gap:3px!important;
+    padding-top:7px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group,
+  #fluidTreeRoot.whole-tree-root .branch-sibling-row{
+    gap:2px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{
+    padding-top:7px!important;
+    gap:1px!important;
+  }
+  .tree-root.compact-mode .children-stack{padding-right:6px!important;gap:2px!important;}
+  .children-grid{gap:4px!important;}
+  .child-card{padding:8px 6px!important;}
+}
