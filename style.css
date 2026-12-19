@@ -3034,3 +3034,10 @@ body .children-stack{border-color:#a5c9eb!important}
   width:62px!important;min-width:62px!important;max-width:62px!important;flex-basis:62px!important
  }
 }
+
+
+/* Recent changes: aqua marks added people; violet marks edited people. */
+#fluidTreeRoot .person-card.recent-added,#fluidTreeRoot .mini-chip.recent-added{border-color:#34d9e8!important;background:linear-gradient(135deg,rgba(8,110,130,.72),rgba(10,42,54,.94))!important;box-shadow:0 0 0 1px rgba(52,217,232,.25),0 0 12px rgba(52,217,232,.2)!important}
+#fluidTreeRoot .person-card.recent-edited,#fluidTreeRoot .mini-chip.recent-edited{border-color:#c084fc!important;background:linear-gradient(135deg,rgba(101,55,143,.72),rgba(37,24,57,.94))!important;box-shadow:0 0 0 1px rgba(192,132,252,.25),0 0 12px rgba(192,132,252,.18)!important}
+#fluidTreeRoot .person-card.recent-added .p-name,#fluidTreeRoot .mini-chip.recent-added .mini-chip-name{color:#a5f3fc!important}
+#fluidTreeRoot .person-card.recent-edited .p-name,#fluidTreeRoot .mini-chip.recent-edited .mini-chip-name{color:#e9d5ff!important}
