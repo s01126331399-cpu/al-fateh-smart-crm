@@ -116,6 +116,7 @@
         <label for="importJsonInput" class="btn-label btn-light btn-sm">استيراد تحديثات</label>
         <input id="importJsonInput" type="file" accept=".json" class="hidden" />
         <button id="btnPrint" type="button" class="btn-light btn-sm">طباعة / PDF</button>
+        <button id="btnPrintA1" type="button" class="btn-sky btn-sm">📄 تصدير PDF مقاس A1</button>
       </div>
     </section>
 
@@ -497,6 +498,25 @@
  const z=document.getElementById('zoomResetBtn');
  if(z)new MutationObserver(()=>requestAnimationFrame(drawRulers)).observe(z,{childList:true,characterData:true,subtree:true});
  ['zoomInBtn','zoomOutBtn','zoomResetBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>setTimeout(drawRulers,100)));
+})();
+</script>
+<script>
+(function(){
+ const b=document.getElementById('btnPrintA1'); if(!b)return;
+ b.addEventListener('click',()=>{
+  const stage=document.getElementById('treeStage'),inner=document.getElementById('radialInner'),panel=document.getElementById('panel-tree');
+  if(!stage||!inner||!panel){window.print();return;}
+  const prior=inner.style.zoom||'';
+  inner.style.zoom='1';
+  requestAnimationFrame(()=>{
+   const w=Math.max(inner.scrollWidth,inner.offsetWidth),h=Math.max(inner.scrollHeight,inner.offsetHeight);
+   const scale=Math.max(.05,Math.min(1,1080/w,740/h));
+   inner.style.setProperty('zoom',String(scale),'important');
+   document.body.classList.add('print-tree-a1');
+   window.print();
+   setTimeout(()=>{document.body.classList.remove('print-tree-a1');inner.style.zoom=prior;},1200);
+  });
+ });
 })();
 </script>
 </body>
