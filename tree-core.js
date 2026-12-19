@@ -715,9 +715,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       // Normalize Arabic characters and digits so equivalent spellings match.
       const normalizeSearch = value => String(value || '')
-        .toLowerCase()
-        .replace(/[أإآ]/g, 'ا')
-        .replace(/[ى]/g, 'ي')
+        .toLocaleLowerCase('ar')
+        .normalize('NFC')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/[ىئ]/g, 'ي')
+        .replace(/[ؤ]/g, 'و')
         .replace(/[ة]/g, 'ه')
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
         .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
@@ -730,24 +733,33 @@ const LINEAGE_77 = window.LINEAGE_77;
       const byId = new Map(sourceMembers.map(m => [m.id, m]));
 
       const scored = sourceMembers.map(member => {
+        // Include the person's full name, contact details, and every linked ancestor.
         const path = buildPathUp(member.id, byId).map(person => person.name).join(' ');
         const fullName = normalizeSearch(member.name);
         const nameTokens = fullName.split(' ').filter(Boolean);
         const haystack = normalizeSearch([
           member.name, member.phone, member.address, member.role, member.note, path
         ].join(' '));
+        const corpusTokens = haystack.split(' ').filter(Boolean);
 
-        let score = 0;
+        // Every typed word must match somewhere in the person's name or ancestry.
+        // This supports "first second" even when the words are stored on different
+        // linked family records rather than in one continuous full-name string.
+        const tokenMatches = queryTokens.map(token =>
+          corpusTokens.some(word => word.startsWith(token) || word.includes(token))
+        );
+        if (!tokenMatches.every(Boolean)) return { member, score: 0 };
+
+        let score = queryTokens.length * 100;
         queryTokens.forEach(token => {
-          if (nameTokens.some(name => name === token)) score += 12;
-          else if (nameTokens.some(name => name.startsWith(token))) score += 8;
-          else if (nameTokens.some(name => name.includes(token))) score += 5;
-          else if (haystack.includes(token)) score += 2;
+          if (nameTokens.some(name => name === token)) score += 30;
+          else if (nameTokens.some(name => name.startsWith(token))) score += 20;
+          else if (nameTokens.some(name => name.includes(token))) score += 12;
+          else if (haystack.includes(token)) score += 5;
         });
 
-        if (fullName.includes(nq)) score += 18;
-        if (queryTokens.length > 1 && queryTokens.every(token => haystack.includes(token))) score += 10;
-        if (queryTokens.length > 1 && queryTokens.every(token => nameTokens.some(name => name.includes(token)))) score += 16;
+        if (fullName.includes(nq)) score += 45;
+        if (queryTokens.length > 1 && queryTokens.every(token => nameTokens.some(name => name.includes(token)))) score += 35;
         return { member, score };
       }).filter(item => item.score > 0)
         .sort((a, b) => b.score - a.score || String(a.member.name).localeCompare(String(b.member.name), 'ar'))
