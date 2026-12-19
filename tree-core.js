@@ -313,9 +313,6 @@ const LINEAGE_77 = window.LINEAGE_77;
       const levels = root.querySelectorAll('.whole-tree-branches, .branch-level');
 
       levels.forEach((level, levelIndex) => {
-        // A terminal-sibling group is one compact child group under its father.
-        // Expand its cards into individual connector targets while keeping the group
-        // visually centered as a single direct-child unit.
         const directGroups = [...level.children].filter(el =>
           el.classList.contains('branch-node') ||
           el.classList.contains('whole-tree-branch') ||
@@ -332,6 +329,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           }
           return [group];
         });
+
         let svg = level.querySelector(':scope > .smart-connector-svg');
         if (!svg) {
           svg = document.createElementNS(NS, 'svg');
@@ -341,33 +339,41 @@ const LINEAGE_77 = window.LINEAGE_77;
         }
         if (!nodes.length) { svg.innerHTML = ''; return; }
 
-        const lr = level.getBoundingClientRect();
-        const sx = lr.width / Math.max(1, level.offsetWidth);
-        const sy = lr.height / Math.max(1, level.offsetHeight);
+        const bounds = level.getBoundingClientRect();
+        const scaleX = bounds.width / Math.max(1, level.offsetWidth);
+        const scaleY = bounds.height / Math.max(1, level.offsetHeight);
         const centers = nodes.map(node => {
           const card = node.querySelector(':scope > .person-card, :scope > .mini-chip');
           if (!card) return null;
-          const r = card.getBoundingClientRect();
+          const rect = card.getBoundingClientRect();
           return {
-            x: (r.left + r.width / 2 - lr.left) / (sx || 1),
-            y: (r.top - lr.top) / (sy || 1)
+            x: (rect.left + rect.width / 2 - bounds.left) / (scaleX || 1),
+            y: (rect.top - bounds.top) / (scaleY || 1)
           };
         }).filter(Boolean);
         if (!centers.length) { svg.innerHTML = ''; return; }
 
         const width = Math.max(1, level.clientWidth);
         const parentX = width / 2;
-        const minX = Math.min(...centers.map(p => p.x));
-        const maxX = Math.max(...centers.map(p => p.x));
-        const endY = Math.max(1, Math.min(...centers.map(p => p.y)));
-        // Keep the family junction in the reserved gap above the cards.
-        const busY = Math.min(10, Math.max(5, endY * 0.42));
-        const targets = centers.map(p => ({...p, targetY: Math.max(busY + 3, p.y - 1.2)}));
-        const height = Math.max(1, ...targets.map(p => p.targetY + 3));
+        const minX = Math.min(...centers.map(point => point.x));
+        const maxX = Math.max(...centers.map(point => point.x));
+        const firstCardY = Math.max(1, Math.min(...centers.map(point => point.y)));
+        const busY = Math.max(0.8, Math.min(8, firstCardY * 0.55));
+        const targets = centers.map(point => ({
+          ...point,
+          targetY: Math.max(busY + 0.8, point.y - 0.5)
+        }));
+        const span = Math.max(1, maxX - minX);
+        const railArc = Math.min(4.5, Math.max(1.1, span * 0.012));
+        const height = Math.max(
+          6,
+          busY + railArc + 4,
+          ...targets.map(point => point.targetY + 3)
+        );
 
         svg.setAttribute('width', width);
         svg.setAttribute('height', height);
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.setAttribute('preserveAspectRatio', 'none');
         svg.innerHTML = '';
 
@@ -380,7 +386,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         gradient.setAttribute('y1', '0');
         gradient.setAttribute('x2', String(width));
         gradient.setAttribute('y2', '0');
-        [['0%','#60a5fa'],['48%','#20b9b2'],['100%','#8795ef']].forEach(([offset, color]) => {
+        [['0%','#5796ef'],['46%','#19b9ad'],['100%','#8a83e8']].forEach(([offset, color]) => {
           const stop = document.createElementNS(NS, 'stop');
           stop.setAttribute('offset', offset);
           stop.setAttribute('stop-color', color);
@@ -389,43 +395,62 @@ const LINEAGE_77 = window.LINEAGE_77;
         defs.appendChild(gradient);
         svg.appendChild(defs);
 
-        let d = '';
+        let pathData = '';
         if (targets.length === 1) {
-          const p = targets[0];
-          const midY = Math.max(busY + 2, p.targetY * 0.55);
-          d = `M ${parentX} 0 C ${parentX} ${busY * 0.35}, ${p.x} ${midY}, ${p.x} ${busY} `;
-          const curve = Math.min(7, Math.max(2, (p.targetY - busY) * 0.42));
-          d += `C ${p.x} ${busY + curve}, ${p.x} ${p.targetY - curve}, ${p.x} ${p.targetY}`;
+          const point = targets[0];
+          const drop = Math.max(1, point.targetY - busY);
+          pathData =
+            'M ' + parentX + ' 0 ' +
+            'C ' + parentX + ' ' + (busY * 0.28) + ', ' +
+            point.x + ' ' + (busY * 0.72) + ', ' +
+            point.x + ' ' + busY + ' ' +
+            'C ' + point.x + ' ' + (busY + drop * 0.34) + ', ' +
+            point.x + ' ' + (point.targetY - drop * 0.34) + ', ' +
+            point.x + ' ' + point.targetY;
         } else {
-          const span = Math.max(1, maxX - minX);
-          // One quiet central stem, a softly curved sibling rail and individual drops.
-          d = `M ${parentX} 0 C ${parentX} ${busY * 0.38}, ${parentX} ${busY * 0.72}, ${parentX} ${busY} `;
-          d += `M ${minX} ${busY} C ${minX + span * 0.28} ${busY - 1.1}, ${maxX - span * 0.28} ${busY - 1.1}, ${maxX} ${busY} `;
-          targets.forEach(p => {
-            const side = p.x < parentX ? -1 : 1;
-            const bend = Math.min(6, Math.max(1.2, Math.abs(p.x - parentX) * 0.035));
-            const curve = Math.min(7, Math.max(2, (p.targetY - busY) * 0.42));
-            d += `M ${p.x} ${busY} C ${p.x + side * bend} ${busY + curve}, ${p.x + side * bend} ${p.targetY - curve}, ${p.x} ${p.targetY} `;
+          pathData =
+            'M ' + parentX + ' 0 ' +
+            'C ' + parentX + ' ' + (busY * 0.3) + ', ' +
+            parentX + ' ' + (busY * 0.78) + ', ' +
+            parentX + ' ' + busY + ' ';
+
+          // A shallow organic arc replaces the rigid straight sibling rail.
+          pathData +=
+            'M ' + minX + ' ' + busY + ' ' +
+            'C ' + (minX + span * 0.24) + ' ' + (busY + railArc) + ', ' +
+            (maxX - span * 0.24) + ' ' + (busY + railArc) + ', ' +
+            maxX + ' ' + busY + ' ';
+
+          targets.forEach(point => {
+            const drop = Math.max(1, point.targetY - busY);
+            const direction = point.x < parentX ? 1 : -1;
+            const bend = Math.min(4.5, Math.max(0.35, Math.abs(point.x - parentX) * 0.018));
+            const controlX = point.x + direction * bend;
+            pathData +=
+              'M ' + point.x + ' ' + busY + ' ' +
+              'C ' + controlX + ' ' + (busY + drop * 0.32) + ', ' +
+              controlX + ' ' + (point.targetY - drop * 0.32) + ', ' +
+              point.x + ' ' + point.targetY + ' ';
           });
         }
 
         const makePath = className => {
           const path = document.createElementNS(NS, 'path');
           path.setAttribute('class', className);
-          path.setAttribute('d', d);
+          path.setAttribute('d', pathData);
           path.setAttribute('fill', 'none');
           path.setAttribute('vector-effect', 'non-scaling-stroke');
           path.setAttribute('stroke-linecap', 'round');
           path.setAttribute('stroke-linejoin', 'round');
           svg.appendChild(path);
         };
-        // A soft light under-stroke improves contrast; the fine gradient line stays crisp.
         makePath('connector-halo');
+
         const mainPath = document.createElementNS(NS, 'path');
         mainPath.setAttribute('class', 'connector-line');
-        mainPath.setAttribute('d', d);
+        mainPath.setAttribute('d', pathData);
         mainPath.setAttribute('fill', 'none');
-        mainPath.setAttribute('stroke', `url(#${gradientId})`);
+        mainPath.setAttribute('stroke', 'url(#' + gradientId + ')');
         mainPath.setAttribute('vector-effect', 'non-scaling-stroke');
         mainPath.setAttribute('stroke-linecap', 'round');
         mainPath.setAttribute('stroke-linejoin', 'round');
@@ -439,9 +464,9 @@ const LINEAGE_77 = window.LINEAGE_77;
           dot.setAttribute('r', String(radius));
           svg.appendChild(dot);
         };
-        addDot(parentX, 1.5, 'connector-source', 2.15);
-        if (targets.length > 1) addDot(parentX, busY, 'connector-junction', 2.25);
-        targets.forEach(p => addDot(p.x, p.targetY, 'connector-endpoint', 2.15));
+        addDot(parentX, 1, 'connector-source', 1.75);
+        if (targets.length > 1) addDot(parentX, busY, 'connector-junction', 1.85);
+        targets.forEach(point => addDot(point.x, point.targetY, 'connector-endpoint', 1.65));
       });
     }
 
