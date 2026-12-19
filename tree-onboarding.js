@@ -9,7 +9,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
       try {
         const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
         if (saved && saved.name) {
-          document.getElementById('obName').value = saved.name || '';
+          (saved.name || '').split(/\\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
           document.getElementById('obPhone').value = saved.phone || '';
           document.getElementById('obAddr').value = saved.address || '';
         }
@@ -51,7 +51,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
 
     if (obNameInp && obMatches) {
       obNameInp.addEventListener('input', () => {
-        const q = obNameInp.value.trim().toLowerCase();
+        const q = Array.from(document.querySelectorAll('#obName, #obName2, #obName3, #obName4, #obName5')).map(el => el.value.trim()).filter(Boolean).join(' ').toLowerCase();
         obSelectedMemberId = '';
         obSelWrap.classList.add('hidden');
         obParentGroup.classList.remove('hidden');
@@ -74,7 +74,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         const mem = members.find(m => m.id === id);
         if (!mem) return;
         obSelectedMemberId = mem.id;
-        obNameInp.value = mem.name;
+        (mem.name || '').split(/\\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
         if (mem.phone) document.getElementById('obPhone').value = mem.phone;
         if (mem.address) document.getElementById('obAddr').value = mem.address;
         obSelTxt.textContent = '✓ تم تحديد اسمك في الشجرة: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
@@ -133,7 +133,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
 
     // Enter Tree button -> update existing OR create new under chosen father -> focus directly on user!
     document.getElementById('obEnterBtn')?.addEventListener('click', () => {
-      const name = (document.getElementById('obName').value || '').trim();
+      const name = Array.from(document.querySelectorAll('#obName, #obName2, #obName3, #obName4, #obName5')).map(el => el.value.trim()).filter(Boolean).join(' ');
       const phone = (document.getElementById('obPhone').value || '').trim();
       const addr = (document.getElementById('obAddr').value || '').trim();
       if (!name) {
