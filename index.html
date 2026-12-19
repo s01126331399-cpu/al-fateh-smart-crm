@@ -162,7 +162,7 @@
           </div>
           <span class="btn-light btn-sm" style="pointer-events:none;">سجل محفوظ</span>
         </div>
-        <div id="logsList" class="log-list"></div>
+        <div id="logsList" class="log-list"></div><hr style="margin:18px 0;border-color:#e2e8f0"><h3 style="font-weight:800;margin-bottom:10px">سجل التدقيق الجديد (مستقل)</h3><p style="font-size:12px;color:#64748b;margin-bottom:10px">الأحداث الجديدة من لحظة تفعيل السجل تُحفظ منفصلة في Firestore.</p><div id="auditEventsList" class="log-list"></div>
       </div>
     </section>
 
@@ -271,6 +271,8 @@
         const db = getFirestore(app);
         const membersCol = collection(db, 'fazara_members');
         const logsCol = collection(db, 'fazara_logs');
+        const auditCol = collection(db, 'fazara_audit_events');
+        onSnapshot(query(auditCol, orderBy('ts', 'desc'), limit(500)), snap => { const events = snap.docs.map(d => d.data()); if (typeof window.applyAuditEvents === 'function') window.applyAuditEvents(events); }, err => console.warn('سجل التدقيق الجديد غير متاح:', err));
 
         // Lightweight visit counter stored separately; does not touch family member data.
         const visitsRef = doc(db, 'fazara_visits', 'total');
@@ -342,6 +344,7 @@
         window.cloudDeleteMember = (id) => {
           return deleteDoc(doc(db, 'fazara_members', id)).catch((err) => { console.error('فشل حذف العضو من Firestore:', err); if (statusPill) statusPill.textContent = 'فشل الحذف السحابي'; throw err; });
         };
+        window.cloudSaveAuditEvent = (eventObj) => setDoc(doc(db, 'fazara_audit_events', eventObj.id), eventObj).catch(err => { console.error('فشل حفظ سجل التدقيق الجديد:', err); if (statusPill) statusPill.textContent = 'تعذّر حفظ سجل التدقيق الجديد'; throw err; });
         window.cloudSaveLog = (logObj) => {
           return setDoc(doc(db, 'fazara_logs', logObj.id), logObj).catch((err) => { console.error('فشل حفظ سجل التعديل:', err); if (statusPill) statusPill.textContent = 'فشل حفظ سجل التعديل سحابيًا'; throw err; });
         };
