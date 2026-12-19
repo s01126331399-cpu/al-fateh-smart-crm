@@ -3,8 +3,8 @@
   if (!root) return;
 
   // Hide the edit/add shortcuts automatically after inactivity.
-  const AUTO_HIDE_MS = 4500;
-  const ADD_MENU_HIDE_MS = 7000;
+  const AUTO_HIDE_MS = 1000;
+  const ADD_MENU_HIDE_MS = 1000;
   let hideTimer = null;
 
   const openedCards = () => [...root.querySelectorAll(
