@@ -347,9 +347,11 @@ const LINEAGE_77 = window.LINEAGE_77;
       focusId = focus.id;
 
       if (showWholeTree) {
-        const roots = cmap.get('') || members.filter(m => !m.parentId);
+        const roots = members.filter(m => !m.parentId || !byId.has(m.parentId));
+        // If cloud data contains a closed parent cycle, show a safe anchor instead of a blank tree.
+        const safeRoots = roots.length ? roots : (members.length ? [members[0]] : []);
         rootEl.classList.add('whole-tree-root');
-        rootEl.innerHTML = roots.map(r => {
+        rootEl.innerHTML = safeRoots.map(r => {
           const count = (cmap.get(r.id) || []).length;
           const descendants = renderBranchLevel(r.id, 'av-teal', 'role-indigo', cmap);
           return `<div class="whole-tree-branch">
