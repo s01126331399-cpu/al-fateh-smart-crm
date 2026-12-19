@@ -2325,3 +2325,43 @@ body button.btn-amber{background:#f3e8ff!important;color:#6d28d9!important;borde
 body .branches-row{border-color:#a5c9eb!important}
 body .branch-col::before{background:#60a5fa!important;box-shadow:0 0 8px #60a5fa55!important}
 body .children-stack{border-color:#a5c9eb!important}
+
+
+/* Ultra-compact family tree cards — tighter footprint across every view */
+.whole-tree-root .person-card,
+.whole-tree-root > .whole-tree-branch > .person-card{
+  width:max-content!important;max-width:44px!important;min-width:0!important;
+  padding:1px 2px!important;border-radius:5px!important;
+  box-shadow:0 1px 3px rgba(50,90,140,.08)!important;
+}
+.whole-tree-root .person-head{gap:0!important;justify-content:center!important}
+.whole-tree-root .person-card .avatar{display:none!important}
+.whole-tree-root .p-name{
+  font-size:6.5px!important;line-height:1.05!important;max-width:40px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important
+}
+.whole-tree-root .p-role,.whole-tree-root .p-contact,.whole-tree-root .p-actions{display:none!important}
+.whole-tree-root .branch-level,.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:6px!important}
+.whole-tree-root .branch-node>.children-stack{gap:1px!important;margin-top:1px!important;padding-right:3px!important}
+.tree-root.compact-mode .mini-chip{padding:1px 3px!important;min-height:15px!important;gap:1px!important;border-radius:10px!important}
+.tree-root.compact-mode .mini-chip-main{gap:1px!important}
+.tree-root.compact-mode .mini-chip-name{font-size:7px!important;line-height:1!important}
+.tree-root.compact-mode .mini-chip-meta{font-size:6px!important}
+.tree-root.compact-mode .mini-chip-count{font-size:6px!important;padding:0 2px!important}
+.tree-root.compact-mode .mini-chip-btns .ico-btn{width:14px!important;height:14px!important;font-size:7px!important}
+.alt-tree-card,.smart10-card{font-size:6.8px!important;line-height:1.05!important;padding:1px 3px!important;border-radius:5px!important}
+.alt-tree-card small,.smart10-card small{font-size:6px!important}
+.alt-tree-branch{min-width:42px!important;flex:1 1 42px!important;padding:1px!important}
+.alt-tree-children,.smart10-grid,.smart10-flow{gap:1px!important}
+.smart10-grid{grid-template-columns:repeat(auto-fit,minmax(42px,1fr))!important}
+.smart10-section{padding:4px!important}
+.smart10-section h3,.alt-generation h3{font-size:9px!important;margin-bottom:2px!important}
+.smart10-row{gap:1px!important;padding:1px!important}
+@media(max-width:700px){
+  .whole-tree-root .person-card,.whole-tree-root>.whole-tree-branch>.person-card{max-width:38px!important;padding:1px!important}
+  .whole-tree-root .p-name{font-size:6px!important;max-width:35px!important}
+  .whole-tree-root .branch-level,.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:5px!important}
+  .alt-tree-branch{min-width:36px!important;flex-basis:36px!important}
+  .alt-tree-card,.smart10-card{font-size:6.2px!important;padding:1px 2px!important}
+  .smart10-grid{grid-template-columns:repeat(auto-fit,minmax(36px,1fr))!important}
+}
