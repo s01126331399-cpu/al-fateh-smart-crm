@@ -2621,3 +2621,33 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot .person-card .person-info{display:none!important;}
 #fluidTreeRoot .mini-chip-main{gap:0!important;}
 #fluidTreeRoot .mini-chip-name{margin:0!important;}
+
+
+/* Fazara tree: tighten whitespace and suppress dangling leaf connectors */
+#fluidTreeRoot.whole-tree-root{gap:6px!important;row-gap:2px!important;column-gap:6px!important;}
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level{
+  gap:2px!important;column-gap:2px!important;row-gap:2px!important;
+  padding-top:8px!important;margin-top:0!important;
+}
+#fluidTreeRoot.whole-tree-root .whole-tree-branch,
+#fluidTreeRoot.whole-tree-root .branch-node{
+  margin:0!important;padding:0!important;gap:0!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack{
+  margin-top:0!important;padding-top:7px!important;padding-bottom:0!important;
+  gap:2px!important;border:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node:has(> .person-card):not(:has(> .children-stack))::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch:has(> .person-card):not(:has(> .whole-tree-branches))::before{
+  display:none!important;content:none!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-level::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,
+#fluidTreeRoot.whole-tree-root .branch-node>.children-stack::before{display:none!important;content:none!important;}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root{gap:3px!important;}
+ #fluidTreeRoot.whole-tree-root .whole-tree-branches,
+ #fluidTreeRoot.whole-tree-root .branch-level{gap:1px!important;padding-top:5px!important;}
+ #fluidTreeRoot.whole-tree-root .children-stack{padding-top:4px!important;gap:1px!important;}
+}
