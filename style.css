@@ -3126,3 +3126,6 @@ body .children-stack{border-color:#a5c9eb!important}
 #searchResultsBox .tree-search-empty{padding:10px;color:#64748b;font-size:12px;text-align:center;}
 #searchSelectedLineage{display:block!important;margin:6px 0 10px!important;padding:8px 10px!important;border:1px solid #99f6e4!important;border-radius:10px!important;background:#ecfdf5!important;color:#115e59!important;font-size:12px!important;font-weight:800!important;line-height:1.8!important;overflow-wrap:anywhere!important;}
 #searchSelectedLineage.hidden{display:none!important;}
+
+/* Final leaf connector suppression: pseudo-lines only; SVG keeps parent-child links. */
+#fluidTreeRoot.whole-tree-root .branch-node::before,#fluidTreeRoot.whole-tree-root .branch-node::after,#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,#fluidTreeRoot.whole-tree-root .branch-level::before,#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,#fluidTreeRoot.whole-tree-root .children-stack::before{display:none!important;content:none!important;height:0!important;border:0!important;}
