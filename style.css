@@ -3075,3 +3075,17 @@ body .children-stack{border-color:#a5c9eb!important}
     padding-top:1px!important;
   }
 }
+
+
+/* Interactive member profile panel */
+.member-details-modal{max-width:520px!important;width:min(94vw,520px)!important}
+.member-detail-name{font-size:22px;font-weight:900;text-align:center;color:#0f766e;padding:12px 8px}
+.member-detail-facts{display:grid;gap:6px;margin:8px 0 14px}
+.member-detail-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:#f1f5f9;border-radius:10px;padding:9px 12px;font-size:13px}
+.member-detail-row span{color:#64748b;flex:0 0 auto}.member-detail-row strong{text-align:left;overflow-wrap:anywhere;color:#0f172a}
+.member-detail-call{display:block;text-align:center;background:#dcfce7;color:#166534;font-weight:800;border-radius:12px;padding:10px;text-decoration:none;margin:8px 0}
+.member-detail-relatives h3{font-size:14px;font-weight:800;margin:12px 0 6px}
+.member-detail-chips{display:flex;flex-wrap:wrap;gap:6px}
+.member-detail-chips button{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:20px;padding:6px 10px;font-size:12px;cursor:pointer}
+.member-detail-chips button:hover{background:#ccfbf1;border-color:#5eead4}
+#fluidTreeRoot [data-details]{font-weight:900}
