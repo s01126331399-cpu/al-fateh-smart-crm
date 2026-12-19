@@ -3204,18 +3204,18 @@ body .children-stack{border-color:#a5c9eb!important}
 #treeStage .tree-number-ruler.left span{left:1px;}
 
 
-/* A1 single-page family tree PDF export */
-@page{size:A0 landscape;margin:8mm;}
+/* Print only the family tree; page width is selected by the visitor in the print control. */
 @media print{
- body.print-tree-a1{background:#fff!important;color:#111!important;}
+ body.print-tree-a1{background:#fff!important;color:#111!important;margin:0!important;padding:0!important;}
  body.print-tree-a1>*{display:none!important;}
- body.print-tree-a1 #panel-tree{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;}
- body.print-tree-a1 #panel-tree .panel-card{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;}
- body.print-tree-a1 #panel-tree .radial-stage{display:block!important;overflow:visible!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;background:#fff!important;}
- body.print-tree-a1 #radialScaleBox{display:block!important;width:max-content!important;height:auto!important;overflow:visible!important;}
- body.print-tree-a1 #radialInner{transform:none!important;transform-origin:top left!important;transition:none!important;max-width:none!important;}
+ body.print-tree-a1>main.container{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;}
+ body.print-tree-a1 #panel-tree{display:block!important;position:static!important;width:max-content!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;}
+ body.print-tree-a1 #panel-tree .panel-card{display:none!important;}
+ body.print-tree-a1 #panel-tree .radial-stage{display:block!important;overflow:visible!important;width:max-content!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;background:#fff!important;}
+ body.print-tree-a1 #radialScaleBox{display:block!important;width:max-content!important;min-width:0!important;height:auto!important;overflow:visible!important;}
+ body.print-tree-a1 #radialInner{display:block!important;transform:none!important;transform-origin:top left!important;transition:none!important;width:max-content!important;max-width:none!important;margin:0!important;}
  body.print-tree-a1 #fluidTreeRoot{overflow:visible!important;}
- body.print-tree-a1 .no-print,body.print-tree-a1 .tree-number-ruler,body.print-tree-a1 .tree-view-switch{display:none!important;}
+ body.print-tree-a1 .no-print,body.print-tree-a1 .tree-number-ruler,body.print-tree-a1 .tree-view-switch,body.print-tree-a1 .rings-backdrop{display:none!important;}
  body.print-tree-a1 .person-card,body.print-tree-a1 .mini-chip,body.print-tree-a1 .alt-tree-card{break-inside:avoid!important;box-shadow:none!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;}
 }
 
