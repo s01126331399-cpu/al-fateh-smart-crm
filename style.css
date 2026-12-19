@@ -2651,3 +2651,83 @@ body .children-stack{border-color:#a5c9eb!important}
  #fluidTreeRoot.whole-tree-root .branch-level{gap:1px!important;padding-top:5px!important;}
  #fluidTreeRoot.whole-tree-root .children-stack{padding-top:4px!important;gap:1px!important;}
 }
+
+
+/* 2026-12-19: apply compact geometry to BOTH rendered card types.
+   The compact-mode renderer uses .mini-chip, not .person-card. */
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{
+  box-sizing:border-box!important;
+  width:56px!important;min-width:56px!important;max-width:56px!important;
+  flex:0 0 56px!important;
+  min-height:16px!important;height:16px!important;max-height:16px!important;
+  margin:0!important;padding:0 2px!important;
+  border-radius:6px!important;overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+  width:72px!important;min-width:72px!important;max-width:72px!important;
+  flex-basis:72px!important;height:18px!important;min-height:18px!important;max-height:18px!important;
+}
+#fluidTreeRoot.whole-tree-root .mini-chip-main{
+  width:100%!important;min-width:0!important;gap:0!important;
+  justify-content:center!important;padding:0!important;
+}
+#fluidTreeRoot.whole-tree-root .mini-chip .avatar,
+#fluidTreeRoot.whole-tree-root .mini-chip-meta,
+#fluidTreeRoot.whole-tree-root .mini-chip-count,
+#fluidTreeRoot.whole-tree-root .mini-chip-btns{display:none!important}
+#fluidTreeRoot.whole-tree-root .mini-chip-name,
+#fluidTreeRoot.whole-tree-root .person-card .p-name{
+  display:block!important;width:100%!important;max-width:100%!important;
+  margin:0!important;padding:0!important;text-align:center!important;
+  font-size:7px!important;line-height:9px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch{
+  min-width:58px!important;max-width:58px!important;
+  margin:0!important;padding:0!important;gap:0!important;
+}
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch{
+  min-width:74px!important;max-width:74px!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-level,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches{
+  display:flex!important;gap:2px!important;column-gap:2px!important;
+  row-gap:2px!important;padding:6px 0 0!important;margin:0!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack{
+  margin:0!important;padding:5px 0 0!important;gap:1px!important;
+  border:0!important;
+}
+/* The action script toggles card-actions-open; support both action class names. */
+#fluidTreeRoot .person-card .smart-card-actions,
+#fluidTreeRoot .mini-chip .smart-card-actions{display:none!important}
+#fluidTreeRoot .person-card.actions-open .smart-card-actions,
+#fluidTreeRoot .person-card.card-actions-open .smart-card-actions,
+#fluidTreeRoot .mini-chip.actions-open .smart-card-actions,
+#fluidTreeRoot .mini-chip.card-actions-open .smart-card-actions{
+  display:flex!important;justify-content:center!important;gap:3px!important;
+  margin:2px 0 0!important;padding:0!important;
+}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root .person-card,
+ #fluidTreeRoot.whole-tree-root .mini-chip{
+  width:48px!important;min-width:48px!important;max-width:48px!important;
+  flex-basis:48px!important;height:14px!important;min-height:14px!important;max-height:14px!important;
+ }
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+  width:62px!important;min-width:62px!important;max-width:62px!important;
+  flex-basis:62px!important;height:16px!important;min-height:16px!important;max-height:16px!important;
+ }
+ #fluidTreeRoot.whole-tree-root .branch-node,
+ #fluidTreeRoot.whole-tree-root .whole-tree-branch{min-width:50px!important;max-width:50px!important}
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch{min-width:64px!important;max-width:64px!important}
+ #fluidTreeRoot.whole-tree-root .mini-chip-name,
+ #fluidTreeRoot.whole-tree-root .person-card .p-name{font-size:6px!important;line-height:8px!important}
+ #fluidTreeRoot.whole-tree-root .branch-level,
+ #fluidTreeRoot.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:4px!important}
+ #fluidTreeRoot.whole-tree-root .children-stack{padding-top:3px!important;gap:1px!important}
+}
