@@ -120,7 +120,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
     function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
       const changeClass = recentChangeClass(m.name); 
-      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-info" data-details="'+id+'" title="عرض التفاصيل">ⓘ</button><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-open-add-menu="'+id+'" title="إضافة">＋</button><div class="smart-add-menu hidden" data-add-menu="'+id+'"><button type="button" data-add-kind="child" data-person="'+id+'">ابن</button><button type="button" data-add-kind="sibling" data-person="'+id+'">أخ</button></div></div>';
+      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-info" data-details="'+id+'" title="عرض التفاصيل">ⓘ</button><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-open-add-menu="'+id+'" title="إضافة">＋</button></div>';
 
       const hasPhone = m.phone && m.phone.trim();
       const hasAddr = m.address && m.address.trim();
@@ -951,27 +951,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         renderTree();
         return;
       }
-      const addKindBtn = e.target.closest('[data-add-kind]');
-      if (addKindBtn) {
-        const personId = addKindBtn.getAttribute('data-person');
-        const person = members.find(m => m.id === personId);
-        if (!person) return;
-        const kind = addKindBtn.getAttribute('data-add-kind');
-        const parentId = kind === 'sibling' ? (person.parentId || 'p_sul') : person.id;
-        openModal('add', null, parentId);
-        return;
-      }
-      const addMenuBtn = e.target.closest('[data-open-add-menu]');
-      if (addMenuBtn) {
-        const id = addMenuBtn.getAttribute('data-open-add-menu');
-        const menu = addMenuBtn.parentElement.querySelector('[data-add-menu="'+id+'"]');
-        if (menu) menu.classList.toggle('hidden');
-        return;
-      }
+      // The inline member-card module handles add buttons inside the tree.
       const editBtn = e.target.closest('[data-edit]');
       if (editBtn) { openModal('edit', editBtn.getAttribute('data-edit')); return; }
-      const addBtn = e.target.closest('[data-add-under]');
-      if (addBtn) { openModal('add', null, addBtn.getAttribute('data-add-under')); return; }
       const delBtn = e.target.closest('[data-del]');
       if (delBtn) {
         const id = delBtn.getAttribute('data-del');
