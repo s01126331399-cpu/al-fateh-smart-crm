@@ -2456,3 +2456,68 @@ body .children-stack{border-color:#a5c9eb!important}
 .smart10-row{justify-content:center!important;flex-wrap:wrap!important}
 .smart10-flow{align-items:flex-start!important}
 @media(max-width:700px){.smart10-grid{grid-template-columns:repeat(auto-fill,minmax(34px,34px))!important}.smart10-card,.alt-tree-card{width:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;font-size:5.8px!important;padding:1px!important}}
+
+
+/* Fazara ultra-compact readable member cards — 2026-12-19 */
+#fluidTreeRoot .person-card,
+#fluidTreeRoot .whole-tree-root .person-card {
+  box-sizing: border-box !important;
+  width: 104px !important;
+  min-width: 104px !important;
+  max-width: 104px !important;
+  flex: 0 0 104px !important;
+  padding: 5px 6px !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 7px rgba(0,0,0,.12) !important;
+}
+#fluidTreeRoot .person-card.root-style {
+  width: 132px !important;
+  min-width: 132px !important;
+  max-width: 132px !important;
+  flex-basis: 132px !important;
+  padding: 7px !important;
+}
+#fluidTreeRoot .person-head { gap: 4px !important; min-width: 0 !important; }
+#fluidTreeRoot .person-card .avatar { width: 17px !important; height: 17px !important; font-size: 8px !important; }
+#fluidTreeRoot .person-card .p-name {
+  max-width: 100% !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere !important;
+}
+#fluidTreeRoot .person-card .p-role,
+#fluidTreeRoot .person-card .p-contact { display: none !important; }
+#fluidTreeRoot .person-card .p-actions { gap: 2px !important; margin-top: 3px !important; }
+#fluidTreeRoot .person-card .p-actions .btn-sm { padding: 2px 4px !important; font-size: 8px !important; line-height: 1.2 !important; }
+#fluidTreeRoot .whole-tree-root .whole-tree-branch,
+#fluidTreeRoot .whole-tree-root .branch-node {
+  min-width: 108px !important;
+  max-width: 108px !important;
+}
+#fluidTreeRoot .whole-tree-root .whole-tree-branch > .person-card,
+#fluidTreeRoot .whole-tree-root .branch-node > .person-card {
+  width: 104px !important;
+  min-width: 104px !important;
+  max-width: 104px !important;
+}
+#fluidTreeRoot .whole-tree-root > .whole-tree-branch > .person-card {
+  width: 132px !important;
+  min-width: 132px !important;
+  max-width: 132px !important;
+}
+#fluidTreeRoot .whole-tree-root .children-stack { gap: 3px !important; margin-top: 4px !important; padding-top: 7px !important; }
+@media (max-width: 700px) {
+  #fluidTreeRoot .person-card,
+  #fluidTreeRoot .whole-tree-root .person-card {
+    width: 88px !important; min-width: 88px !important; max-width: 88px !important;
+    flex-basis: 88px !important; padding: 4px !important;
+  }
+  #fluidTreeRoot .person-card.root-style,
+  #fluidTreeRoot .whole-tree-root > .whole-tree-branch > .person-card {
+    width: 112px !important; min-width: 112px !important; max-width: 112px !important;
+    flex-basis: 112px !important;
+  }
+  #fluidTreeRoot .whole-tree-root .whole-tree-branch,
+  #fluidTreeRoot .whole-tree-root .branch-node { min-width: 92px !important; max-width: 92px !important; }
+  #fluidTreeRoot .person-card .p-name { font-size: 9px !important; }
+}
