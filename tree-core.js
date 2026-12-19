@@ -786,7 +786,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     document.getElementById('btnCancelModal').addEventListener('click', closeModal);
     document.getElementById('btnPrint').addEventListener('click', () => window.print());
-    document.getElementById('btnClearLogs').addEventListener('click', () => {
+    document.getElementById('btnClearLogs')?.addEventListener('click', () => {
       logs = [];
       saveData();
       renderLogs();
