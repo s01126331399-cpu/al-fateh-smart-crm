@@ -277,9 +277,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         const rawName = String(person.name || '').trim();
         const isTopRoot = index === youngestToOldest.length - 1;
         if (isTopRoot && person.id === 'f_412146' && /\s+بن\s+/.test(rawName)) {
-          rawName.split(/\s+بن\s+/).map(name => name.trim()).filter(Boolean).forEach(name => names.push(name));
+          rawName.split(/\s+بن\s+/).map(name => name.trim()).filter(Boolean).forEach(name => names.push(singleCardName(name)));
         } else if (rawName) {
-          names.push(rawName);
+          names.push(singleCardName(rawName));
         }
       });
 
@@ -288,7 +288,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const root = pathUp[0];
       if (root && root.id === 'f_412146' && Array.isArray(LINEAGE_77)) {
         LINEAGE_77.filter(item => Number(item.g) > 58).forEach(item => {
-          if (item.name) names.push(String(item.name).trim());
+          if (item.name) names.push(singleCardName(item.name));
         });
       }
       return names;
@@ -432,7 +432,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         : '';
 
       const isLongRoot = focus.name.length > 48;
-      const focusDisplayName = isLongRoot ? 'سيف الدين الفزاري' : focus.name;
+      const focusDisplayName = isLongRoot ? 'سيف' : singleCardName(focus.name);
       const focusSub = isLongRoot
         ? 'عمود النسب الكامل حتى عدنان وإبراهيم عليهما السلام'
         : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
@@ -441,7 +441,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         <div class="parent-pill-row">
           <button type="button" class="parent-pill" data-focus="${parent.id}">
             <span class="p-label">↑ الأب</span>
-            <span>${esc(parent.name.length > 26 ? 'سيف الدين الفزاري' : parent.name)}</span>
+            <span title="${esc(parent.name)}">${esc(singleCardName(parent.name))}</span>
           </button>
           <svg class="svg-v-connector" viewBox="0 0 24 30" fill="none">
             <line x1="12" y1="0" x2="12" y2="28" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.8"/>
@@ -525,7 +525,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             return `
               <div class="child-card" data-focus="${k.id}">
                 <div class="child-orb">${esc(initials(k.name))}</div>
-                <div class="child-name">${esc(k.name)}</div>
+                <div class="child-name" title="${esc(k.name)}">${esc(singleCardName(k.name))}</div>
                 <div class="child-sub">${kCount > 0 ? kCount + ' من الأبناء ▾' : (k.phone ? '📞 ' + esc(k.phone) : 'اضغط للفتح')}</div>
               </div>
             `;
@@ -551,7 +551,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             ${siblings.slice(0, 12).map(s => `
               <button type="button" class="sib-pill" data-focus="${s.id}">
                 <span class="sib-dot">${esc(initials(s.name).slice(0,1))}</span>
-                <span>${esc(s.name)}</span>
+                <span title="${esc(s.name)}">${esc(singleCardName(s.name))}</span>
               </button>
             `).join('')}
           </div>
@@ -560,7 +560,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const trailHtml = pathUp.length > 1 ? `
         <div class="path-strip">
-          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}" title="${esc(p.name)}">${esc(p.name)}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
+          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}" title="${esc(p.name)}">${esc(singleCardName(p.name))}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
         </div>
       ` : '';
 
@@ -754,10 +754,10 @@ const LINEAGE_77 = window.LINEAGE_77;
         .slice(0, 15);
 
       searchResultsBox.innerHTML = scored.length ? scored.map(({ member }) => {
-        const lineage = buildPathUp(member.id, byId).map(person => person.name).reverse().join(' ← ');
+        const lineage = buildPathUp(member.id, byId).map(person => singleCardName(person.name)).reverse().join(' ← ');
         const meta = [member.phone, member.address].filter(Boolean).join(' · ');
         return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
-          <span class="suggestion-name">${esc(member.name)}</span>
+          <span class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</span>
           <small>${esc(lineage || member.role || 'فرد في القبيلة')}</small>
           ${meta ? `<small class="unified-search-meta">${esc(meta)}</small>` : ''}
           <small>فتح مكانه في الشجرة · #${esc(String(member.id).slice(-6))}</small>
