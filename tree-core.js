@@ -228,10 +228,23 @@ const LINEAGE_77 = window.LINEAGE_77;
       nextAncestry.add(parentId);
       const kids = cmap.get(parentId) || [];
       if (!kids.length) return '';
-      return `<div class="branch-level">${kids.map(k => {
-        if (nextAncestry.has(k.id)) return '';
+
+      // Visual-only packing: keep siblings with descendants in their original order,
+      // then place all terminal siblings together in one compact run. This prevents
+      // childless cards from being stranded between wide descendant subtrees.
+      const branchSiblings = [];
+      const terminalSiblings = [];
+      kids.forEach(k => {
+        if (nextAncestry.has(k.id)) return;
         const kKids = cmap.get(k.id) || [];
-        return `<div class="branch-node">
+        (kKids.length ? branchSiblings : terminalSiblings).push(k);
+      });
+      const orderedSiblings = branchSiblings.concat(terminalSiblings);
+
+      return `<div class="branch-level" data-terminal-count="${terminalSiblings.length}">${orderedSiblings.map(k => {
+        const kKids = cmap.get(k.id) || [];
+        const nodeClass = kKids.length ? 'has-descendants' : 'terminal-sibling';
+        return `<div class="branch-node ${nodeClass}" data-tree-member="${esc(k.id)}">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
           ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry)}</div>` : ''}
         </div>`;
