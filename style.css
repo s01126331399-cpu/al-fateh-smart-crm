@@ -2431,3 +2431,18 @@ body .children-stack{border-color:#a5c9eb!important}
   border: 1px solid #d5e8f6;
   border-radius: 10px;
 }
+
+
+/* Narrower tree member cards: prevent flex/grid stretching */
+.whole-tree-root .person-card,
+.whole-tree-root > .whole-tree-branch > .person-card{
+  width:30px!important; min-width:30px!important; max-width:30px!important;
+  flex:0 0 30px!important; padding:1px!important;
+}
+.whole-tree-root .p-name{max-width:27px!important;font-size:5.8px!important;}
+.whole-tree-root .person-head{width:100%!important;min-width:0!important;}
+.whole-tree-root .branch-level,.whole-tree-root .whole-tree-branches{align-items:flex-start!important;}
+@media(max-width:700px){
+ .whole-tree-root .person-card,.whole-tree-root>.whole-tree-branch>.person-card{width:26px!important;min-width:26px!important;max-width:26px!important;flex:0 0 26px!important;}
+ .whole-tree-root .p-name{max-width:23px!important;font-size:5.2px!important;}
+}
