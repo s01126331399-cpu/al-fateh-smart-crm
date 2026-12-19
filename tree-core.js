@@ -198,6 +198,8 @@ function connectRootlessMembers(list) {
     function buildChildrenMap() {
       const map = new Map();
       for (const m of members) {
+        // Hide the standalone prophetic lineage entry from the visual tree only; preserve the stored member data.
+        if (m.id === 'f_412482') continue;
         const pid = m.parentId || '';
         if (!map.has(pid)) map.set(pid, []);
         map.get(pid).push(m);
