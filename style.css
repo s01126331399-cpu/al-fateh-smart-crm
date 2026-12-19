@@ -3822,3 +3822,18 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:2px!important;gap:1px!important;}
   #fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
 }
+
+
+/* 2026-12-20: ultra-tight 1px vertical spacing between tree generations. */
+#fluidTreeRoot.whole-tree-root{gap:1px!important;row-gap:1px!important;}
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:1px!important;margin-top:0!important;}
+#fluidTreeRoot.whole-tree-root .branch-level{padding-top:1px!important;margin-top:0!important;}
+#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:1px!important;margin-top:0!important;gap:1px!important;}
+#fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root{gap:1px!important;row-gap:1px!important;}
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:1px!important;}
+  #fluidTreeRoot.whole-tree-root .branch-level{padding-top:1px!important;}
+  #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:1px!important;gap:1px!important;}
+  #fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
+}
