@@ -3772,3 +3772,9 @@ body .children-stack{border-color:#a5c9eb!important}
     font-size:9px!important;
   }
 }
+
+/* Compact quick icons: edit, delete, add sibling, add child. */
+#fluidTreeRoot .smart-card-actions button{width:15px!important;min-width:15px!important;height:15px!important;min-height:15px!important;font-size:9px!important;padding:0!important;}
+#fluidTreeRoot .smart-action-delete{background:#fff1f2!important;color:#be123c!important;border:1px solid #fecdd3!important;}
+#fluidTreeRoot .smart-action-sibling{background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;}
+#fluidTreeRoot .smart-action-child{background:#ccfbf1!important;color:#0f766e!important;border:1px solid #99f6e4!important;}
