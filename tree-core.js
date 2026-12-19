@@ -68,7 +68,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         ts: Date.now()
       };
       logs.unshift(entry);
-      if (logs.length > 200) logs = logs.slice(0, 200);
+      // Keep the full local audit history; Firestore stores each event as its own document.
       saveData();
       if (typeof window.cloudSaveLog === 'function') window.cloudSaveLog(entry);
       renderLogs();
@@ -758,13 +758,13 @@ const LINEAGE_77 = window.LINEAGE_77;
         if (idx !== -1) {
           const old = members[idx];
           const changes = [];
-          if (old.name !== name) changes.push(`الاسم: ${name}`);
-          if ((old.phone || '') !== phone) changes.push(`الهاتف: ${phone || 'فارغ'}`);
-          if ((old.address || '') !== address) changes.push(`العنوان: ${address || 'فارغ'}`);
-          if ((old.note || '') !== note) changes.push(`الملاحظة`);
+          if (old.name !== name) changes.push(`الاسم: «${old.name}» ← «${name}»`);
+          if ((old.phone || '') !== phone) changes.push(`الهاتف: «${old.phone || 'فارغ'}» ← «${phone || 'فارغ'}»`);
+          if ((old.address || '') !== address) changes.push(`العنوان: «${old.address || 'فارغ'}» ← «${address || 'فارغ'}»`);
+          if ((old.note || '') !== note) changes.push(`الملاحظة: تم تحديثها`);
           members[idx] = { ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role, phone, address, note };
           if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(members[idx]);
-          addLog('edit', name, changes.length ? changes.join(' · ') : 'تحديث البيانات');
+          addLog('edit', name, changes.length ? changes.join(' · ') : 'تم حفظ البيانات دون تغيير ظاهر');
         }
         showToast('تم حفظ التعديل وتسجيله في السجل');
       } else {
