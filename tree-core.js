@@ -40,9 +40,26 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     window.getSeedMembers = () => (members && members.length ? members : DEFAULT_MEMBERS);
+function connectRootlessMembers(list) {
+      const seedOrder = new Map(DEFAULT_MEMBERS.map((m, i) => [m.id, i]));
+      const rootId = DEFAULT_MEMBERS[0] && DEFAULT_MEMBERS[0].id;
+      const byId = new Map(list.map(m => [m.id, m]));
+      const changed = [];
+      list.forEach(m => {
+        if (m.parentId && byId.has(m.parentId)) return;
+        if (m.id === rootId) { m.parentId = ''; return; }
+        const i = seedOrder.get(m.id);
+        const parentId = (Number.isInteger(i) && i > 0) ? DEFAULT_MEMBERS[i - 1].id : rootId;
+        if (parentId && byId.has(parentId)) { m.parentId = parentId; changed.push(m); }
+      });
+      return changed;
+    }
+
     window.applyRemoteData = function(remoteMembers, remoteLogs) {
       members = remoteMembers;
+      const repairedRoots = connectRootlessMembers(members);
       logs = remoteLogs;
+      repairedRoots.forEach(m => { if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(m); });
       try {
         localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
         localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
@@ -109,7 +126,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     const MY_LINEAGE_PATH = ["f_412339", "f_412338", "f_412337", "f_412336", "f_412312", "f_412315", "f_412308", "f_412307", "f_412304", "f_412303", "f_412219", "f_412217", "f_412215", "f_412211", "f_412161", "f_412154", "f_412148", "f_412146"];
     let expandedNodes = new Set(MY_LINEAGE_PATH);
-    function singleCardName(name) { return String(name || '').trim().split(/\\s+/)[0] || '—'; }
+    function singleCardName(name) { return String(name || '').trim().split(/\s+/)[0] || '—'; }
     // Highlight the latest add/edit event for each person using the existing audit log.
     function recentChangeClass(name) {
       const latest = logs.find(l => (l.type === 'add' || l.type === 'edit') && l.target === name);
