@@ -2870,3 +2870,98 @@ body .children-stack{border-color:#a5c9eb!important}
     max-width:62px!important;
   }
 }
+
+
+/* FINAL STRUCTURAL FIX: grid columns prevent branch cards from collapsing/overlapping.
+   SVG is the only connector source; legacy pseudo-element stems are disabled. */
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level{
+  display:grid!important;
+  grid-auto-flow:column!important;
+  grid-auto-columns:64px!important;
+  grid-template-rows:auto!important;
+  align-items:start!important;
+  justify-content:start!important;
+  justify-items:center!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  flex:none!important;
+  gap:0 8px!important;
+  padding:12px 4px 0!important;
+  margin:0!important;
+  position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-self:center!important;
+  width:64px!important;
+  min-width:64px!important;
+  max-width:64px!important;
+  flex:none!important;
+  position:relative!important;
+  margin:0!important;
+  padding:0!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{
+  display:flex!important;
+  flex:none!important;
+  width:56px!important;
+  min-width:56px!important;
+  max-width:56px!important;
+  box-sizing:border-box!important;
+  position:relative!important;
+  z-index:2!important;
+}
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+  width:72px!important;min-width:72px!important;max-width:72px!important;
+}
+#fluidTreeRoot.whole-tree-root .children-stack{
+  display:block!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  flex:none!important;
+  margin:0!important;
+  padding:8px 0 0!important;
+  border:0!important;
+  position:relative!important;
+}
+/* Remove all old CSS-drawn lines, including orphan stems below leaf cards.
+   The smart SVG draws only parent-to-child connectors. */
+#fluidTreeRoot.whole-tree-root .branch-node::before,
+#fluidTreeRoot.whole-tree-root .branch-node::after,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,
+#fluidTreeRoot.whole-tree-root .branch-level::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,
+#fluidTreeRoot.whole-tree-root .children-stack::before{
+  content:none!important;display:none!important;border:0!important;height:0!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  position:absolute!important;left:0!important;top:0!important;
+  pointer-events:none!important;overflow:visible!important;z-index:1!important;
+}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root .branch-level,
+ #fluidTreeRoot.whole-tree-root .whole-tree-branches{
+   grid-auto-columns:54px!important;gap:0 5px!important;padding-top:8px!important;
+ }
+ #fluidTreeRoot.whole-tree-root .branch-node,
+ #fluidTreeRoot.whole-tree-root .whole-tree-branch{
+   width:54px!important;min-width:54px!important;max-width:54px!important;
+ }
+ #fluidTreeRoot.whole-tree-root .person-card,
+ #fluidTreeRoot.whole-tree-root .mini-chip{
+   width:48px!important;min-width:48px!important;max-width:48px!important;
+ }
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.person-card,
+ #fluidTreeRoot.whole-tree-root>.whole-tree-branch>.mini-chip{
+   width:62px!important;min-width:62px!important;max-width:62px!important;
+ }
+}
