@@ -3876,3 +3876,46 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
   #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.5;}
 }
+
+
+/* Clean connector layout: a small clear band for simple curved parent-child lines. */
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .children-stack > .branch-level{
+  position:relative!important;
+  padding:10px 0 0!important;
+  margin:0!important;
+  overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node > .children-stack,
+#fluidTreeRoot.whole-tree-root .children-stack{
+  padding:0!important;
+  margin:0!important;
+  overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  z-index:1!important;
+  filter:none!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{display:none!important;}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
+  display:block!important;
+  fill:none!important;
+  stroke:#83a9bd!important;
+  stroke-width:1.45px!important;
+  opacity:.92!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle{display:none!important;}
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{position:relative!important;z-index:2!important;}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches,
+  #fluidTreeRoot.whole-tree-root .children-stack > .branch-level{padding-top:10px!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.3px!important;}
+}
