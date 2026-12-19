@@ -3089,3 +3089,28 @@ body .children-stack{border-color:#a5c9eb!important}
 .member-detail-chips button{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:20px;padding:6px 10px;font-size:12px;cursor:pointer}
 .member-detail-chips button:hover{background:#ccfbf1;border-color:#5eead4}
 #fluidTreeRoot [data-details]{font-weight:900}
+
+
+/* 2026-12-19: extra-tight tree spacing override */
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level{
+  gap:0!important; column-gap:0!important; row-gap:0!important;
+  padding:0!important; margin:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch,
+#fluidTreeRoot.whole-tree-root .children-stack{
+  gap:0!important; margin:0!important; padding:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node > .children-stack,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch > .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .children-stack > .branch-level{
+  padding-top:0!important; margin-top:0!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{margin:0!important;}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root .whole-tree-branches,
+ #fluidTreeRoot.whole-tree-root .branch-level,
+ #fluidTreeRoot.whole-tree-root .children-stack{gap:0!important;padding:0!important;margin:0!important;}
+}
