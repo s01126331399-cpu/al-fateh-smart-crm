@@ -3658,3 +3658,64 @@ body .children-stack{border-color:#a5c9eb!important}
   .children-grid{gap:4px!important;}
   .child-card{padding:8px 6px!important;}
 }
+
+
+/* Direct card controls: show only the pencil and plus marks, never a text action list. */
+#fluidTreeRoot .person-card .smart-card-actions,
+#fluidTreeRoot .mini-chip .smart-card-actions{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  gap:3px!important;
+  width:max-content!important;
+  max-width:100%!important;
+  margin:3px auto 0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  position:relative!important;
+  z-index:8!important;
+}
+#fluidTreeRoot .smart-card-actions button{
+  display:inline-grid!important;
+  place-items:center!important;
+  width:16px!important;
+  min-width:16px!important;
+  height:16px!important;
+  min-height:16px!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:5px!important;
+  line-height:1!important;
+  font-size:10px!important;
+  font-weight:900!important;
+  box-shadow:0 1px 3px rgba(20,45,70,.12)!important;
+  cursor:pointer!important;
+}
+#fluidTreeRoot .smart-action-edit{
+  background:#eff6ff!important;
+  color:#1d4ed8!important;
+  border:1px solid #bfdbfe!important;
+}
+#fluidTreeRoot .smart-action-add{
+  background:#ccfbf1!important;
+  color:#0f766e!important;
+  border:1px solid #99f6e4!important;
+}
+#fluidTreeRoot .person-card .p-actions,
+#fluidTreeRoot .mini-chip .mini-chip-btns{
+  display:none!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot .smart-card-actions button{
+    width:15px!important;min-width:15px!important;height:15px!important;min-height:15px!important;
+    font-size:9px!important;
+  }
+  #fluidTreeRoot .person-card .smart-card-actions,
+  #fluidTreeRoot .mini-chip .smart-card-actions{gap:2px!important;margin-top:2px!important;}
+}
