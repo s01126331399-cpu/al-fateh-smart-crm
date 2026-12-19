@@ -112,6 +112,26 @@
   }
 
   root.addEventListener('click', event => {
+    const deleteButton = event.target.closest('[data-del]');
+    if (deleteButton && root.contains(deleteButton)) {
+      event.preventDefault(); event.stopPropagation();
+      const targetId = deleteButton.getAttribute('data-del');
+      const target = members.find(member => String(member.id) === String(targetId));
+      if (!target) { showToast('تعذر العثور على العضو'); return; }
+      const descendants = [];
+      const collect = id => members.filter(member => String(member.parentId || '') === String(id)).forEach(child => { descendants.push(child); collect(child.id); });
+      collect(target.id);
+      const total = descendants.length + 1;
+      if (!window.confirm('حذف «' + target.name + '»' + (descendants.length ? ' وكل أبنائه وأحفاده (' + total + ' أفراد)' : '') + '؟ لا يمكن التراجع.')) return;
+      const removed = members.filter(member => [target.id, ...descendants.map(x => x.id)].includes(member.id));
+      const removeIds = new Set(removed.map(member => member.id));
+      members = members.filter(member => !removeIds.has(member.id)); window.members = members; saveData();
+      if (typeof window.cloudDeleteMember === 'function') removed.forEach(member => window.cloudDeleteMember(member.id));
+      addLog('delete', target.name, 'حذف العضو وذريته (' + total + ' أفراد)');
+      root.querySelectorAll('.smart-inline-add-card').forEach(panel => { if (removeIds.has(panel.dataset.targetId)) panel.remove(); });
+      refreshAll(); showToast('تم الحذف'); return;
+    }
+
     const trigger = event.target.closest('[data-open-add-menu], [data-add-under], [data-inline-open-add]');
     if (trigger && root.contains(trigger)) {
       event.preventDefault();
