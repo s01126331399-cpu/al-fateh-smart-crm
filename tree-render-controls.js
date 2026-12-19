@@ -155,26 +155,69 @@
       return root.querySelector('.person-card, .mini-chip, .alt-tree-card, .smart10-card');
     }
 
-    function centerTreeElement(element, zoomFactor) {
-      const {stage} = treeZoomElements();
-      if (!stage || !element) return;
-      const rect = element.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      if (zoomFactor && zoomFactor > 0) {
-        applyTreeZoom(zoomFactor, centerX, centerY);
-      }
-      requestAnimationFrame(() => {
-        const nextRect = element.getBoundingClientRect();
-        const targetX = nextRect.left + nextRect.width / 2;
-        const targetY = nextRect.top + nextRect.height / 2;
-        const stageRect = stage.getBoundingClientRect();
-        const viewportX = stageRect.left + stage.clientLeft + stage.clientWidth / 2;
-        const viewportY = stageRect.top + stage.clientTop + stage.clientHeight / 2;
-        stage.scrollLeft += targetX - viewportX;
-        stage.scrollTop += targetY - viewportY;
+    // Cancellable eased travel and natural inertial panning.
+    let treeMotionFrame=0,treeMotionStage=null,treeMotionSavedBehavior='';
+    function lockTreeStageScroll(stage){
+      if(treeMotionStage===stage)return;
+      if(treeMotionStage)treeMotionStage.style.scrollBehavior=treeMotionSavedBehavior;
+      treeMotionStage=stage;treeMotionSavedBehavior=stage.style.scrollBehavior;stage.style.scrollBehavior='auto';
+    }
+    function unlockTreeStageScroll(stage){
+      if(!stage||treeMotionStage!==stage)return;
+      stage.style.scrollBehavior=treeMotionSavedBehavior;treeMotionStage=null;treeMotionSavedBehavior='';
+    }
+    function stopTreeMotion(){
+      if(treeMotionFrame)cancelAnimationFrame(treeMotionFrame);
+      treeMotionFrame=0;if(treeMotionStage)unlockTreeStageScroll(treeMotionStage);
+    }
+    function animateTreeStageTo(stage,left,top,duration=620){
+      if(!stage)return;stopTreeMotion();lockTreeStageScroll(stage);
+      const fromL=stage.scrollLeft,fromT=stage.scrollTop;
+      const toL=Math.max(0,Math.min(stage.scrollWidth-stage.clientWidth,left));
+      const toT=Math.max(0,Math.min(stage.scrollHeight-stage.clientHeight,top));
+      const distance=Math.hypot(toL-fromL,toT-fromT);
+      if(distance<2){stage.scrollLeft=toL;stage.scrollTop=toT;unlockTreeStageScroll(stage);return;}
+      const runtime=Math.max(360,Math.min(900,duration+distance*.12));let start=0;
+      const tick=now=>{
+        if(!start)start=now;
+        const t=Math.min(1,(now-start)/runtime),p=1-Math.pow(1-t,3.2);
+        stage.scrollLeft=fromL+(toL-fromL)*p;stage.scrollTop=fromT+(toT-fromT)*p;
+        if(t<1)treeMotionFrame=requestAnimationFrame(tick);
+        else{treeMotionFrame=0;stage.scrollLeft=toL;stage.scrollTop=toT;unlockTreeStageScroll(stage);}
+      };
+      treeMotionFrame=requestAnimationFrame(tick);
+    }
+    function startTreeInertia(stage,vx,vy){
+      vx=Math.max(-2.4,Math.min(2.4,vx||0));vy=Math.max(-2.4,Math.min(2.4,vy||0));
+      if(Math.hypot(vx,vy)<.055){unlockTreeStageScroll(stage);return;}
+      lockTreeStageScroll(stage);let prev=0,elapsed=0;
+      const tick=now=>{
+        if(!prev)prev=now;const dt=Math.min(32,now-prev);prev=now;elapsed+=dt;
+        const oldL=stage.scrollLeft,oldT=stage.scrollTop;stage.scrollLeft+=vx*dt;stage.scrollTop+=vy*dt;
+        if(stage.scrollLeft===oldL||stage.scrollLeft<=0||stage.scrollLeft>=stage.scrollWidth-stage.clientWidth)vx=0;
+        if(stage.scrollTop===oldT||stage.scrollTop<=0||stage.scrollTop>=stage.scrollHeight-stage.clientHeight)vy=0;
+        const decay=Math.pow(.91,dt/16);vx*=decay;vy*=decay;
+        if(elapsed<1500&&Math.hypot(vx,vy)>.018)treeMotionFrame=requestAnimationFrame(tick);
+        else{treeMotionFrame=0;unlockTreeStageScroll(stage);}
+      };
+      treeMotionFrame=requestAnimationFrame(tick);
+    }
+    function centerTreeElement(element,zoomFactor){
+      const {stage}=treeZoomElements();if(!stage||!element)return;stopTreeMotion();
+      const r=element.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      if(zoomFactor&&zoomFactor>0)applyTreeZoom(zoomFactor,cx,cy);
+      requestAnimationFrame(()=>{
+        if(!element.isConnected)return;
+        const n=element.getBoundingClientRect(),s=stage.getBoundingClientRect();
+        const vx=s.left+stage.clientLeft+stage.clientWidth/2,vy=s.top+stage.clientTop+stage.clientHeight/2;
+        animateTreeStageTo(stage,stage.scrollLeft+n.left+n.width/2-vx,stage.scrollTop+n.top+n.height/2-vy,680);
       });
     }
+    window.smartCenterTreeElement=centerTreeElement;
+    window.smartFocusTreePerson=()=>{
+      const selected=findSelectedTreeElement();
+      if(selected)centerTreeElement(selected,Math.max(1.05,Math.min(TREE_ZOOM_MAX,treeZoom*1.08)));
+    };
 
     function focusSelectedTreePerson() {
       const element = findSelectedTreeElement();
@@ -216,95 +259,65 @@
         }
       });
 
-      let pinchStart = 0;
-      let pinchZoom = 1;
-      let panStart = null;
-      let moved = false;
-      const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-
-      stage.addEventListener('touchstart', event => {
-        if (event.touches.length === 2) {
-          pinchStart = distance(event.touches[0], event.touches[1]);
-          pinchZoom = treeZoom;
-          panStart = null;
-          moved = false;
-        } else if (event.touches.length === 1) {
-          const touch = event.touches[0];
-          panStart = {x: touch.clientX, y: touch.clientY, left: stage.scrollLeft, top: stage.scrollTop};
-          moved = false;
+      let pinchStart=0,pinchZoom=1,panStart=null,moved=false;
+      const distance=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      const updateVelocity=(p,x,y)=>{
+        const now=performance.now(),dt=Math.max(8,now-p.lastTime);
+        p.vx=p.vx*.58+((p.lastX-x)/dt)*.42;p.vy=p.vy*.58+((p.lastY-y)/dt)*.42;
+        p.lastX=x;p.lastY=y;p.lastTime=now;
+      };
+      stage.style.cursor='grab';
+      stage.addEventListener('touchstart',e=>{
+        if(e.touches.length===2){stopTreeMotion();pinchStart=distance(e.touches[0],e.touches[1]);pinchZoom=treeZoom;panStart=null;moved=false;}
+        else if(e.touches.length===1){
+          stopTreeMotion();const t=e.touches[0],now=performance.now();lockTreeStageScroll(stage);
+          panStart={x:t.clientX,y:t.clientY,left:stage.scrollLeft,top:stage.scrollTop,lastX:t.clientX,lastY:t.clientY,lastTime:now,vx:0,vy:0};moved=false;
         }
-      }, {passive: true});
-
-      stage.addEventListener('touchmove', event => {
-        if (event.touches.length === 2 && pinchStart) {
-          event.preventDefault();
-          const midpointX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-          const midpointY = (event.touches[0].clientY + event.touches[1].clientY) / 2;
-          applyTreeZoom(pinchZoom * distance(event.touches[0], event.touches[1]) / pinchStart, midpointX, midpointY);
-        } else if (event.touches.length === 1 && panStart) {
-          const touch = event.touches[0];
-          const dx = touch.clientX - panStart.x;
-          const dy = touch.clientY - panStart.y;
-          if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-          if (moved) {
-            event.preventDefault();
-            stage.scrollLeft = panStart.left - dx;
-            stage.scrollTop = panStart.top - dy;
-          }
+      },{passive:true});
+      stage.addEventListener('touchmove',e=>{
+        if(e.touches.length===2&&pinchStart){
+          e.preventDefault();const mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+          applyTreeZoom(pinchZoom*distance(e.touches[0],e.touches[1])/pinchStart,mx,my);
+        }else if(e.touches.length===1&&panStart){
+          const t=e.touches[0],dx=t.clientX-panStart.x,dy=t.clientY-panStart.y;updateVelocity(panStart,t.clientX,t.clientY);
+          if(Math.abs(dx)+Math.abs(dy)>7)moved=true;
+          if(moved){e.preventDefault();stage.scrollLeft=panStart.left-dx;stage.scrollTop=panStart.top-dy;}
         }
-      }, {passive: false});
-
-      stage.addEventListener('touchend', () => {
-        pinchStart = 0;
-        panStart = null;
-        moved = false;
-      }, {passive: true});
-      stage.addEventListener('touchcancel', () => {
-        pinchStart = 0;
-        panStart = null;
-        moved = false;
-      }, {passive: true});
-
-      // Ctrl/Command + wheel zooms exactly around the pointer; normal wheel still scrolls.
-      stage.addEventListener('wheel', event => {
-        if (event.ctrlKey || event.metaKey) {
-          event.preventDefault();
-          const factor = Math.exp(-event.deltaY * 0.0022);
-          applyTreeZoom(treeZoom * factor, event.clientX, event.clientY);
-        }
-      }, {passive: false});
-
-      // Double-click any family card to zoom into that person without losing context.
-      stage.addEventListener('dblclick', event => {
-        const card = event.target.closest('.person-card, .mini-chip, .child-card, .parent-pill, .sib-pill, .alt-tree-card, .smart10-card');
-        if (!card) return;
-        event.preventDefault();
-        const rect = card.getBoundingClientRect();
-        const target = Math.max(treeZoom * 1.25, 1.35);
-        applyTreeZoom(Math.min(TREE_ZOOM_MAX, target), rect.left + rect.width / 2, rect.top + rect.height / 2);
+      },{passive:false});
+      const finishTouch=()=>{
+        const ended=panStart;pinchStart=0;panStart=null;
+        if(ended&&moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);
+        moved=false;
+      };
+      stage.addEventListener('touchend',finishTouch,{passive:true});
+      stage.addEventListener('touchcancel',finishTouch,{passive:true});
+      stage.addEventListener('wheel',e=>{
+        if(e.ctrlKey||e.metaKey){e.preventDefault();applyTreeZoom(treeZoom*Math.exp(-e.deltaY*.0022),e.clientX,e.clientY);}
+      },{passive:false});
+      stage.addEventListener('dblclick',e=>{
+        const card=e.target.closest('.person-card,.mini-chip,.child-card,.parent-pill,.sib-pill,.alt-tree-card,.smart10-card');
+        if(card){e.preventDefault();centerTreeElement(card,Math.min(TREE_ZOOM_MAX,Math.max(treeZoom*1.22,1.3)));}
       });
-
-      // Desktop drag-to-pan; ignore actual controls and links.
-      stage.addEventListener('mousedown', event => {
-        if (event.button !== 0 || event.target.closest('button, input, select, textarea, a, summary')) return;
-        zoomPointerState = {x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop};
+      stage.addEventListener('mousedown',e=>{
+        if(e.button!==0||e.target.closest('button,input,select,textarea,a,summary'))return;
+        stopTreeMotion();lockTreeStageScroll(stage);const now=performance.now();
+        zoomPointerState={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop,lastX:e.clientX,lastY:e.clientY,lastTime:now,vx:0,vy:0,moved:false};
         stage.classList.add('tree-panning');
       });
-      window.addEventListener('mousemove', event => {
-        if (!zoomPointerState) return;
-        const dx = event.clientX - zoomPointerState.x;
-        const dy = event.clientY - zoomPointerState.y;
-        if (Math.abs(dx) + Math.abs(dy) > 4) {
-          stage.scrollLeft = zoomPointerState.left - dx;
-          stage.scrollTop = zoomPointerState.top - dy;
-        }
+      window.addEventListener('mousemove',e=>{
+        if(!zoomPointerState)return;
+        const p=zoomPointerState,dx=e.clientX-p.x,dy=e.clientY-p.y,now=performance.now(),dt=Math.max(8,now-p.lastTime);
+        p.vx=p.vx*.58+((p.lastX-e.clientX)/dt)*.42;p.vy=p.vy*.58+((p.lastY-e.clientY)/dt)*.42;
+        p.lastX=e.clientX;p.lastY=e.clientY;p.lastTime=now;
+        if(Math.abs(dx)+Math.abs(dy)>4)p.moved=true;
+        if(p.moved){stage.scrollLeft=p.left-dx;stage.scrollTop=p.top-dy;}
       });
-      const stopPan = () => {
-        zoomPointerState = null;
-        stage.classList.remove('tree-panning');
+      const stopPan=glide=>{
+        const ended=zoomPointerState;zoomPointerState=null;stage.classList.remove('tree-panning');
+        if(glide!==false&&ended?.moved)startTreeInertia(stage,ended.vx,ended.vy);else unlockTreeStageScroll(stage);
       };
-      window.addEventListener('mouseup', stopPan);
-      window.addEventListener('blur', stopPan);
+      window.addEventListener('mouseup',()=>stopPan(true));
+      window.addEventListener('blur',()=>stopPan(false));
     })();
 
     // Keep automatic fit responsive to orientation and viewport changes, but never
