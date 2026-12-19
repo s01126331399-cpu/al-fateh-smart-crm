@@ -664,16 +664,26 @@ const LINEAGE_77 = window.LINEAGE_77;
         renderTree();
         return;
       }
-      const matches = members.filter(m => (m.name || '').toLowerCase().includes(q)).slice(0, 12);
+      // Unified smart search: name, phone, address, role, notes, and full ancestry chain.
+      const normalizeSearch = value => String(value || '').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ة]/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\\s\\-]+/g,' ').trim();
+      const nq = normalizeSearch(q);
       const byId = new Map(members.map(m => [m.id, m]));
+      const matches = members.filter(m => {
+        const path = buildPathUp(m.id, byId).map(p => p.name).join(' ');
+        const haystack = normalizeSearch([m.name,m.phone,m.address,m.role,m.note,path].join(' '));
+        return haystack.includes(nq);
+      }).slice(0, 15);
       searchResultsBox.innerHTML = matches.length ? matches.map(m => {
         const path = buildPathUp(m.id, byId).map(p => p.name).reverse();
-        const breadcrumb = path.slice(-4).join(' ← ');
+        const breadcrumb = path.join(' ← ');
+        const meta = [m.phone,m.address].filter(Boolean).join(' · ');
         return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
           <span class="suggestion-name">${esc(m.name)}</span>
-          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')} · #${esc(String(m.id).slice(-6))}</small>
+          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')}</small>
+          ${meta ? `<small class="unified-search-meta">${esc(meta)}</small>` : ''}
+          <small>فتح مكانه في الشجرة · #${esc(String(m.id).slice(-6))}</small>
         </button>`;
-      }).join('') : '<div class="tree-search-empty">لا توجد أسماء مطابقة</div>';
+      }).join('') : '<div class="tree-search-empty">لا توجد نتائج مطابقة للاسم أو الهاتف أو العنوان أو النسب</div>';
       searchResultsBox.classList.remove('hidden');
       renderTree();
     }
