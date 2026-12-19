@@ -3218,3 +3218,22 @@ body .children-stack{border-color:#a5c9eb!important}
  body.print-tree-a1 .no-print,body.print-tree-a1 .tree-number-ruler,body.print-tree-a1 .tree-view-switch{display:none!important;}
  body.print-tree-a1 .person-card,body.print-tree-a1 .mini-chip,body.print-tree-a1 .alt-tree-card{break-inside:avoid!important;box-shadow:none!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;}
 }
+
+
+/* Mobile touch-drag fix: route all one-finger movement through the tree pan handler */
+@media (pointer:coarse), (max-width:800px){
+  #treeStage.radial-stage{
+    display:block!important;
+    overflow-x:auto!important;
+    overflow-y:auto!important;
+    direction:ltr!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:none!important;
+    overscroll-behavior:contain!important;
+    user-select:none!important;
+    -webkit-user-select:none!important;
+  }
+  #treeStage #radialScaleBox{width:max-content!important;min-width:100%!important;direction:rtl!important;}
+  #treeStage #radialInner{width:max-content!important;max-width:none!important;margin:0!important;}
+  #treeStage #fluidTreeRoot{width:max-content!important;min-width:100%!important;}
+}
