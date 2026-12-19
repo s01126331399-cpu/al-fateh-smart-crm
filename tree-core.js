@@ -652,76 +652,111 @@ const LINEAGE_77 = window.LINEAGE_77;
       try { localStorage.setItem(EDITOR_KEY, e.target.value); } catch (err) {}
     });
 
-    // Smart search: live name suggestions + jump to the matching person in the tree
+    // Smart search: update only the suggestion panel while typing. Do not redraw the full tree.
     const treeSearchInput = document.getElementById('treeSearch');
     const searchResultsBox = document.getElementById('searchResultsBox');
 
+    function setSearchResultsVisible(visible) {
+      if (!searchResultsBox) return;
+      searchResultsBox.classList.toggle('hidden', !visible);
+      searchResultsBox.style.setProperty('display', visible ? 'block' : 'none', 'important');
+      searchResultsBox.style.setProperty('visibility', visible ? 'visible' : 'hidden', 'important');
+      searchResultsBox.style.setProperty('pointer-events', visible ? 'auto' : 'none', 'important');
+      if (treeSearchInput) treeSearchInput.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    }
+
     function showTreeSearchSuggestions() {
-      const q = treeSearchInput.value.trim().toLowerCase();
+      if (!treeSearchInput || !searchResultsBox) return;
+      const q = treeSearchInput.value.trim();
       if (!q) {
         searchResultsBox.innerHTML = '';
-        searchResultsBox.classList.add('hidden');
-        renderTree();
+        setSearchResultsVisible(false);
         return;
       }
-      // Unified smart search: name, phone, address, role, notes, and full ancestry chain.
-      const normalizeSearch = value => String(value || '').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ة]/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s-]+/g,' ').trim();
+
+      // Normalize Arabic characters and digits so equivalent spellings match.
+      const normalizeSearch = value => String(value || '')
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/[ى]/g, 'ي')
+        .replace(/[ة]/g, 'ه')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[\\s-]+/g, ' ')
+        .trim();
+
       const nq = normalizeSearch(q);
       const queryTokens = [...new Set(nq.split(' ').filter(Boolean))];
-      const byId = new Map(members.map(m => [m.id, m]));
-      const scored = members.map(m => {
-        const path = buildPathUp(m.id, byId).map(p => p.name).join(' ');
-        const fullName = normalizeSearch(m.name);
-        const haystack = normalizeSearch([m.name,m.phone,m.address,m.role,m.note,path].join(' '));
+      const sourceMembers = Array.isArray(members) ? members : [];
+      const byId = new Map(sourceMembers.map(m => [m.id, m]));
+
+      const scored = sourceMembers.map(member => {
+        const path = buildPathUp(member.id, byId).map(person => person.name).join(' ');
+        const fullName = normalizeSearch(member.name);
         const nameTokens = fullName.split(' ').filter(Boolean);
+        const haystack = normalizeSearch([
+          member.name, member.phone, member.address, member.role, member.note, path
+        ].join(' '));
+
         let score = 0;
         queryTokens.forEach(token => {
-          if (nameTokens.some(n => n === token)) score += 12;
-          else if (nameTokens.some(n => n.startsWith(token))) score += 8;
-          else if (nameTokens.some(n => n.includes(token))) score += 5;
+          if (nameTokens.some(name => name === token)) score += 12;
+          else if (nameTokens.some(name => name.startsWith(token))) score += 8;
+          else if (nameTokens.some(name => name.includes(token))) score += 5;
           else if (haystack.includes(token)) score += 2;
         });
+
         if (fullName.includes(nq)) score += 18;
         if (queryTokens.length > 1 && queryTokens.every(token => haystack.includes(token))) score += 10;
-        if (queryTokens.length > 1 && queryTokens.every(token => nameTokens.some(n => n.includes(token)))) score += 16;
-        return { member:m, score, path };
-      }).filter(x => x.score > 0).sort((a,b) => b.score-a.score || String(a.member.name).localeCompare(String(b.member.name),'ar')).slice(0,15);
-      const matches = scored.map(x => x.member);
-      searchResultsBox.innerHTML = matches.length ? matches.map(m => {
-        const path = buildPathUp(m.id, byId).map(p => p.name).reverse();
-        const breadcrumb = path.join(' ← ');
-        const meta = [m.phone,m.address].filter(Boolean).join(' · ');
-        return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(m.id)}">
-          <span class="suggestion-name">${esc(m.name)}</span>
-          <small>${esc(breadcrumb || m.role || 'فرد في القبيلة')}</small>
+        if (queryTokens.length > 1 && queryTokens.every(token => nameTokens.some(name => name.includes(token)))) score += 16;
+        return { member, score };
+      }).filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score || String(a.member.name).localeCompare(String(b.member.name), 'ar'))
+        .slice(0, 15);
+
+      searchResultsBox.innerHTML = scored.length ? scored.map(({ member }) => {
+        const lineage = buildPathUp(member.id, byId).map(person => person.name).reverse().join(' ← ');
+        const meta = [member.phone, member.address].filter(Boolean).join(' · ');
+        return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
+          <span class="suggestion-name">${esc(member.name)}</span>
+          <small>${esc(lineage || member.role || 'فرد في القبيلة')}</small>
           ${meta ? `<small class="unified-search-meta">${esc(meta)}</small>` : ''}
-          <small>فتح مكانه في الشجرة · #${esc(String(m.id).slice(-6))}</small>
+          <small>فتح مكانه في الشجرة · #${esc(String(member.id).slice(-6))}</small>
         </button>`;
-      }).join('') : '<div class="tree-search-empty">لا توجد نتائج قريبة؛ جرّب اسمين أو جزءًا من الاسم أو رقم الهاتف أو اسم الجد</div>';
-      searchResultsBox.classList.remove('hidden');
-      renderTree();
+      }).join('') : '<div class="tree-search-empty">لا توجد نتائج مطابقة؛ جرّب جزءًا من الاسم أو اسم الأب أو الجد أو رقم الهاتف</div>';
+
+      setSearchResultsVisible(true);
     }
 
     function jumpToTreePerson(id) {
-      const person = members.find(m => m.id === id);
+      const person = members.find(member => member.id === id);
       if (!person) return;
-      const byId = new Map(members.map(m => [m.id, m]));
+
+      const byId = new Map(members.map(member => [member.id, member]));
       const fullPath = buildPathUp(id, byId);
-      // Show the selected person's complete lineage, all the way to the oldest ancestor in the data.
-      const lineageText = fullPath.map(p => p.name).join(' ← ');
+      const lineageText = fullPath.map(member => member.name).join(' ← ');
       const lineageDisplay = document.getElementById('searchSelectedLineage');
-      if (lineageDisplay) lineageDisplay.classList.remove('hidden');
-      if (lineageDisplay) lineageDisplay.textContent = lineageText;
-      lineageDisplay.title = lineageText;
+
+      if (lineageDisplay) {
+        lineageDisplay.classList.remove('hidden');
+        lineageDisplay.textContent = lineageText;
+        lineageDisplay.title = lineageText;
+      }
+
       focusId = id;
       showWholeTree = false;
-      expandedNodes = new Set(fullPath.map(p => p.id));
+      expandedNodes = new Set(fullPath.map(member => member.id));
       treeSearchInput.value = person.name;
-      searchResultsBox.classList.add('hidden');
+      setSearchResultsVisible(false);
       renderTree();
+
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const cards = [...document.querySelectorAll('#fluidTreeRoot .person-card')];
-        const target = cards.find(card => card.querySelector('[data-edit="' + CSS.escape(id) + '"]') || card.querySelector('[data-toggle-branch="' + CSS.escape(id) + '"]') || card.querySelector('[data-person="' + CSS.escape(id) + '"]'));
+        const target = cards.find(card =>
+          card.querySelector('[data-edit="' + CSS.escape(id) + '"]') ||
+          card.querySelector('[data-toggle-branch="' + CSS.escape(id) + '"]') ||
+          card.querySelector('[data-person="' + CSS.escape(id) + '"]')
+        );
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
           target.classList.add('search-jump-highlight');
@@ -730,14 +765,50 @@ const LINEAGE_77 = window.LINEAGE_77;
       }));
     }
 
-    treeSearchInput.addEventListener('input', showTreeSearchSuggestions);
-    searchResultsBox.addEventListener('click', e => {
-      const item = e.target.closest('[data-jump-person]');
-      if (item) jumpToTreePerson(item.getAttribute('data-jump-person'));
-    });
-    document.addEventListener('click', e => {
-      if (!e.target.closest('#searchDrawer')) searchResultsBox.classList.add('hidden');
-    });
+    if (treeSearchInput && searchResultsBox) {
+      treeSearchInput.setAttribute('role', 'combobox');
+      treeSearchInput.setAttribute('aria-autocomplete', 'list');
+      treeSearchInput.setAttribute('aria-controls', 'searchResultsBox');
+      treeSearchInput.setAttribute('aria-expanded', 'false');
+
+      treeSearchInput.addEventListener('input', showTreeSearchSuggestions);
+      treeSearchInput.addEventListener('focus', () => {
+        if (treeSearchInput.value.trim()) showTreeSearchSuggestions();
+      });
+      treeSearchInput.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          setSearchResultsVisible(false);
+          return;
+        }
+        if (event.key === 'ArrowDown') {
+          const first = searchResultsBox.querySelector('.tree-search-suggestion');
+          if (first && !searchResultsBox.classList.contains('hidden')) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+      searchResultsBox.addEventListener('click', event => {
+        const item = event.target.closest('[data-jump-person]');
+        if (item) jumpToTreePerson(item.getAttribute('data-jump-person'));
+      });
+      searchResultsBox.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const items = [...searchResultsBox.querySelectorAll('.tree-search-suggestion')];
+        const current = items.indexOf(document.activeElement);
+        const next = event.key === 'ArrowDown'
+          ? Math.min(items.length - 1, current + 1)
+          : Math.max(0, current - 1);
+        if (items[next]) {
+          event.preventDefault();
+          items[next].focus();
+        }
+      });
+      document.addEventListener('click', event => {
+        if (!event.target.closest('#searchDrawer')) setSearchResultsVisible(false);
+      });
+    }
+
     document.getElementById('lineageSearch').addEventListener('input', renderLineage);
     document.getElementById('dirSearch').addEventListener('input', renderDirectory);
     document.querySelectorAll('.lfilter-btn').forEach(btn => {
