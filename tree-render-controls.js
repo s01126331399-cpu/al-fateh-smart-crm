@@ -4,6 +4,7 @@
       if (fBtn && !e.target.closest('[data-add-under]') && !e.target.closest('[data-edit]') && !e.target.closest('[data-del]')) {
         focusId = fBtn.getAttribute('data-focus');
         renderTree();
+        requestAnimationFrame(() => centerTreeElement(findSelectedTreeElement()));
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
