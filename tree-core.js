@@ -622,10 +622,22 @@ const LINEAGE_77 = window.LINEAGE_77;
     function jumpToTreePerson(id) {
       const person = members.find(m => m.id === id);
       if (!person) return;
+      const byId = new Map(members.map(m => [m.id, m]));
+      const fullPath = buildPathUp(id, byId);
+      // Show the selected person's complete lineage, all the way to the oldest ancestor in the data.
+      const lineageText = fullPath.map(p => p.name).join(' ← ');
+      let lineageDisplay = document.getElementById('searchSelectedLineage');
+      if (!lineageDisplay) {
+        lineageDisplay = document.createElement('div');
+        lineageDisplay.id = 'searchSelectedLineage';
+        lineageDisplay.className = 'search-selected-lineage';
+        treeSearchInput.closest('#searchDrawer')?.appendChild(lineageDisplay);
+      }
+      lineageDisplay.textContent = lineageText;
+      lineageDisplay.title = lineageText;
       focusId = id;
       showWholeTree = false;
-      const byId = new Map(members.map(m => [m.id, m]));
-      expandedNodes = new Set(buildPathUp(id, byId).map(p => p.id));
+      expandedNodes = new Set(fullPath.map(p => p.id));
       treeSearchInput.value = person.name;
       searchResultsBox.classList.add('hidden');
       renderTree();
