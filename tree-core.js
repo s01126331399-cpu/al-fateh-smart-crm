@@ -301,7 +301,8 @@ const LINEAGE_77 = window.LINEAGE_77;
       if (!root || !root.classList.contains('whole-tree-root')) return;
       const NS = 'http://www.w3.org/2000/svg';
       const levels = root.querySelectorAll('.whole-tree-branches, .branch-level');
-      levels.forEach(level => {
+
+      levels.forEach((level, levelIndex) => {
         const nodes = [...level.children].filter(el =>
           el.classList.contains('branch-node') || el.classList.contains('whole-tree-branch')
         );
@@ -323,67 +324,98 @@ const LINEAGE_77 = window.LINEAGE_77;
           const r = card.getBoundingClientRect();
           return {
             x: (r.left + r.width / 2 - lr.left) / (sx || 1),
-            y: (r.top - lr.top) / (sy || 1),
-            bottom: (r.bottom - lr.top) / (sy || 1)
+            y: (r.top - lr.top) / (sy || 1)
           };
         }).filter(Boolean);
         if (!centers.length) { svg.innerHTML = ''; return; }
 
         const width = Math.max(1, level.clientWidth);
         const parentX = width / 2;
-        // CSS reserves a connector-only band above every card row.
-        // All child paths end exactly at the card's top edge, never inside/below it.
+        const minX = Math.min(...centers.map(p => p.x));
+        const maxX = Math.max(...centers.map(p => p.x));
         const endY = Math.max(1, Math.min(...centers.map(p => p.y)));
-        const busY = Math.min(12, endY * 0.45);
-        const cardTopY = p => Math.max(busY + 1, p.y);
-        const height = Math.max(1, endY + 1);
+        // Keep the family junction in the reserved gap above the cards.
+        const busY = Math.min(10, Math.max(5, endY * 0.42));
+        const targets = centers.map(p => ({...p, targetY: Math.max(busY + 3, p.y - 1.2)}));
+        const height = Math.max(1, ...targets.map(p => p.targetY + 3));
+
         svg.setAttribute('width', width);
         svg.setAttribute('height', height);
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         svg.setAttribute('preserveAspectRatio', 'none');
         svg.innerHTML = '';
 
-        const path = document.createElementNS(NS, 'path');
-        let d = '';
-        if (centers.length === 1) {
-          const x = centers[0].x;
-          const targetY = cardTopY(centers[0]);
-          d = `M ${parentX} 0 C ${parentX} 12, ${x} ${busY + 10}, ${x} ${targetY}`;
-        } else {
-          const minX = Math.min(...centers.map(p => p.x));
-          const maxX = Math.max(...centers.map(p => p.x));
-          // A curved drop from the parent, a shared family bus, then a smooth S-curve to every child.
-          const bend = Math.min(12, Math.max(5, (maxX - minX) * 0.025));
-          d = `M ${parentX} 0 C ${parentX} ${busY * 0.55}, ${parentX} ${busY - 3}, ${parentX + bend} ${busY} `;
-          d += `M ${minX} ${busY} C ${minX + (maxX-minX)*0.28} ${busY-2.5}, ${minX + (maxX-minX)*0.72} ${busY+2.5}, ${maxX} ${busY} `;
-          centers.forEach(p => {
-            const direction = p.x < parentX ? 1 : -1;
-            const dx = Math.min(22, Math.max(5, Math.abs(p.x - parentX) * 0.18)) * direction;
-            const targetY = cardTopY(p);
-            d += `M ${p.x} ${busY} C ${p.x + dx} ${busY}, ${p.x} ${targetY - 12}, ${p.x} ${targetY} `;
-          });
-        }
-        // Draw only parent-to-child connector lines; no dangling line under child cards.
-        path.setAttribute('d', d);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', 'url(#smartLineGradient)');
-        path.setAttribute('stroke-width', '1.65');
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('opacity', '.92');
+        const gradientId = 'fazara-connector-gradient-' + levelIndex;
         const defs = document.createElementNS(NS, 'defs');
         const gradient = document.createElementNS(NS, 'linearGradient');
-        gradient.setAttribute('id', 'smartLineGradient');
-        gradient.setAttribute('x1', '0%'); gradient.setAttribute('y1', '0%');
-        gradient.setAttribute('x2', '100%'); gradient.setAttribute('y2', '0%');
-        [['0%','#60a5fa'],['50%','#2dd4bf'],['100%','#a78bfa']].forEach(([offset,color]) => {
+        gradient.setAttribute('id', gradientId);
+        gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+        gradient.setAttribute('x1', '0');
+        gradient.setAttribute('y1', '0');
+        gradient.setAttribute('x2', String(width));
+        gradient.setAttribute('y2', '0');
+        [['0%','#60a5fa'],['48%','#20b9b2'],['100%','#8795ef']].forEach(([offset, color]) => {
           const stop = document.createElementNS(NS, 'stop');
-          stop.setAttribute('offset', offset); stop.setAttribute('stop-color', color);
+          stop.setAttribute('offset', offset);
+          stop.setAttribute('stop-color', color);
           gradient.appendChild(stop);
         });
-        defs.appendChild(gradient); svg.appendChild(defs);
-        path.setAttribute('vector-effect', 'non-scaling-stroke');
-        svg.appendChild(path);
+        defs.appendChild(gradient);
+        svg.appendChild(defs);
+
+        let d = '';
+        if (targets.length === 1) {
+          const p = targets[0];
+          const midY = Math.max(busY + 2, p.targetY * 0.55);
+          d = `M ${parentX} 0 C ${parentX} ${busY * 0.35}, ${p.x} ${midY}, ${p.x} ${busY} `;
+          const curve = Math.min(7, Math.max(2, (p.targetY - busY) * 0.42));
+          d += `C ${p.x} ${busY + curve}, ${p.x} ${p.targetY - curve}, ${p.x} ${p.targetY}`;
+        } else {
+          const span = Math.max(1, maxX - minX);
+          // One quiet central stem, a softly curved sibling rail and individual drops.
+          d = `M ${parentX} 0 C ${parentX} ${busY * 0.38}, ${parentX} ${busY * 0.72}, ${parentX} ${busY} `;
+          d += `M ${minX} ${busY} C ${minX + span * 0.28} ${busY - 1.1}, ${maxX - span * 0.28} ${busY - 1.1}, ${maxX} ${busY} `;
+          targets.forEach(p => {
+            const side = p.x < parentX ? -1 : 1;
+            const bend = Math.min(6, Math.max(1.2, Math.abs(p.x - parentX) * 0.035));
+            const curve = Math.min(7, Math.max(2, (p.targetY - busY) * 0.42));
+            d += `M ${p.x} ${busY} C ${p.x + side * bend} ${busY + curve}, ${p.x + side * bend} ${p.targetY - curve}, ${p.x} ${p.targetY} `;
+          });
+        }
+
+        const makePath = className => {
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('class', className);
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('vector-effect', 'non-scaling-stroke');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('stroke-linejoin', 'round');
+          svg.appendChild(path);
+        };
+        // A soft light under-stroke improves contrast; the fine gradient line stays crisp.
+        makePath('connector-halo');
+        const mainPath = document.createElementNS(NS, 'path');
+        mainPath.setAttribute('class', 'connector-line');
+        mainPath.setAttribute('d', d);
+        mainPath.setAttribute('fill', 'none');
+        mainPath.setAttribute('stroke', `url(#${gradientId})`);
+        mainPath.setAttribute('vector-effect', 'non-scaling-stroke');
+        mainPath.setAttribute('stroke-linecap', 'round');
+        mainPath.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(mainPath);
+
+        const addDot = (x, y, className, radius) => {
+          const dot = document.createElementNS(NS, 'circle');
+          dot.setAttribute('class', className);
+          dot.setAttribute('cx', String(x));
+          dot.setAttribute('cy', String(y));
+          dot.setAttribute('r', String(radius));
+          svg.appendChild(dot);
+        };
+        addDot(parentX, 1.5, 'connector-source', 2.15);
+        if (targets.length > 1) addDot(parentX, busY, 'connector-junction', 2.25);
+        targets.forEach(p => addDot(p.x, p.targetY, 'connector-endpoint', 2.15));
       });
     }
 
