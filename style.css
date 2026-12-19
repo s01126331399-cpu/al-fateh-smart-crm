@@ -3129,3 +3129,14 @@ body .children-stack{border-color:#a5c9eb!important}
 
 /* Final leaf connector suppression: pseudo-lines only; SVG keeps parent-child links. */
 #fluidTreeRoot.whole-tree-root .branch-node::before,#fluidTreeRoot.whole-tree-root .branch-node::after,#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,#fluidTreeRoot.whole-tree-root .branch-level::before,#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,#fluidTreeRoot.whole-tree-root .children-stack::before{display:none!important;content:none!important;height:0!important;border:0!important;}
+
+/* Actual fix: legacy per-card SVG stems were still rendering under cards in whole-tree mode. Keep the shared smart connector SVG only. */
+#fluidTreeRoot.whole-tree-root svg.svg-v-connector,
+#fluidTreeRoot.whole-tree-root svg.bezier-svg,
+#fluidTreeRoot.whole-tree-root .child-card::before,
+#fluidTreeRoot.whole-tree-root .child-card::after,
+#fluidTreeRoot.whole-tree-root .person-card::before,
+#fluidTreeRoot.whole-tree-root .person-card::after,
+#fluidTreeRoot.whole-tree-root .mini-chip::before,
+#fluidTreeRoot.whole-tree-root .mini-chip::after { display:none!important; }
+#fluidTreeRoot.whole-tree-root svg.smart-connector-svg { display:block!important; }
