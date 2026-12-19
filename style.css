@@ -3114,3 +3114,15 @@ body .children-stack{border-color:#a5c9eb!important}
  #fluidTreeRoot.whole-tree-root .branch-level,
  #fluidTreeRoot.whole-tree-root .children-stack{gap:0!important;padding:0!important;margin:0!important;}
 }
+
+
+/* Search suggestions + full lineage shown directly above the family tree */
+#searchDrawer{position:relative;z-index:25;margin:0 0 8px!important;}
+#searchResultsBox{position:absolute;top:calc(100% + 3px);right:0;left:0;max-height:45vh;overflow:auto;z-index:50;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.25);}
+#searchResultsBox .tree-search-suggestion{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;width:100%!important;padding:8px 12px!important;border:0!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;background:#fff!important;color:#0f172a!important;white-space:normal!important;text-align:right!important;}
+#searchResultsBox .tree-search-suggestion:hover{background:#ccfbf1!important;}
+#searchResultsBox .suggestion-name{font-weight:800;font-size:13px;color:#0f766e;}
+#searchResultsBox .tree-search-suggestion small{font-size:10px;color:#64748b;line-height:1.5;}
+#searchResultsBox .tree-search-empty{padding:10px;color:#64748b;font-size:12px;text-align:center;}
+#searchSelectedLineage{display:block!important;margin:6px 0 10px!important;padding:8px 10px!important;border:1px solid #99f6e4!important;border-radius:10px!important;background:#ecfdf5!important;color:#115e59!important;font-size:12px!important;font-weight:800!important;line-height:1.8!important;overflow-wrap:anywhere!important;}
+#searchSelectedLineage.hidden{display:none!important;}
