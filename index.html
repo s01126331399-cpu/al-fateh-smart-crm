@@ -3868,5 +3868,70 @@
 })();
 </script>
 
+
+<style id="multi-tree-view-styles">
+.tree-view-switch{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;margin:0 0 12px;padding:10px;background:rgba(15,38,31,.78);border:1px solid rgba(230,200,137,.2);border-radius:16px}
+.tree-view-switch .view-btn{background:rgba(255,255,255,.06);color:#e8f2ed;border:1px solid rgba(230,200,137,.24)}
+.tree-view-switch .view-btn.active{background:linear-gradient(135deg,#f3dfb1,#d4af6a);color:#0b1f19;border-color:#e6c889}
+.alt-tree-view{width:100%;min-width:0;padding:12px;display:flex;flex-direction:column;gap:12px}
+.alt-tree-card{background:linear-gradient(145deg,rgba(26,65,52,.95),rgba(9,27,22,.96));border:1px solid rgba(230,200,137,.35);border-radius:14px;padding:10px 14px;color:#fff;text-align:center;cursor:pointer;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.alt-tree-card:hover{border-color:#f5dfb0;box-shadow:0 0 14px rgba(230,200,137,.12)}
+.alt-tree-card small{display:block;color:#a8c5b8;font-size:10px;margin-top:3px}
+.alt-tree-children{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(230,200,137,.18)}
+.alt-tree-branch{min-width:180px;max-width:100%;flex:1 1 180px;padding:8px;border:1px solid rgba(45,212,164,.17);border-radius:14px;background:rgba(255,255,255,.025)}
+.alt-tree-branch details>summary{list-style:none;cursor:pointer;text-align:center}
+.alt-tree-branch details>summary::-webkit-details-marker{display:none}
+.alt-tree-branch details>summary:after{content:"＋ فتح الأبناء";display:block;font-size:10px;color:#c9a65d;margin-top:5px}
+.alt-tree-branch details[open]>summary:after{content:"－ إخفاء الأبناء"}
+.alt-generation{border:1px solid rgba(230,200,137,.22);border-radius:15px;padding:12px;background:rgba(15,38,31,.58)}
+.alt-generation h3{color:#f5dfb0;font-size:13px;margin-bottom:9px;text-align:center}
+.alt-generation-members{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.alt-generation-members button{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+</style>
+<script id="multi-tree-view-controller">
+(() => {
+  const stage = document.getElementById('treeStage');
+  const root = document.getElementById('fluidTreeRoot');
+  if (!stage || !root || !Array.isArray(members)) return;
+  let mode = 'original';
+  const bar = document.createElement('div');
+  bar.className = 'tree-view-switch no-print';
+  bar.innerHTML = '<strong style="color:#f5dfb0;font-size:12px">طريقة عرض الشجرة:</strong><button class="view-btn active" data-view="original">العرض الحالي</button><button class="view-btn" data-view="branches">عرض الفروع المتفرعة</button><button class="view-btn" data-view="generations">عرض الأجيال</button>';
+  stage.parentNode.insertBefore(bar, stage);
+  const escView = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const childMap = () => {
+    const map = new Map();
+    members.forEach(m=>{const p=m.parentId||'';if(!map.has(p))map.set(p,[]);map.get(p).push(m);});
+    return map;
+  };
+  const card = m => '<button class="alt-tree-card" data-tree-focus="'+escView(m.id)+'">'+escView(m.name)+'<small>'+(children.get(m.id)||[]).length+' أبناء</small></button>';
+  let children;
+  function branch(m,seen=new Set(),depth=0){
+    if(depth>35||seen.has(m.id))return card(m);
+    const next=new Set(seen);next.add(m.id);
+    const kids=children.get(m.id)||[];
+    return '<div class="alt-tree-branch"><details '+(depth<1?'open':'')+'><summary>'+card(m)+'</summary>'+(kids.length?'<div class="alt-tree-children">'+kids.map(k=>branch(k,next,depth+1)).join('')+'</div>':'')+'</details></div>';
+  }
+  function draw(which){
+    mode=which;
+    bar.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===which));
+    if(which==='original'){renderTree();return;}
+    children=childMap();
+    root.classList.remove('whole-tree-root');
+    root.style.minWidth='0';
+    const roots=children.get('')||members.filter(m=>!m.parentId);
+    if(which==='branches'){
+      root.innerHTML='<div class="alt-tree-view"><h3 style="text-align:center;color:#f5dfb0">الشجرة حسب الفروع — اضغط ＋ لفتح الأبناء</h3><div class="alt-tree-children">'+roots.map(m=>branch(m)).join('')+'</div></div>';
+    }else{
+      const levels=new Map();let queue=roots.map(m=>({m,g:1}));const seen=new Set();
+      while(queue.length){const {m,g}=queue.shift();if(seen.has(m.id))continue;seen.add(m.id);if(!levels.has(g))levels.set(g,[]);levels.get(g).push(m);(children.get(m.id)||[]).forEach(k=>queue.push({m:k,g:g+1}));}
+      root.innerHTML='<div class="alt-tree-view"><h3 style="text-align:center;color:#f5dfb0">عرض الأجيال — كل جيل في صف مستقل</h3>'+[...levels.entries()].map(([g,arr])=>'<section class="alt-generation"><h3>الجيل '+g+' · '+arr.length+' فرد</h3><div class="alt-generation-members">'+arr.map(m=>'<button class="btn-light btn-sm" data-tree-focus="'+escView(m.id)+'">'+escView(m.name)+'</button>').join('')+'</div></section>').join('')+'</div>';
+    }
+  }
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)draw(b.dataset.view);});
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-tree-focus]');if(!b)return;focusId=b.dataset.treeFocus;showWholeTree=false;inlineMode='';draw('original');document.querySelector('.tree-canvas')?.scrollIntoView({behavior:'smooth',block:'start'});});
+})();
+</script>
+
 </body>
 </html>
