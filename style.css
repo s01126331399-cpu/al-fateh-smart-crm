@@ -3159,3 +3159,37 @@ body .children-stack{border-color:#a5c9eb!important}
 }
 #fluidTreeRoot.whole-tree-root .person-card,
 #fluidTreeRoot.whole-tree-root .mini-chip{position:relative!important;z-index:2!important;}
+
+
+/* 2026-12-19: clear horizontal and vertical scrollbars for navigating the full tree */
+#treeStage.radial-stage{
+  overflow:auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:min(72vh,820px)!important;
+  min-height:420px!important;
+  scrollbar-width:thin!important;
+  scrollbar-color:#0e7490 #dbeafe!important;
+  overscroll-behavior:contain!important;
+  scroll-behavior:smooth;
+}
+#treeStage.radial-stage::-webkit-scrollbar{
+  width:12px!important;
+  height:12px!important;
+}
+#treeStage.radial-stage::-webkit-scrollbar-track{
+  background:#dbeafe!important;
+  border-radius:10px!important;
+  border:1px solid #bfdbfe!important;
+}
+#treeStage.radial-stage::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,#0891b2,#2563eb)!important;
+  border-radius:10px!important;
+  border:2px solid #dbeafe!important;
+}
+#treeStage.radial-stage::-webkit-scrollbar-thumb:hover{
+  background:linear-gradient(180deg,#0e7490,#1d4ed8)!important;
+}
+#treeStage.radial-stage::-webkit-scrollbar-corner{
+  background:#dbeafe!important;
+}
