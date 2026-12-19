@@ -943,14 +943,6 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     // Delegated actions on tree & directory
     function handleCardAction(e) {
-      const nameTarget = e.target.closest('#fluidTreeRoot .person-card .p-name');
-      if (nameTarget) {
-        const card = nameTarget.closest('.person-card');
-        const wasOpen = card.classList.contains('actions-open');
-        document.querySelectorAll('#fluidTreeRoot .person-card.actions-open').forEach(c => c.classList.remove('actions-open'));
-        if (!wasOpen) card.classList.add('actions-open');
-        return;
-      }
       const toggleBtn = e.target.closest('[data-toggle-branch]');
       if (toggleBtn) {
         const id = toggleBtn.getAttribute('data-toggle-branch');
