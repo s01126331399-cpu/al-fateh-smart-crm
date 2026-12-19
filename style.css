@@ -3140,3 +3140,22 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot.whole-tree-root .mini-chip::before,
 #fluidTreeRoot.whole-tree-root .mini-chip::after { display:none!important; }
 #fluidTreeRoot.whole-tree-root svg.smart-connector-svg { display:block!important; }
+
+
+/* 2026-12-19: reserve a clean connector band ABOVE child cards. */
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .branch-level{
+  position:relative!important;
+  padding-top:22px!important;
+  margin-top:0!important;
+  overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  position:absolute!important;
+  inset:0 auto auto 0!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  z-index:1!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{position:relative!important;z-index:2!important;}
