@@ -240,10 +240,19 @@
     </div>
   </div>
 
+  <!-- Interactive member details panel -->
+  <div id="memberDetailsOverlay" class="modal-bg hidden no-print" role="dialog" aria-modal="true" aria-labelledby="memberDetailsTitle">
+    <div class="modal member-details-modal">
+      <div class="modal-head"><h2 id="memberDetailsTitle">بيانات الفرد</h2><button type="button" id="closeMemberDetails" class="btn-light btn-sm" aria-label="إغلاق">✕</button></div>
+      <div id="memberDetailsBody"></div>
+      <div class="modal-foot"><button type="button" id="detailsJumpBtn" class="btn-primary">افتح مكانه في الشجرة</button><button type="button" id="detailsEditBtn" class="btn-light">تعديل البيانات</button></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden no-print"></div>
 
   <script src="tree-data.js"></script>
-  <script src="tree-core.js?v=20261219-treefix2"></script>
+  <script src="tree-core.js?v=20261219-treefix2"></script>\n  <script src="tree-interactions.js?v=20261219-details1"></script>
 
   <!-- Firebase Firestore Real-Time Sync (Scalable Per-Document Collections) -->
   <script type="module">
