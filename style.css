@@ -3205,7 +3205,7 @@ body .children-stack{border-color:#a5c9eb!important}
 
 
 /* A1 single-page family tree PDF export */
-@page{size:A1 landscape;margin:8mm;}
+@page{size:A0 landscape;margin:8mm;}
 @media print{
  body.print-tree-a1{background:#fff!important;color:#111!important;}
  body.print-tree-a1>*{display:none!important;}
