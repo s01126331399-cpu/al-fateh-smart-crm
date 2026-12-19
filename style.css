@@ -3374,3 +3374,50 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
   #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.9;}
 }
+
+
+/* 2026-12-20 Smart lineage connectors: crisp gradient core, restrained glow, elegant junctions */
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  overflow:visible!important;
+  pointer-events:none!important;
+  filter:drop-shadow(0 1px 2px rgba(15,45,75,.12));
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{
+  stroke:#e8f4ff!important;
+  stroke-width:5.2!important;
+  opacity:.72!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
+  stroke-width:1.9!important;
+  opacity:1!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source{
+  fill:#4f8fe8!important;stroke:#fff!important;stroke-width:1.35!important;
+  filter:drop-shadow(0 0 2px rgba(79,143,232,.35));
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction{
+  fill:#16b8ad!important;stroke:#f8ffff!important;stroke-width:1.35!important;
+  filter:drop-shadow(0 0 2px rgba(22,184,173,.3));
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{
+  fill:#647de0!important;stroke:#fff!important;stroke-width:1.2!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{stroke-width:4.1!important;opacity:.62!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.65!important;}
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.8;}
+}
+@media(prefers-reduced-motion:no-preference){
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction{
+    transition:filter .25s ease,opacity .25s ease;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-node:hover ~ .smart-connector-svg circle.connector-endpoint{
+    filter:drop-shadow(0 0 3px rgba(32,185,178,.4));
+  }
+}
