@@ -4094,3 +4094,39 @@
 
 <style id="smart-card-tap-actions">.smart-card-actions{display:none;align-items:center;justify-content:center;gap:3px;margin:3px auto 0;padding:2px 4px;border-radius:999px;background:rgba(4,18,13,.88);border:1px solid rgba(230,200,137,.25);width:max-content;max-width:100%}.person-card.card-actions-open .smart-card-actions,.mini-chip.card-actions-open .smart-card-actions{display:flex}.smart-card-actions button{padding:2px 6px!important;font-size:8px!important;min-height:18px!important;border-radius:999px!important;line-height:1!important}.smart-action-edit{background:rgba(230,200,137,.17)!important;color:#f5dfb0!important;border-color:rgba(230,200,137,.35)!important}.smart-action-add{background:rgba(45,212,164,.16)!important;color:#a7f3d0!important;border-color:rgba(45,212,164,.35)!important}.person-card .smart-card-actions{position:relative;z-index:5}@media(max-width:700px){.smart-card-actions button{font-size:7.5px!important;padding:2px 5px!important}}</style>
 <script id="smart-card-tap-actions-controller">(()=>{const root=document.getElementById('fluidTreeRoot');if(!root)return;root.addEventListener('click',e=>{const action=e.target.closest('.smart-card-actions button');if(action)return;const card=e.target.closest('.person-card,.mini-chip');if(!card||!root.contains(card))return;const opened=card.classList.contains('card-actions-open');root.querySelectorAll('.card-actions-open').forEach(x=>x.classList.remove('card-actions-open'));if(!opened)card.classList.add('card-actions-open');});})();</script>
+
+<style id="micro-cards-v2">
+/* Extra micro cards: reduce footprint in every tree view, retain tap actions and full data */
+.whole-tree-root .person-card,.whole-tree-root > .whole-tree-branch > .person-card{width:max-content!important;max-width:66px!important;min-width:0!important;padding:2px 3px!important;border-radius:6px!important;box-shadow:0 2px 5px rgba(0,0,0,.18)!important}
+.whole-tree-root .person-head{gap:0!important;justify-content:center!important}
+.whole-tree-root .person-card .avatar{display:none!important}
+.whole-tree-root .p-name{font-size:8px!important;line-height:1.08!important;max-width:60px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important}
+.whole-tree-root .p-role,.whole-tree-root .p-contact,.whole-tree-root .p-actions{display:none!important}
+.whole-tree-root .branch-level,.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:12px!important}
+.whole-tree-root .branch-node>.children-stack{gap:1px!important;margin-top:2px!important;padding-right:5px!important}
+.tree-root.compact-mode .mini-chip{padding:2px 4px!important;min-height:18px!important;gap:2px!important;border-radius:14px!important}
+.tree-root.compact-mode .mini-chip .avatar{display:none!important}
+.tree-root.compact-mode .mini-chip-main{gap:2px!important}
+.tree-root.compact-mode .mini-chip-name{font-size:8px!important;line-height:1.05!important}
+.tree-root.compact-mode .mini-chip-meta{font-size:7px!important}
+.tree-root.compact-mode .mini-chip-count{font-size:7px!important;padding:0 3px!important}
+.tree-root.compact-mode .mini-chip-btns .ico-btn{width:17px!important;height:17px!important;font-size:9px!important}
+.alt-tree-card,.smart10-card{padding:2px 4px!important;font-size:8px!important;line-height:1.05!important;border-radius:6px!important}
+.alt-tree-card small,.smart10-card small{font-size:7px!important;margin-top:0!important}
+.alt-tree-branch{min-width:58px!important;flex:1 1 58px!important;padding:2px!important}
+.alt-tree-children,.smart10-grid,.smart10-flow{gap:2px!important}
+.smart10-grid{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))!important}
+.smart10-section{padding:5px!important}
+.smart10-section h3{font-size:10px!important;margin-bottom:4px!important}
+.smart10-row{gap:2px!important;padding:2px!important}
+.smart10-table{font-size:9px!important}
+.smart10-table td,.smart10-table th{padding:3px!important}
+@media(max-width:700px){
+.whole-tree-root .person-card,.whole-tree-root>.whole-tree-branch>.person-card{max-width:54px!important;padding:1px 2px!important}
+.whole-tree-root .p-name{font-size:7px!important;max-width:50px!important}
+.whole-tree-root .branch-level,.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:9px!important}
+.alt-tree-branch{min-width:48px!important;flex-basis:48px!important}
+.alt-tree-card,.smart10-card{font-size:7.5px!important;padding:2px 3px!important}
+.smart10-grid{grid-template-columns:repeat(auto-fit,minmax(48px,1fr))!important}
+}
+</style>
