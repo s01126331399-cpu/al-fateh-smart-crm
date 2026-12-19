@@ -336,6 +336,7 @@ function connectRootlessMembers(list) {
             d += `M ${p.x} ${busY} C ${p.x + dx} ${busY}, ${p.x} ${endY - 12}, ${p.x} ${endY} `;
           });
         }
+        // Draw only parent-to-child connector lines; no dangling line under child cards.
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', 'url(#smartLineGradient)');
