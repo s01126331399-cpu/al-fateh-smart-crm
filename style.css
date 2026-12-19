@@ -3447,3 +3447,69 @@ body .children-stack{border-color:#a5c9eb!important}
     width:48px!important;min-width:48px!important;max-width:48px!important;
   }
 }
+
+
+/* 2026-12-20: childless siblings form a compact group directly beneath their father. */
+#fluidTreeRoot.whole-tree-root .branch-level{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  gap:7px!important;
+  padding:22px 0 0!important;
+  margin:0!important;
+  position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group,
+#fluidTreeRoot.whole-tree-root .branch-sibling-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  flex:0 0 auto!important;
+  gap:4px!important;
+  margin:0!important;
+  padding:0!important;
+  position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group{
+  padding:3px 5px!important;
+  border:1px solid rgba(32,185,178,.18)!important;
+  border-radius:12px!important;
+  background:rgba(225,248,247,.16)!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node{
+  width:max-content!important;
+  min-width:56px!important;
+  max-width:none!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:0!important;
+}
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node > .person-card,
+#fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node > .mini-chip{
+  width:56px!important;
+  min-width:56px!important;
+  max-width:56px!important;
+  flex:0 0 56px!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-sibling-row > .branch-node{
+  flex:0 0 auto!important;
+}
+@media(max-width:700px){
+  #fluidTreeRoot.whole-tree-root .branch-level{gap:5px!important;padding-top:8px!important;}
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group,
+  #fluidTreeRoot.whole-tree-root .branch-sibling-row{gap:3px!important;}
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node{
+    min-width:48px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node > .person-card,
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group > .branch-node > .mini-chip{
+    width:48px!important;min-width:48px!important;max-width:48px!important;flex-basis:48px!important;
+  }
+}
