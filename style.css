@@ -3790,3 +3790,19 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot .smart-inline-add-form input[name="inlineMemberPhone"],#fluidTreeRoot .smart-inline-add-form input[name="inlineMemberAddress"]{display:none!important;}
 #fluidTreeRoot .smart-inline-add-actions{grid-template-columns:1fr!important;gap:1px!important;}#fluidTreeRoot .smart-inline-add-actions button{min-height:14px!important;padding:1px!important;font-size:0!important;border-radius:3px!important;}
 #fluidTreeRoot .smart-inline-save::after{content:"✓";font-size:8px!important;}#fluidTreeRoot .smart-inline-cancel{display:none!important;}
+
+
+/* 2026-12-20: tighter vertical row spacing across the family tree */
+#fluidTreeRoot.whole-tree-root .branch-level{gap:2px!important;padding-top:5px!important;}
+#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:5px!important;gap:1px!important;}
+#fluidTreeRoot.whole-tree-root .children-stack .branch-level{gap:2px!important;padding-top:5px!important;}
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:6px!important;}
+#fluidTreeRoot.whole-tree-root{gap:7px!important;}
+.tree-root.compact-mode .children-stack{margin-top:1px!important;gap:1px!important;}
+@media(max-width:700px){
+ #fluidTreeRoot.whole-tree-root .branch-level{gap:2px!important;padding-top:4px!important;}
+ #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:4px!important;gap:1px!important;}
+ #fluidTreeRoot.whole-tree-root .children-stack .branch-level{gap:2px!important;padding-top:4px!important;}
+ #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:4px!important;}
+ #fluidTreeRoot.whole-tree-root{gap:5px!important;}
+}
