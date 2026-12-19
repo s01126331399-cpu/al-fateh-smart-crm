@@ -932,6 +932,9 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     // Delegated actions on tree & directory
     function handleCardAction(e) {
+      // Clicking a name reveals its quick icons; it must not also toggle or edit the card.
+      if (e.target.closest('.p-name, .mini-chip-name')) return;
+
       const toggleBtn = e.target.closest('[data-toggle-branch]');
       if (toggleBtn) {
         const id = toggleBtn.getAttribute('data-toggle-branch');
