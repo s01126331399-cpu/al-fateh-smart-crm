@@ -2731,3 +2731,39 @@ body .children-stack{border-color:#a5c9eb!important}
  #fluidTreeRoot.whole-tree-root .whole-tree-branches{gap:1px!important;padding-top:4px!important}
  #fluidTreeRoot.whole-tree-root .children-stack{padding-top:3px!important;gap:1px!important}
 }
+
+
+/* FINAL: names only; no secondary text or dangling leaf stems (all tree card modes). */
+#fluidTreeRoot .person-card .avatar,
+#fluidTreeRoot .person-card .p-role,
+#fluidTreeRoot .person-card .p-contact,
+#fluidTreeRoot .person-card .p-actions,
+#fluidTreeRoot .person-card small,
+#fluidTreeRoot .person-card .member-meta,
+#fluidTreeRoot .person-card .person-info,
+#fluidTreeRoot .mini-chip .avatar,
+#fluidTreeRoot .mini-chip-meta,
+#fluidTreeRoot .mini-chip-count,
+#fluidTreeRoot .mini-chip-btns,
+#fluidTreeRoot .mini-chip small,
+#fluidTreeRoot .smart10-card small,
+#fluidTreeRoot .alt-tree-card small {display:none!important}
+#fluidTreeRoot .person-card .person-head,
+#fluidTreeRoot .mini-chip .mini-chip-main{justify-content:center!important;align-items:center!important;gap:0!important}
+#fluidTreeRoot .person-card .p-name,
+#fluidTreeRoot .mini-chip .mini-chip-name{
+ display:block!important;width:100%!important;max-width:100%!important;
+ margin:0!important;padding:0!important;text-align:center!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node:has(> :is(.person-card,.mini-chip)):not(:has(> .children-stack))::before,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch:has(> :is(.person-card,.mini-chip)):not(:has(> .whole-tree-branches))::before{
+ display:none!important;content:none!important;height:0!important;border:0!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node:not(:has(> .children-stack))::after,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch:not(:has(> .whole-tree-branches))::after{
+ display:none!important;content:none!important;height:0!important;border:0!important;
+}
+/* Keep connector stems only on nodes that actually have descendants. */
+#fluidTreeRoot.whole-tree-root .branch-node:has(> .children-stack)::before,
+#fluidTreeRoot.whole-tree-root>.whole-tree-branch:has(> .whole-tree-branches)::before{display:none!important}
