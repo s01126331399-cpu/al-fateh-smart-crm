@@ -105,7 +105,13 @@ const LINEAGE_77 = window.LINEAGE_77;
     const MY_LINEAGE_PATH = ["f_412339", "f_412338", "f_412337", "f_412336", "f_412312", "f_412315", "f_412308", "f_412307", "f_412304", "f_412303", "f_412219", "f_412217", "f_412215", "f_412211", "f_412161", "f_412154", "f_412148", "f_412146"];
     let expandedNodes = new Set(MY_LINEAGE_PATH);
     function singleCardName(name) { return String(name || '').trim().split(/\\s+/)[0] || '—'; }
+    // Highlight the latest add/edit event for each person using the existing audit log.
+    function recentChangeClass(name) {
+      const latest = logs.find(l => (l.type === 'add' || l.type === 'edit') && l.target === name);
+      return latest ? (latest.type === 'add' ? ' recent-added' : ' recent-edited') : '';
+    }
     function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
+      const changeClass = recentChangeClass(m.name); 
       const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" title="تعديل">✎</button><button type="button" class="smart-action-add" data-open-add-menu="'+id+'" title="إضافة">＋</button><div class="smart-add-menu hidden" data-add-menu="'+id+'"><button type="button" data-add-kind="child" data-person="'+id+'">ابن</button><button type="button" data-add-kind="sibling" data-person="'+id+'">أخ</button></div></div>';
 
       const hasPhone = m.phone && m.phone.trim();
@@ -118,7 +124,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const displayName = singleCardName(m.name);
         const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
         return `
-          <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
+          <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}${changeClass}">
             <div class="mini-chip-main" ${clickAttr} title="${esc(m.name)}">
               <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
               <div style="min-width:0; flex:1 1 auto;">
