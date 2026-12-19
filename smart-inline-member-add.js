@@ -81,7 +81,7 @@
     panel.className = 'smart-inline-add-card no-print';
     panel.dataset.targetId = personId;
     panel.dataset.targetName = cleanName(person.name);
-    panel.dataset.kind = 'child';
+    panel.dataset.kind = trigger && trigger.getAttribute('data-inline-kind') || 'child';
     panel.innerHTML = `
       <div class="smart-inline-add-head">
         <span class="smart-inline-add-mark">＋</span>
@@ -112,11 +112,17 @@
   }
 
   root.addEventListener('click', event => {
-    const trigger = event.target.closest('[data-open-add-menu], [data-add-under]');
+    const trigger = event.target.closest('[data-open-add-menu], [data-add-under], [data-inline-open-add]');
     if (trigger && root.contains(trigger)) {
       event.preventDefault();
-      const personId = trigger.getAttribute('data-open-add-menu') || trigger.getAttribute('data-add-under');
+      const personId = trigger.getAttribute('data-open-add-menu') || trigger.getAttribute('data-add-under') || trigger.getAttribute('data-inline-open-add');
       openPanel(personId, trigger);
+      const panel = root.querySelector('.smart-inline-add-card');
+      const requestedKind = trigger.getAttribute('data-inline-kind');
+      if (panel && requestedKind) {
+        panel.dataset.kind = requestedKind;
+        updatePanel(panel, findPersonCard(trigger, personId));
+      }
       return;
     }
 
