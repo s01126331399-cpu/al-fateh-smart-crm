@@ -9,7 +9,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
       try {
         const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
         if (saved && saved.name) {
-          (saved.name || '').split(/\\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
+          (saved.name || '').split(/\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
           document.getElementById('obPhone').value = saved.phone || '';
           document.getElementById('obAddr').value = saved.address || '';
         }
@@ -50,7 +50,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
     const obParentGroup = document.getElementById('obParentGroup');
 
     if (obNameInp && obMatches) {
-      obNameInp.addEventListener('input', () => {
+      document.querySelectorAll('#obName, #obName2, #obName3, #obName4, #obName5').forEach(field => field.addEventListener('input', () => {
         const q = Array.from(document.querySelectorAll('#obName, #obName2, #obName3, #obName4, #obName5')).map(el => el.value.trim()).filter(Boolean).join(' ').toLowerCase();
         obSelectedMemberId = '';
         obSelWrap.classList.add('hidden');
@@ -65,7 +65,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
           return `<div class="ob-match" data-ob-pick="${h.id}"><span>${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span style="font-size:10px;color:#e6c889;">ابن ${esc(pName)}</span></div>`;
         }).join('');
         obMatches.classList.remove('hidden');
-      });
+      }));
 
       obMatches.addEventListener('click', (e) => {
         const item = e.target.closest('[data-ob-pick]');
@@ -74,7 +74,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         const mem = members.find(m => m.id === id);
         if (!mem) return;
         obSelectedMemberId = mem.id;
-        (mem.name || '').split(/\\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
+        (mem.name || '').split(/\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
         if (mem.phone) document.getElementById('obPhone').value = mem.phone;
         if (mem.address) document.getElementById('obAddr').value = mem.address;
         obSelTxt.textContent = '✓ تم تحديد اسمك في الشجرة: ' + (mem.name.length > 26 ? mem.name.slice(0,26)+'…' : mem.name);
