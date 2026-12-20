@@ -4539,3 +4539,26 @@ body .children-stack{border-color:#a5c9eb!important}
   width: 100% !important;
   direction: rtl !important;
 }
+
+
+/* Final visual order fix: reverse the flex main axis so ancestry starts at the right edge. */
+#onboardOverlay #obParentMatches .ob-match > .ob-match-meta.ob-parent-match-meta > .ob-match-lineage.ob-match-lineage-flow {
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  flex-wrap: wrap !important;
+  direction: ltr !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+  width: 100% !important;
+}
+#onboardOverlay #obParentMatches .ob-match-lineage-flow > .ob-lineage-part {
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-align: right !important;
+}
+#onboardOverlay #obParentMatches .ob-match-lineage-flow > .ob-lineage-arrow {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+}
