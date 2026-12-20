@@ -47,10 +47,21 @@
         levels.get(item.g).push(item.m);
         (children.get(item.m.id)||[]).forEach(k=>queue.push({m:k,g:item.g+1}));
       }
-      members.forEach(m=>{if(!seen.has(m.id)){const g=Math.max(1,levels.size+1);if(!levels.has(g))levels.set(g,[]);levels.get(g).push(m);seen.add(m.id);}});
+      members.forEach(m=>{
+        if(seen.has(m.id))return;
+        const extraQueue=[{m,g:Math.max(0,...levels.keys())+1}];
+        while(extraQueue.length){
+          const item=extraQueue.shift();
+          if(seen.has(item.m.id))continue;
+          seen.add(item.m.id);
+          if(!levels.has(item.g))levels.set(item.g,[]);
+          levels.get(item.g).push(item.m);
+          (children.get(item.m.id)||[]).forEach(k=>extraQueue.push({m:k,g:item.g+1}));
+        }
+      });
       const rows=[...levels.entries()].sort((a,b)=>a[0]-b[0]).map(([g,arr])=>{
         const tone=((g-1)%8)+1;
-        const people=arr.map(m=>'<button type="button" class="btn-light btn-sm generation-person" title="'+escView(m.name)+'" data-tree-focus="'+escView(m.id)+'">'+escView(String(m.name||'').trim().split(/\\s+/)[0]||'—')+'</button>').join('');
+        const people=arr.map(m=>'<button type="button" class="btn-light btn-sm generation-person" title="'+escView(m.name)+'" data-tree-focus="'+escView(m.id)+'">'+escView(String(m.name||'').trim().split(/\s+/)[0]||'—')+'</button>').join('');
         return '<section class="alt-generation generation-row gen-tone-'+tone+'" data-generation="'+g+'"><h3>الجيل '+g+' · '+arr.length+' فرد</h3><div class="alt-generation-members">'+people+'</div></section>';
       }).join('');
       root.innerHTML='<div class="alt-tree-view generation-rows"><h3 style="text-align:center;color:#1d4ed8">ترتيب الأجيال — كل جيل في صف أفقي مستقل</h3>'+rows+'</div>';
