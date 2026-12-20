@@ -19,7 +19,7 @@
     if(depth>35||seen.has(m.id))return card(m);
     const next=new Set(seen);next.add(m.id);
     const kids=children.get(m.id)||[];
-    return '<div class="alt-tree-branch"><details '+(depth<1?'open':'')+'><summary>'+card(m)+'</summary>'+(kids.length?'<div class="alt-tree-children">'+kids.map(k=>branch(k,next,depth+1)).join('')+'</div>':'')+'</details></div>';
+    return '<div class="alt-tree-branch" data-layout-generation="'+(depth+1)+'"><details '+(depth<1?'open':'')+'><summary>'+card(m)+'</summary>'+(kids.length?'<div class="alt-tree-children">'+kids.map(k=>branch(k,next,depth+1)).join('')+'</div>':'')+'</details></div>';
   }
   function draw(which){
     mode=which;
