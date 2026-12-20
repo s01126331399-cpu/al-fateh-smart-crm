@@ -422,6 +422,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           </div>`;
         }).join('');
         requestAnimationFrame(() => requestAnimationFrame(drawSmartConnectors));
+        if (typeof window.applyTreeViewMode === 'function') window.applyTreeViewMode();
         return;
       }
       rootEl.classList.remove('whole-tree-root');
@@ -576,6 +577,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       ` : '';
 
       rootEl.innerHTML = parentHtml + heroHtml + lineagePanelHtml + inlineAddHtml + bezierHtml + kidsHtml + sibHtml + trailHtml;
+      if (typeof window.applyTreeViewMode === 'function') window.applyTreeViewMode();
     }
 
     function renderLineage() {
