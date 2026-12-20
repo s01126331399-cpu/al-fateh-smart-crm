@@ -18,13 +18,6 @@
   }
 
   function placePanel(panel, card, kind) {
-    const generationNode = card.closest('.generation-layout-node');
-    if (generationNode) {
-      panel.classList.add('generation-layout-inline-panel');
-      generationNode.appendChild(panel);
-      return;
-    }
-
     const branchNode = card.closest('.branch-node');
     const rootBranch = card.closest('.whole-tree-branch');
 
