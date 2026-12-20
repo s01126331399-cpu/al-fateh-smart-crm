@@ -4141,3 +4141,31 @@ body .children-stack{border-color:#a5c9eb!important}
     font-size:11px!important;
   }
 }
+
+
+/* Phone field layout: wider number entry, full row above the address field. */
+.ob-grid2{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.ob-grid2 .form-group{
+  width:100%!important;
+  min-width:0!important;
+}
+.phone-country-field input[type="tel"]{
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+}
+.phone-country-field .phone-country-select{
+  flex:0 0 118px!important;
+  width:118px!important;
+  max-width:38%!important;
+  min-width:104px!important;
+}
+@media(max-width:520px){
+  .phone-country-field .phone-country-select{
+    flex-basis:108px!important;
+    width:108px!important;
+    min-width:98px!important;
+  }
+}
