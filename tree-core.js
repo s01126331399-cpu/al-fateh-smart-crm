@@ -334,14 +334,32 @@ const LINEAGE_77 = window.LINEAGE_77;
         if (!nodes.length || !level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) return;
 
         const bounds = level.getBoundingClientRect();
-        if (!bounds.width || !bounds.height) return;
+        const layoutWidth = level.offsetWidth;
+        const layoutHeight = level.offsetHeight;
+        if (!bounds.width || !bounds.height || !layoutWidth || !layoutHeight) return;
+
+        // Convert viewport coordinates back into this level's local CSS pixels.
+        // This is essential because #radialInner uses CSS zoom for tree fitting.
+        const scaleX = bounds.width / layoutWidth;
+        const scaleY = bounds.height / layoutHeight;
+        if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) return;
+
         const cards = nodes.map(node => {
           const card = node.querySelector(':scope > .person-card, :scope > .mini-chip');
+          if (!card) return null;
           const rect = card.getBoundingClientRect();
-          return { x: rect.left + rect.width / 2 - bounds.left, top: rect.top - bounds.top, bottom: rect.bottom - bounds.top };
-        }).filter(point => Number.isFinite(point.x) && Number.isFinite(point.top));
+          return {
+            x: (rect.left + rect.width / 2 - bounds.left) / scaleX,
+            top: (rect.top - bounds.top) / scaleY,
+            bottom: (rect.bottom - bounds.top) / scaleY
+          };
+        }).filter(point =>
+          point && Number.isFinite(point.x) && Number.isFinite(point.top) && Number.isFinite(point.bottom)
+        );
 
         if (!cards.length) return;
+
+        // The rail spans the exact centers of the leftmost and rightmost child cards.
         const minX = Math.min(...cards.map(point => point.x));
         const maxX = Math.max(...cards.map(point => point.x));
         const railY = Math.max(0, Math.min(...cards.map(point => point.top)) - 3);
@@ -369,11 +387,14 @@ const LINEAGE_77 = window.LINEAGE_77;
         const parentCard = parentNode && parentNode.querySelector(':scope > .person-card, :scope > .mini-chip');
         if (parentCard) {
           const parentRect = parentCard.getBoundingClientRect();
-          const parentX = parentRect.left + parentRect.width / 2 - bounds.left;
-          const parentBottom = parentRect.bottom - bounds.top;
+          const parentX = (parentRect.left + parentRect.width / 2 - bounds.left) / scaleX;
+          const parentBottom = (parentRect.bottom - bounds.top) / scaleY;
           addSegment(parentX, parentBottom, parentX, railY, 'connector-parent');
         }
+
         if (cards.length > 1) addSegment(minX, railY, maxX, railY, 'connector-rail');
+
+        // Draw one vertical drop for every child, including terminal/grouped siblings.
         cards.forEach(point => addSegment(point.x, railY, point.x, point.top, 'connector-child'));
         level.prepend(layer);
       });
@@ -384,10 +405,23 @@ const LINEAGE_77 = window.LINEAGE_77;
       clearTimeout(connectorDrawTimer);
       connectorDrawTimer = setTimeout(() => {
         if (connectorDrawRaf) cancelAnimationFrame(connectorDrawRaf);
-        connectorDrawRaf = requestAnimationFrame(() => {
-          connectorDrawRaf = 0;
-          drawSmartConnectorsNow();
-        });
+
+        const drawAfterLayoutAndFonts = () => {
+          if (connectorDrawRaf) cancelAnimationFrame(connectorDrawRaf);
+          connectorDrawRaf = requestAnimationFrame(() => {
+            // A second frame ensures alignment/collision styles have reached layout.
+            connectorDrawRaf = requestAnimationFrame(() => {
+              connectorDrawRaf = 0;
+              drawSmartConnectorsNow();
+            });
+          });
+        };
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(drawAfterLayoutAndFonts, drawAfterLayoutAndFonts);
+        } else {
+          drawAfterLayoutAndFonts();
+        }
       }, 100);
     }
     window.drawSmartConnectors = drawSmartConnectors;
