@@ -4486,3 +4486,56 @@ body .children-stack{border-color:#a5c9eb!important}
   unicode-bidi: isolate !important;
   white-space: nowrap !important;
 }
+
+
+/* Parent picker: keep ancestry and ID on separate rows; ancestry items flow right-to-left. */
+#onboardOverlay #obParentMatches .ob-match-meta.ob-parent-match-meta {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  direction: rtl !important;
+}
+#onboardOverlay #obParentMatches .ob-match-lineage-flow {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+}
+#onboardOverlay #obParentMatches .ob-lineage-part {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+#onboardOverlay #obParentMatches .ob-lineage-arrow {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  white-space: nowrap !important;
+}
+#onboardOverlay #obParentMatches .ob-match-id-line {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  width: 100% !important;
+  direction: rtl !important;
+}
