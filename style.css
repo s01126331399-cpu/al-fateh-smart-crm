@@ -4303,3 +4303,22 @@ body .children-stack{border-color:#a5c9eb!important}
   text-align:right!important;
   unicode-bidi:plaintext!important;
 }
+
+
+/* Final hard override: each Arabic name in autocomplete is its own RTL text isolate. */
+#searchResultsBox[dir="rtl"] .tree-search-suggestion{
+  direction:rtl!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  text-align:right!important;
+}
+#searchResultsBox[dir="rtl"] .tree-search-suggestion > .suggestion-name,
+#searchResultsBox[dir="rtl"] .tree-search-suggestion > small{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  unicode-bidi:isolate!important;
+  text-align:right!important;
+  text-align-last:right!important;
+}
