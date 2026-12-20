@@ -460,20 +460,22 @@ const LINEAGE_77 = window.LINEAGE_77;
       const pathUp = buildPathUp(focus.id, byId);
       const completeLineageNames = buildCompleteLineageNames(pathUp);
       const lineagePanelHtml = completeLineageNames.length
-        ? '<details class="full-lineage-panel" open>' +
-          '<summary><span>النسب الكامل</span><small>' + completeLineageNames.length + ' اسمًا في السلسلة المسجلة</small></summary>' +
-          '<div class="full-lineage-chain">' +
+        ? '<details class="lineage-generations-panel" open>' +
+          '<summary><span>الأجيال</span><small>' + completeLineageNames.length + ' جيلًا في التسلسل المسجل</small></summary>' +
+          '<div class="lineage-generations-list">' +
           completeLineageNames.map((name, index) =>
-            (index ? '<span class="full-lineage-separator">بن</span>' : '') +
-            '<span class="full-lineage-person"><small>' + (index + 1) + '</small>' + esc(name) + '</span>'
+            '<div class="lineage-generation-item" data-generation="' + (index + 1) + '">' +
+              '<span class="lineage-generation-number">الجيل ' + (index + 1) + '</span>' +
+              '<strong class="lineage-generation-name">' + esc(name) + '</strong>' +
+            '</div>'
           ).join('') +
-          '</div><p class="full-lineage-note">يُعرض النسب بحسب روابط الشجرة والتسلسل التراثي المحفوظ بالموقع. ما بعد عدنان مذكور على سبيل الرواية التاريخية لا القطع.</p></details>'
+          '</div><p class="lineage-generations-note">يبدأ الترقيم بالشخص المحدد (الجيل الأول)، ثم الأب، فالجد، وتتتابع الأجيال بحسب روابط الشجرة. الأسماء التاريخية مذكورة وفق التسلسل التراثي المحفوظ بالموقع.</p></details>'
         : '';
 
       const isLongRoot = focus.name.length > 48;
       const focusDisplayName = isLongRoot ? 'سيف' : singleCardName(focus.name);
       const focusSub = isLongRoot
-        ? 'عمود النسب الكامل حتى عدنان وإبراهيم عليهما السلام'
+        ? 'تسلسل الأجيال حتى آدم عليه السلام'
         : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
 
       const parentHtml = parent ? `
