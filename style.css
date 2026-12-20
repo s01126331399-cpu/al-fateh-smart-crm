@@ -4019,3 +4019,37 @@ body .children-stack{border-color:#a5c9eb!important}
   display:block!important;
   text-align:center!important;
 }
+
+
+/* Main tree cells: show only first-name text, fit its full width. */
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip {
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:max-content!important;min-width:max-content!important;max-width:none!important;
+ height:auto!important;padding:2px 8px!important;white-space:nowrap!important;
+ overflow:visible!important;line-height:1.3!important;border-radius:999px!important;box-sizing:border-box!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card .avatar,
+#fluidTreeRoot.whole-tree-root .person-card .p-role,
+#fluidTreeRoot.whole-tree-root .person-card .p-contact,
+#fluidTreeRoot.whole-tree-root .person-card .smart-card-actions,
+#fluidTreeRoot.whole-tree-root .person-card .p-actions,
+#fluidTreeRoot.whole-tree-root .mini-chip .avatar,
+#fluidTreeRoot.whole-tree-root .mini-chip .mini-chip-meta,
+#fluidTreeRoot.whole-tree-root .mini-chip .mini-chip-count,
+#fluidTreeRoot.whole-tree-root .mini-chip .smart-card-actions,
+#fluidTreeRoot.whole-tree-root .mini-chip .mini-chip-btns,
+#fluidTreeRoot.whole-tree-root .person-card .person-head > div > :not(.p-name),
+#fluidTreeRoot.whole-tree-root .person-card .person-head > :not(div) {display:none!important;}
+#fluidTreeRoot.whole-tree-root .person-card .person-head,
+#fluidTreeRoot.whole-tree-root .mini-chip .mini-chip-main,
+#fluidTreeRoot.whole-tree-root .person-card .person-head > div {
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:max-content!important;min-width:max-content!important;max-width:none!important;
+ margin:0!important;padding:0!important;text-align:center!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card .p-name,
+#fluidTreeRoot.whole-tree-root .mini-chip .mini-chip-name {
+ display:inline-block!important;width:max-content!important;min-width:max-content!important;max-width:none!important;
+ overflow:visible!important;white-space:nowrap!important;text-align:center!important;line-height:1.3!important;
+}
