@@ -4753,3 +4753,17 @@ body .children-stack{border-color:#a5c9eb!important}
   border-color:rgba(230,200,137,.26)!important;
   box-shadow:none!important;
 }
+
+
+/* Keep the first-grandfather green highlight removed across every tree presentation, including search-result trees and alternate layouts. */
+.branch-node.gen-tone-2 > .person-card,
+.branch-node.gen-tone-2 > .mini-chip,
+.whole-tree-branch > .person-card.root-style,
+.whole-tree-branch > .mini-chip.root-style,
+.lineage-generations-panel .gen-tone-2 .person-card,
+.lineage-generations-panel .gen-tone-2 .mini-chip,
+#searchSelectedLineage .gen-tone-2 .person-card,
+#searchSelectedLineage .gen-tone-2 .mini-chip{
+  border-color:rgba(230,200,137,.30)!important;
+  box-shadow:none!important;
+}
