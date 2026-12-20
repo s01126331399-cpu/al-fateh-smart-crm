@@ -4422,133 +4422,134 @@ body .children-stack{border-color:#a5c9eb!important}
   unicode-bidi: plaintext !important;
 }
 
-/* 4. Name suggestions in the welcome/onboarding form (five name fields). */
-#onboardOverlay #obName,
-#onboardOverlay #obName2,
-#onboardOverlay #obName3,
-#onboardOverlay #obName4,
-#onboardOverlay #obName5 {
-  direction: rtl !important;
-  text-align: right !important;
-  unicode-bidi: plaintext !important;
+/* Onboarding smart five-field search: explicit right-to-left order without flex/BiDi ambiguity. */
+
+/* The first name box is always the right-most box, followed by names toward the left. */
+#onboardOverlay .ob-five-name-grid{
+  display:flex!important;
+  flex-direction:row-reverse!important;
+  direction:ltr!important;
+  align-items:stretch!important;
+  width:100%!important;
+  gap:6px!important;
 }
+#onboardOverlay .ob-five-name-grid > input{
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  direction:rtl!important;
+  text-align:right!important;
+  text-align-last:right!important;
+  unicode-bidi:plaintext!important;
+}
+
+/* Render each result as ordinary RTL block/inline flow. Do not use flex ordering here. */
 #onboardOverlay #obMatches,
-#onboardOverlay .ob-matches {
-  direction: rtl !important;
-  text-align: right !important;
-  unicode-bidi: plaintext !important;
+#onboardOverlay .ob-matches{
+  direction:rtl!important;
+  text-align:right!important;
+  unicode-bidi:plaintext!important;
 }
-#onboardOverlay #obMatches .ob-match {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  gap: 4px !important;
-  direction: rtl !important;
-  text-align: right !important;
-  unicode-bidi: isolate !important;
+#onboardOverlay #obMatches .ob-match{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
+  unicode-bidi:plaintext!important;
+  box-sizing:border-box!important;
 }
-#onboardOverlay #obMatches .ob-match-name-wrap {
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  align-items: center !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  direction: rtl !important;
-  text-align: right !important;
+#onboardOverlay #obMatches .ob-match-name-wrap{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  direction:rtl!important;
+  text-align:right!important;
 }
-#onboardOverlay #obMatches .ob-match-name {
-  display: inline-block !important;
-  max-width: 100% !important;
-  direction: rtl !important;
-  unicode-bidi: isolate !important;
-  text-align: right !important;
-  white-space: normal !important;
+#onboardOverlay #obMatches .ob-match-name{
+  display:inline-block!important;
+  max-width:100%!important;
+  direction:rtl!important;
+  unicode-bidi:isolate!important;
+  text-align:right!important;
+  text-align-last:right!important;
+  white-space:normal!important;
 }
-#onboardOverlay #obMatches .ob-member-match-meta {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 3px !important;
-  width: 100% !important;
-  direction: rtl !important;
-  text-align: right !important;
+
+/* Names and arrows follow the natural RTL inline order: the first name starts at the right. */
+#onboardOverlay #obMatches .ob-member-match-meta{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
 }
 #onboardOverlay #obMatches .ob-match-lineage-flow,
-#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 3px !important;
-  width: 100% !important;
-  direction: rtl !important;
-  text-align: right !important;
+#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext!important;
+  text-align:right!important;
+  text-align-last:right!important;
+  white-space:normal!important;
+  line-height:1.9!important;
 }
 #onboardOverlay #obMatches .ob-lineage-part,
-#onboardOverlay #obSelectedTxt .ob-lineage-part {
-  direction: rtl !important;
-  unicode-bidi: isolate !important;
-  text-align: right !important;
-  white-space: nowrap !important;
+#onboardOverlay #obSelectedTxt .ob-lineage-part{
+  display:inline-block!important;
+  direction:rtl!important;
+  unicode-bidi:isolate!important;
+  text-align:right!important;
+  vertical-align:middle!important;
+  white-space:nowrap!important;
+  margin-inline:0 .16em!important;
 }
 #onboardOverlay #obMatches .ob-lineage-arrow,
-#onboardOverlay #obSelectedTxt .ob-lineage-arrow {
-  direction: ltr !important;
-  unicode-bidi: isolate !important;
+#onboardOverlay #obSelectedTxt .ob-lineage-arrow{
+  display:inline-block!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  vertical-align:middle!important;
+  margin-inline:.12em!important;
 }
-#onboardOverlay #obMatches .ob-match-id-line {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 4px !important;
-  width: 100% !important;
-  direction: rtl !important;
+
+/* Keep the numeric member ID isolated, but align its row to the right. */
+#onboardOverlay #obMatches .ob-match-id-line{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
 }
 #onboardOverlay .ob-match-id,
-#onboardOverlay .ob-selected-id {
-  direction: ltr !important;
-  unicode-bidi: isolate !important;
-  white-space: nowrap !important;
+#onboardOverlay .ob-selected-id{
+  display:inline-block!important;
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  white-space:nowrap!important;
 }
-#onboardOverlay .ob-selected-chip,
-#onboardOverlay #obSelectedTxt {
-  direction: rtl !important;
-  text-align: right !important;
+#onboardOverlay .ob-selected-chip{
+  direction:rtl!important;
+  text-align:right!important;
+  align-items:flex-start!important;
 }
-#onboardOverlay #obSelectedTxt {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 4px !important;
+#onboardOverlay #obSelectedTxt{
+  display:block!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
+  unicode-bidi:plaintext!important;
 }
-
-
-/* Five-field ancestry order: member first at the right, followed by father and ancestors. */
-#onboardOverlay #obMatches .ob-match-lineage-flow,
-#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: wrap !important;
-  direction: rtl !important;
-  justify-content: flex-start !important;
-  align-items: center !important;
-  text-align: right !important;
-  unicode-bidi: isolate !important;
-  width: 100% !important;
+#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow{
+  display:block!important;
+  text-align:right!important;
+  direction:rtl!important;
 }
-#onboardOverlay #obMatches .ob-match-lineage-flow > .ob-lineage-part,
-#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow > .ob-lineage-part {
-  direction: rtl !important;
-  unicode-bidi: isolate !important;
-  text-align: right !important;
-}
-#onboardOverlay #obMatches .ob-match-lineage-flow > .ob-lineage-arrow,
-#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow > .ob-lineage-arrow {
-  direction: ltr !important;
-  unicode-bidi: isolate !important;
+@media(max-width:520px){
+  #onboardOverlay .ob-five-name-grid{gap:4px!important;}
+  #onboardOverlay .ob-five-name-grid > input{
+    padding-inline:4px!important;
+    font-size:11px!important;
+  }
 }
