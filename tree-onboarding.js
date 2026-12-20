@@ -80,7 +80,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         current = current.parentId ? byId.get(current.parentId) : null;
       }
       return chain.slice(0, 6).map((name, index) =>
-        (index ? '<span class="ob-lineage-arrow" aria-hidden="true">←</span>' : '') +
+        (index ? '<bdi class="ob-lineage-arrow" dir="ltr" aria-hidden="true">←</bdi>' : '') +
         '<bdi class="ob-lineage-part" dir="rtl" lang="ar">' + esc(name) + '</bdi>'
       ).join('');
     }
