@@ -1,0 +1,104 @@
+/* Drag-and-reorder controls for cells in the same generation row. */
+#fluidTreeRoot .branch-node {
+  position: relative;
+}
+
+#fluidTreeRoot .tree-cell-drag-handle {
+  position: absolute;
+  z-index: 24;
+  top: -7px;
+  left: -7px;
+  width: 21px;
+  height: 21px;
+  min-width: 21px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(100, 116, 139, .55);
+  border-radius: 50%;
+  color: #164e63;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .22);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 900;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transform: scale(.88);
+  transition: opacity .14s ease, transform .14s ease, background .14s ease;
+}
+
+#fluidTreeRoot .branch-node:hover > .tree-cell-drag-handle,
+#fluidTreeRoot .branch-node > .tree-cell-drag-handle:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#fluidTreeRoot .tree-cell-drag-handle:active {
+  cursor: grabbing;
+  background: #dbeafe;
+}
+
+#fluidTreeRoot .branch-node.tree-cell-dragging {
+  opacity: .24 !important;
+}
+
+#fluidTreeRoot .branch-node.tree-cell-drop-before::after,
+#fluidTreeRoot .branch-node.tree-cell-drop-after::before {
+  content: "";
+  position: absolute;
+  z-index: 22;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 4px;
+  background: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, .14);
+  pointer-events: none;
+}
+
+#fluidTreeRoot .branch-node.tree-cell-drop-before::after {
+  inset-inline-start: -7px;
+}
+
+#fluidTreeRoot .branch-node.tree-cell-drop-after::before {
+  inset-inline-end: -7px;
+}
+
+.tree-cell-drag-ghost {
+  position: fixed !important;
+  z-index: 99999 !important;
+  pointer-events: none !important;
+  opacity: .94 !important;
+  border-radius: 15px !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 12px 22px rgba(15, 23, 42, .32));
+  transform: rotate(-1deg) scale(1.025);
+  transform-origin: center;
+}
+
+.tree-cell-drag-ghost > .person-card,
+.tree-cell-drag-ghost > .mini-chip {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+@media (max-width: 700px), (hover: none) {
+  #fluidTreeRoot .branch-node > .tree-cell-drag-handle {
+    opacity: .92;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #fluidTreeRoot .tree-cell-drag-handle {
+    transition: none;
+  }
+}
