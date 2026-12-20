@@ -746,6 +746,10 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function showTreeSearchSuggestions() {
       if (!treeSearchInput || !searchResultsBox) return;
+      // Lock the live search panel and all Arabic result labels to RTL at the DOM level.
+      searchResultsBox.setAttribute('dir', 'rtl');
+      searchResultsBox.style.setProperty('direction', 'rtl', 'important');
+      searchResultsBox.style.setProperty('text-align', 'right', 'important');
       const q = treeSearchInput.value.trim();
       if (!q) {
         searchResultsBox.innerHTML = '';
@@ -808,11 +812,11 @@ const LINEAGE_77 = window.LINEAGE_77;
       searchResultsBox.innerHTML = scored.length ? scored.map(({ member }) => {
         const lineage = buildPathUp(member.id, byId).map(person => singleCardName(person.name)).reverse().join(' ← ');
         const meta = [member.phone, member.address].filter(Boolean).join(' · ');
-        return `<button type="button" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
-          <span class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</span>
-          <small>${esc(lineage || member.role || 'فرد في القبيلة')}</small>
-          ${meta ? `<small class="unified-search-meta">${esc(meta)}</small>` : ''}
-          <small>فتح مكانه في الشجرة · #${esc(String(member.id).slice(-6))}</small>
+        return `<button type="button" dir="rtl" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
+          <span dir="rtl" class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</span>
+          <small dir="rtl">${esc(lineage || member.role || 'فرد في القبيلة')}</small>
+          ${meta ? `<small dir="rtl" class="unified-search-meta">${esc(meta)}</small>` : ''}
+          <small dir="rtl">فتح مكانه في الشجرة · #${esc(String(member.id).slice(-6))}</small>
         </button>`;
       }).join('') : '<div class="tree-search-empty">لا توجد نتائج مطابقة؛ جرّب جزءًا من الاسم أو اسم الأب أو الجد أو رقم الهاتف</div>';
 
@@ -858,6 +862,10 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     if (treeSearchInput && searchResultsBox) {
       treeSearchInput.setAttribute('role', 'combobox');
+      treeSearchInput.setAttribute('dir', 'rtl');
+      treeSearchInput.style.setProperty('direction', 'rtl', 'important');
+      treeSearchInput.style.setProperty('text-align', 'right', 'important');
+      searchResultsBox.setAttribute('dir', 'rtl');
       treeSearchInput.setAttribute('aria-autocomplete', 'list');
       treeSearchInput.setAttribute('aria-controls', 'searchResultsBox');
       treeSearchInput.setAttribute('aria-expanded', 'false');
