@@ -222,34 +222,18 @@ const LINEAGE_77 = window.LINEAGE_77;
       const generationTone = ((generation - 1) % 8) + 1;
       const generationClass = 'gen-tone-' + generationTone;
 
-      // Split direct children visually only: children with descendants keep their
-      // own branches, while childless siblings are grouped in one compact row
-      // immediately beneath their shared father.
-      const branchSiblings = [];
-      const terminalSiblings = [];
-      kids.forEach(k => {
-        if (nextAncestry.has(k.id)) return;
-        const kKids = cmap.get(k.id) || [];
-        (kKids.length ? branchSiblings : terminalSiblings).push(k);
-      });
-
-      const renderBranchNode = k => {
+      // Render every direct child as a sibling in the same generation row.
+      // Nodes with descendants keep their nested children below their own card.
+      const siblingNodes = kids.filter(k => !nextAncestry.has(k.id)).map(k => {
         const kKids = cmap.get(k.id) || [];
         const nodeClass = kKids.length ? 'has-descendants' : 'terminal-sibling';
         return `<div class="branch-node ${nodeClass} ${generationClass}" data-generation="${generation}" data-tree-member="${esc(k.id)}">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
           ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry, generation + 1)}</div>` : ''}
         </div>`;
-      };
+      }).join('');
 
-      const branchRowHtml = branchSiblings.length
-        ? `<div class="branch-sibling-row">${branchSiblings.map(renderBranchNode).join('')}</div>`
-        : '';
-      const terminalGroupHtml = terminalSiblings.length
-        ? `<div class="terminal-sibling-group" data-terminal-count="${terminalSiblings.length}">${terminalSiblings.map(renderBranchNode).join('')}</div>`
-        : '';
-
-      return `<div class="branch-level" data-parent-id="${esc(parentId)}">${terminalGroupHtml}${branchRowHtml}</div>`;
+      return `<div class="branch-level" data-parent-id="${esc(parentId)}">${siblingNodes}</div>`;
     }
 
     let focusId = 'f_412339';
