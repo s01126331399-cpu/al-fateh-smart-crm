@@ -211,12 +211,16 @@ const LINEAGE_77 = window.LINEAGE_77;
       }).join('');
     }
 
-    function renderBranchLevel(parentId, colorClass, roleClass, cmap, ancestry = new Set()) {
+    function renderBranchLevel(parentId, colorClass, roleClass, cmap, ancestry = new Set(), generation = 1) {
       if (ancestry.has(parentId)) return '';
       const nextAncestry = new Set(ancestry);
       nextAncestry.add(parentId);
       const kids = cmap.get(parentId) || [];
       if (!kids.length) return '';
+
+      // Generation marker is presentation-only; it does not change tree structure.
+      const generationTone = ((generation - 1) % 8) + 1;
+      const generationClass = 'gen-tone-' + generationTone;
 
       // Split direct children visually only: children with descendants keep their
       // own branches, while childless siblings are grouped in one compact row
@@ -232,9 +236,9 @@ const LINEAGE_77 = window.LINEAGE_77;
       const renderBranchNode = k => {
         const kKids = cmap.get(k.id) || [];
         const nodeClass = kKids.length ? 'has-descendants' : 'terminal-sibling';
-        return `<div class="branch-node ${nodeClass}" data-tree-member="${esc(k.id)}">
+        return `<div class="branch-node ${nodeClass} ${generationClass}" data-generation="${generation}" data-tree-member="${esc(k.id)}">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
-          ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry)}</div>` : ''}
+          ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry, generation + 1)}</div>` : ''}
         </div>`;
       };
 
