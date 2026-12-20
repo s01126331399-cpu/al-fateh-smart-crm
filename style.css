@@ -4397,3 +4397,33 @@ body .children-stack{border-color:#a5c9eb!important}
   text-align: right !important;
   unicode-bidi: isolate !important;
 }
+
+
+/* Parent picker only: force each result name onto a full-width RTL line. */
+#onboardOverlay #obParentMatches .ob-match {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  direction: rtl !important;
+  text-align: right !important;
+}
+#onboardOverlay #obParentMatches .ob-match > .ob-match-name {
+  display: block !important;
+  flex: 0 0 auto !important;
+  order: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  direction: rtl !important;
+  text-align: right !important;
+  text-align-last: right !important;
+  unicode-bidi: plaintext !important;
+}
+#onboardOverlay #obParentMatches .ob-match > .ob-match-meta {
+  order: 1 !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+  direction: rtl !important;
+  text-align: right !important;
+}
