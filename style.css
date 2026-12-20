@@ -4277,3 +4277,29 @@ body .children-stack{border-color:#a5c9eb!important}
   .phone-country-trigger{min-height:38px!important;padding:7px 5px!important;font-size:11px!important;}
   .phone-country-menu{width:min(280px, calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;}
 }
+
+
+/* 2026-12-20: force Arabic search suggestions to flow and align RTL. */
+#searchResultsBox{
+  direction:rtl!important;
+  text-align:right!important;
+}
+#searchResultsBox .tree-search-suggestion{
+  direction:rtl!important;
+  align-items:stretch!important;
+  text-align:right!important;
+}
+#searchResultsBox .tree-search-suggestion .suggestion-name{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
+  unicode-bidi:plaintext!important;
+}
+#searchResultsBox .tree-search-suggestion small{
+  display:block!important;
+  width:100%!important;
+  direction:rtl!important;
+  text-align:right!important;
+  unicode-bidi:plaintext!important;
+}
