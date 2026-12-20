@@ -4454,3 +4454,35 @@ body .children-stack{border-color:#a5c9eb!important}
   text-align-last: right !important;
   white-space: normal !important;
 }
+
+
+/* Parent ancestry: render each ancestor as a separate RTL item, ordered from the right. */
+#onboardOverlay #obParentMatches .ob-match-lineage-flow {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+}
+#onboardOverlay #obParentMatches .ob-lineage-part {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+#onboardOverlay #obParentMatches .ob-lineage-arrow {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  white-space: nowrap !important;
+}
