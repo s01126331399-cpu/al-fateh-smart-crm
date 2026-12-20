@@ -4613,3 +4613,38 @@ body .children-stack{border-color:#a5c9eb!important}
     font-size:11px!important;
   }
 }
+
+
+/* Search-focused kinship tree: ancestors above, paternal branches and descendants below. */
+.kinship-family-panel{width:min(1240px,98%);margin:12px auto 16px;padding:14px;direction:rtl;text-align:right;color:#17324d;background:linear-gradient(135deg,#f0fdfa,#f8fafc);border:1px solid rgba(13,148,136,.24);border-radius:18px;box-shadow:0 8px 24px rgba(15,118,110,.08);box-sizing:border-box}
+.kinship-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #dbe7e8}
+.kinship-panel-head h3{font-size:15px;font-weight:900;color:#0f766e;margin:0}
+.kinship-panel-head p{font-size:11px;color:#64748b;margin:3px 0 0}
+.kinship-member-count{padding:5px 10px;border-radius:999px;background:#ccfbf1;color:#0f766e;font-size:10.5px;font-weight:900;white-space:nowrap}
+.kinship-ancestor-area{margin-top:11px}
+.kinship-ancestor-title{font-size:11px;font-weight:900;color:#64748b;margin-bottom:6px}
+.kinship-ancestor-track{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.kinship-ancestor-chip{border:1px solid #bfdbd6;border-radius:9px;background:#fff;color:#24485a;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.kinship-ancestor-chip:hover{border-color:#0f766e;background:#f0fdfa}
+.kinship-ancestor-arrow{color:#c99738;font-weight:900;font-size:12px}
+.kinship-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 4px;color:#64748b;font-size:10.5px}
+.kinship-open-all{border:1px solid #0f766e;border-radius:9px;background:#0f766e;color:#fff;padding:6px 11px;font-size:10.5px;font-weight:850;cursor:pointer}
+.kinship-tree-viewport{width:100%;overflow:auto;padding:10px 4px 16px;direction:rtl;overscroll-behavior-inline:contain}
+.kinship-tree{display:flex;justify-content:center;width:max-content;min-width:100%;padding:4px 8px 8px}
+.kinship-node{display:flex;flex-direction:column;align-items:center;position:relative;min-width:132px;max-width:190px;padding:0 5px}
+.kinship-person-card{display:flex;align-items:stretch;justify-content:center;gap:4px;min-width:120px;max-width:185px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.06);padding:4px;position:relative;z-index:1}
+.kinship-person{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;min-width:0;border:0;border-radius:8px;background:transparent;color:#17324d;padding:7px 8px;cursor:pointer}
+.kinship-person strong{display:block;max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:900}
+.kinship-person small{display:block;margin-top:2px;color:#64748b;font-size:9.5px;font-weight:750;white-space:nowrap}
+.kinship-person-card.is-selected,.kinship-node.is-selected>.kinship-person-card{border:2px solid #0f766e;background:#ecfdf5;box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+.kinship-node.is-selected>.kinship-person-card .kinship-person strong{color:#047857}
+.kinship-toggle{display:flex;flex:0 0 27px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #d5e3e5;border-radius:8px;background:#f1f5f9;color:#0f766e;padding:2px;cursor:pointer}
+.kinship-toggle span{font-size:16px;font-weight:900;line-height:1}
+.kinship-toggle small{font-size:8px;font-weight:800}
+.kinship-children{display:flex;align-items:flex-start;justify-content:center;gap:12px;position:relative;margin-top:17px;padding-top:17px}
+.kinship-children[hidden]{display:none!important}
+.kinship-children:before{content:"";position:absolute;top:0;left:4%;right:4%;border-top:2px solid #b8d2d0}
+.kinship-children:after{content:"";position:absolute;top:-17px;left:50%;height:17px;border-left:2px solid #b8d2d0}
+.kinship-children>.kinship-node:before{content:"";position:absolute;top:0;left:50%;height:17px;border-left:2px solid #b8d2d0}
+.kinship-family-note{margin:3px 2px 0;padding-top:9px;border-top:1px solid #dbe7e8;color:#64748b;font-size:10px;line-height:1.8}
+@media(max-width:700px){.kinship-family-panel{width:100%;padding:10px;margin:8px auto 12px}.kinship-panel-head h3{font-size:13px}.kinship-tree-viewport{padding:8px 0 12px}.kinship-node{min-width:116px;padding:0 3px}.kinship-person-card{min-width:108px;padding:3px}.kinship-person strong{max-width:95px;font-size:11px}.kinship-children{gap:7px}.kinship-toolbar{font-size:10px}}
