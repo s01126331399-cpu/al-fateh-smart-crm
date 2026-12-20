@@ -138,5 +138,6 @@
   root.addEventListener('toggle', scheduleAlignment, true);
   window.addEventListener('resize', scheduleAlignment, { passive: true });
   window.addEventListener('load', scheduleAlignment, { once: true });
+  window.alignTreeGenerations = scheduleAlignment;
   scheduleAlignment();
 })();
