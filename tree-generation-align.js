@@ -114,7 +114,7 @@
       const inheritedShift = entry.parent ? (cumulativeShift.get(entry.parent) || 0) : 0;
       const screenOffset = targets.get(entry.generation) - entry.top - inheritedShift;
       const extraMargin = screenOffset / zoom;
-      const totalMargin = Math.max(0, entry.baseMargin + extraMargin);
+      const totalMargin = entry.baseMargin + extraMargin;
       entry.node.style.setProperty('margin-top', totalMargin.toFixed(2) + 'px', 'important');
       cumulativeShift.set(entry.node, inheritedShift + extraMargin * zoom);
     });
