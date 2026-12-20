@@ -310,7 +310,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
 
 
-    function drawSmartConnectors() {
+    function drawSmartConnectorsNow() {
       const root = document.getElementById('fluidTreeRoot');
       if (!root || !root.classList.contains('whole-tree-root')) return;
       const NS = 'http://www.w3.org/2000/svg';
@@ -336,7 +336,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         }
         if (!nodes.length) { svg.innerHTML = ''; return; }
 
+        if (!level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) { svg.innerHTML = ''; svg.dataset.signature = ''; return; }
         const bounds = level.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) { svg.innerHTML = ''; svg.dataset.signature = ''; return; }
         const sx = bounds.width / Math.max(1, level.offsetWidth);
         const sy = bounds.height / Math.max(1, level.offsetHeight);
         const points = nodes.map(node => {
@@ -362,6 +364,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         svg.setAttribute('height', height);
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.setAttribute('preserveAspectRatio', 'none');
+        const signature = width + ':' + height + ':' + d;
+        if (svg.dataset.signature === signature) return;
+        svg.dataset.signature = signature;
         svg.innerHTML = '';
 
         // One restrained cool-blue line; no glow, beads, or decorative clutter.
@@ -397,6 +402,19 @@ const LINEAGE_77 = window.LINEAGE_77;
         svg.appendChild(path);
       });
     }
+
+    let connectorDrawTimer = 0, connectorDrawRaf = 0;
+    function drawSmartConnectors() {
+      clearTimeout(connectorDrawTimer);
+      connectorDrawTimer = setTimeout(() => {
+        if (connectorDrawRaf) cancelAnimationFrame(connectorDrawRaf);
+        connectorDrawRaf = requestAnimationFrame(() => {
+          connectorDrawRaf = 0;
+          drawSmartConnectorsNow();
+        });
+      }, 100);
+    }
+    window.drawSmartConnectors = drawSmartConnectors;
 
     function renderTree() {
       const rootEl = document.getElementById('fluidTreeRoot');

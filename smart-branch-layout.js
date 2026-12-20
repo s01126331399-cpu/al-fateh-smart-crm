@@ -45,11 +45,52 @@
   }
 
   const root = document.getElementById('fluidTreeRoot');
-  if (root) {
-    new MutationObserver(() => requestAnimationFrame(balanceSmartBranches))
-      .observe(root, { childList: true, subtree: true });
+  let debounceTimer = 0, raf = 0, isRunning = false, pending = false;
+  function runTreeLayout() {
+    if (isRunning) { pending = true; return; }
+    if (!root) return;
+    isRunning = true;
+    try {
+      balanceSmartBranches();
+      if (typeof window.alignVisibleGenerationsNow === 'function') window.alignVisibleGenerationsNow();
+      if (typeof window.resolveTreeCellCollisionsNow === 'function') window.resolveTreeCellCollisionsNow();
+      if (typeof window.drawSmartConnectors === 'function') window.drawSmartConnectors();
+    } finally {
+      isRunning = false;
+      if (pending) { pending = false; scheduleTreeLayout(120); }
+    }
   }
-  window.addEventListener('load', balanceSmartBranches);
-  window.addEventListener('resize', balanceSmartBranches, { passive: true });
-  setTimeout(balanceSmartBranches, 300);
+  function scheduleTreeLayout(delay = 120) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { raf = 0; runTreeLayout(); });
+    }, delay);
+  }
+  window.balanceSmartBranches = balanceSmartBranches;
+  window.scheduleTreeLayout = scheduleTreeLayout;
+  if (root) {
+    const observer = new MutationObserver(records => {
+      const relevant = records.some(record => {
+        if (record.target.closest && record.target.closest('.smart-connector-svg')) return false;
+        return [...record.addedNodes, ...record.removedNodes].some(node =>
+          !(node.nodeType === 1 && node.classList.contains('smart-connector-svg')));
+      });
+      if (relevant) scheduleTreeLayout(120);
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    root.addEventListener('toggle', () => scheduleTreeLayout(120), true);
+    window.addEventListener('resize', () => scheduleTreeLayout(120), { passive: true });
+    window.addEventListener('load', () => scheduleTreeLayout(120), { once: true });
+    if (typeof ResizeObserver === 'function') {
+      let resizeQueued = false;
+      const ro = new ResizeObserver(() => {
+        if (resizeQueued) return;
+        resizeQueued = true;
+        requestAnimationFrame(() => { resizeQueued = false; scheduleTreeLayout(120); });
+      });
+      ro.observe(root);
+    }
+    scheduleTreeLayout(180);
+  }
 })();

@@ -23,10 +23,7 @@ positioned.forEach(item=>{const{entry,inherited,naturalTop}=item,extraScreenPixe
 previousTarget=target;previousHeight=rowHeight;});
 if(root.classList.contains('whole-tree-root')&&typeof window.drawSmartConnectors==='function')requestAnimationFrame(()=>window.drawSmartConnectors());
 }finally{isAligning=false;}}
-function scheduleAlignment(){if(frame||isAligning)return;frame=requestAnimationFrame(()=>requestAnimationFrame(()=>{frame=0;alignVisibleGenerations();}));}
-const observer=new MutationObserver(records=>{if(isAligning)return;const meaningful=records.some(record=>{if(record.target.closest&&record.target.closest('.smart-connector-svg'))return false;return[...record.addedNodes,...record.removedNodes].some(node=>!(node.nodeType===1&&node.classList.contains('smart-connector-svg')));});if(meaningful)scheduleAlignment();});
-observer.observe(root,{childList:true,subtree:true});root.addEventListener('toggle',scheduleAlignment,true);window.addEventListener('resize',scheduleAlignment,{passive:true});window.addEventListener('load',scheduleAlignment,{once:true});
-if(typeof ResizeObserver==='function'){const resizeObserver=new ResizeObserver(()=>scheduleAlignment());resizeObserver.observe(root);}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scheduleAlignment).catch(()=>{});
-window.alignTreeGenerations=scheduleAlignment;scheduleAlignment();
+window.alignVisibleGenerationsNow=alignVisibleGenerations;
+window.alignTreeGenerations=()=>{ if(typeof window.scheduleTreeLayout==='function') window.scheduleTreeLayout(120); else alignVisibleGenerations(); };
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>window.scheduleTreeLayout?.(180)).catch(()=>{});
 })();
