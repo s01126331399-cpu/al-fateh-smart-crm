@@ -270,6 +270,165 @@ AQ|أنتاركتيكا|672|🇦🇶`;
     ).join('');
   }
 
+  function normalizeCountrySearch(value) {
+    return String(value || '')
+      .toLocaleLowerCase('ar')
+      .normalize('NFKD')
+      .replace(/[\\u064B-\\u065F\\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .trim();
+  }
+
+  function createCountryPicker(select, initialCountry) {
+    const picker = document.createElement('div');
+    picker.className = 'phone-country-picker';
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'phone-country-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-label', 'اختيار الدولة وكود الاتصال');
+
+    const menu = document.createElement('div');
+    menu.className = 'phone-country-menu';
+    menu.hidden = true;
+
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'phone-country-search';
+    search.placeholder = 'ابحث عن الدولة أو الكود...';
+    search.setAttribute('aria-label', 'ابحث عن الدولة أو كود الاتصال');
+    search.setAttribute('autocomplete', 'off');
+    search.setAttribute('dir', 'auto');
+
+    const results = document.createElement('div');
+    results.className = 'phone-country-results';
+    results.setAttribute('role', 'listbox');
+
+    menu.append(search, results);
+    picker.append(trigger, menu);
+
+    function setSelectedCountry(country) {
+      if (!country) return;
+      trigger.textContent = country.flag + ' ' + country.name + ' (+' + country.dial + ')';
+      trigger.title = country.name + ' (+' + country.dial + ')';
+      trigger.setAttribute('aria-label', country.name + '، كود الاتصال +' + country.dial);
+    }
+
+    function closePicker() {
+      picker.classList.remove('is-open');
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function chooseCountry(country) {
+      if (!country) return;
+      select.value = country.iso;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      setSelectedCountry(country);
+      search.value = '';
+      closePicker();
+      trigger.focus({ preventScroll: true });
+    }
+
+    function renderResults() {
+      const query = normalizeCountrySearch(search.value);
+      const digits = query.replace(/[^0-9]/g, '');
+      const matches = COUNTRIES.filter(country => {
+        if (!query) return true;
+        const name = normalizeCountrySearch(country.name);
+        const iso = country.iso.toLowerCase();
+        const dial = country.dial;
+        return name.includes(query) ||
+          iso.includes(query) ||
+          ('+' + dial).includes(query) ||
+          (!!digits && dial.includes(digits));
+      });
+
+      results.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'phone-country-empty';
+        empty.textContent = 'لا توجد دولة مطابقة';
+        results.appendChild(empty);
+        return;
+      }
+
+      matches.forEach(country => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'phone-country-option';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(select.value === country.iso));
+        option.textContent = country.flag + ' ' + country.name + ' (+' + country.dial + ')';
+        option.addEventListener('click', () => chooseCountry(country));
+        results.appendChild(option);
+      });
+    }
+
+    trigger.addEventListener('click', () => {
+      const opening = menu.hidden;
+      menu.hidden = !opening;
+      picker.classList.toggle('is-open', opening);
+      trigger.setAttribute('aria-expanded', String(opening));
+      if (opening) {
+        renderResults();
+        search.focus({ preventScroll: true });
+      } else {
+        search.value = '';
+      }
+    });
+
+    search.addEventListener('input', renderResults);
+    search.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePicker();
+        trigger.focus({ preventScroll: true });
+      } else if (event.key === 'Enter') {
+        const first = results.querySelector('.phone-country-option');
+        if (first) {
+          event.preventDefault();
+          first.click();
+        }
+      } else if (event.key === 'ArrowDown') {
+        const first = results.querySelector('.phone-country-option');
+        if (first) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    results.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePicker();
+        trigger.focus({ preventScroll: true });
+      } else if (event.key === 'ArrowUp' && event.target === results.firstElementChild) {
+        event.preventDefault();
+        search.focus({ preventScroll: true });
+      }
+    });
+
+    document.addEventListener('click', event => {
+      if (!picker.contains(event.target)) closePicker();
+    });
+
+    select.addEventListener('change', () => {
+      setSelectedCountry(BY_ISO.get(select.value));
+      results.querySelectorAll('.phone-country-option').forEach(option => {
+        option.setAttribute('aria-selected', String(option.textContent === trigger.textContent));
+      });
+    });
+
+    setSelectedCountry(initialCountry);
+    return picker;
+  }
+
   function stripInternationalPrefix(value, country) {
     let digits = String(value || '').replace(/\D/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);
@@ -346,10 +505,12 @@ AQ|أنتاركتيكا|672|🇦🇶`;
     wrapper.dir = 'ltr';
 
     const select = document.createElement('select');
-    select.className = 'phone-country-select';
+    select.className = 'phone-country-select phone-country-native-select';
     select.setAttribute('aria-label', 'الدولة وكود الاتصال');
     select.title = 'اختر الدولة وكود الاتصال';
     select.innerHTML = countryOptionsHtml();
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
 
     const existing = String(input.value || '').trim();
     const tempDigits = existing.replace(/\D/g, '');
@@ -359,8 +520,9 @@ AQ|أنتاركتيكا|672|🇦🇶`;
     }
     select.value = initialCountry.iso;
 
+    const countryPicker = createCountryPicker(select, initialCountry);
     parent.insertBefore(wrapper, input);
-    wrapper.append(select, input);
+    wrapper.append(countryPicker, select, input);
 
     input.dataset.countryPickerReady = '1';
     input.dataset.appliedDial = initialCountry.dial;
