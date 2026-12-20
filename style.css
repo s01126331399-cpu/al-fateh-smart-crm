@@ -3919,3 +3919,22 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.whole-tree-root .children-stack > .branch-level{padding-top:10px!important;}
   #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.3px!important;}
 }
+
+
+/* Generation identification only: edge colors, with no layout or spacing changes. */
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-1 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-1 > .mini-chip{border-color:#38bdf8!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-2 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-2 > .mini-chip{border-color:#34d399!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-3 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-3 > .mini-chip{border-color:#fbbf24!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-4 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-4 > .mini-chip{border-color:#a78bfa!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-5 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-5 > .mini-chip{border-color:#fb7185!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-6 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-6 > .mini-chip{border-color:#2dd4bf!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-7 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-7 > .mini-chip{border-color:#818cf8!important;}
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-8 > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node.gen-tone-8 > .mini-chip{border-color:#c084fc!important;}
