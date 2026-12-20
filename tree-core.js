@@ -493,7 +493,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const inlineEditHtml = inlineMode === 'edit' ? `
         <form id="inlineEditForm" class="inline-form-box no-print">
           <input id="inEditName" type="text" placeholder="الاسم" value="${esc(focus.name)}" required />
-          <input id="inEditPhone" type="tel" placeholder="رقم الهاتف (اختياري)" value="${esc(focus.phone || '')}" />
+          <input id="inEditPhone" type="tel" placeholder="010xxxxxxxx — كود +20 تلقائيًا" value="${esc(focus.phone || '')}" />
           <input id="inEditAddr" type="text" placeholder="العنوان / القرية (اختياري)" value="${esc(focus.address || '')}" />
           <div class="inline-row-btns">
             <button type="submit" class="btn-primary btn-sm">حفظ ✓</button>
@@ -524,7 +524,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         <form id="inlineAddForm" class="inline-add-panel no-print">
           <div class="inline-add-title">+ إضافة ابن / فرد تحت «${esc(focusDisplayName)}»</div>
           <input id="inAddName" type="text" placeholder="اكتب اسم الابن الجديد..." required />
-          <input id="inAddPhone" type="tel" placeholder="رقم الهاتف (اختياري)" />
+          <input id="inAddPhone" type="tel" placeholder="010xxxxxxxx — كود +20 تلقائيًا" />
           <input id="inAddAddr" type="text" placeholder="العنوان / القرية (اختياري)" />
           <div class="inline-row-btns">
             <button type="submit" class="btn-primary btn-sm">إضافة وحفظ ✓</button>
