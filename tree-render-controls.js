@@ -79,10 +79,8 @@
         requestAnimationFrame(() => {
           if (typeof drawSmartConnectors === 'function') drawSmartConnectors();
 
-          // Re-run generation alignment and sibling collision spacing after every zoom/fit.
-          // The tree's measured geometry changes when fitWholeTreeOnScreen adjusts CSS zoom.
-          if (typeof window.alignTreeGenerations === 'function') window.alignTreeGenerations();
-          if (typeof window.resolveTreeCellCollisions === 'function') window.resolveTreeCellCollisions();
+          // The generation layout uses one fixed coordinate canvas; refresh its SVG links after zoom.
+          if (typeof window.redrawGenerationTreeLinks === 'function') window.redrawGenerationTreeLinks();
         });
       });
     }
