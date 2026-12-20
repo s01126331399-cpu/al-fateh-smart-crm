@@ -4648,3 +4648,54 @@ body .children-stack{border-color:#a5c9eb!important}
 .kinship-children>.kinship-node:before{content:"";position:absolute;top:0;left:50%;height:17px;border-left:2px solid #b8d2d0}
 .kinship-family-note{margin:3px 2px 0;padding-top:9px;border-top:1px solid #dbe7e8;color:#64748b;font-size:10px;line-height:1.8}
 @media(max-width:700px){.kinship-family-panel{width:100%;padding:10px;margin:8px auto 12px}.kinship-panel-head h3{font-size:13px}.kinship-tree-viewport{padding:8px 0 12px}.kinship-node{min-width:116px;padding:0 3px}.kinship-person-card{min-width:108px;padding:3px}.kinship-person strong{max-width:95px;font-size:11px}.kinship-children{gap:7px}.kinship-toolbar{font-size:10px}}
+
+
+/* Match focused kinship cards to the compact dimensions of the main family tree. */
+#fluidTreeRoot .kinship-tree-viewport{padding:6px 2px 10px!important}
+#fluidTreeRoot .kinship-tree{padding:2px 2px 5px!important}
+#fluidTreeRoot .kinship-node{min-width:60px!important;max-width:60px!important;padding:0!important;margin:0!important}
+#fluidTreeRoot .kinship-tree>.kinship-node{min-width:74px!important;max-width:74px!important}
+#fluidTreeRoot .kinship-person-card{
+  width:56px!important;min-width:56px!important;max-width:56px!important;
+  min-height:16px!important;padding:1px!important;gap:1px!important;
+  border-radius:6px!important;box-shadow:none!important;
+}
+#fluidTreeRoot .kinship-tree>.kinship-node>.kinship-person-card{
+  width:72px!important;min-width:72px!important;max-width:72px!important;
+}
+#fluidTreeRoot .kinship-person{padding:1px!important;border-radius:4px!important}
+#fluidTreeRoot .kinship-person strong{
+  max-width:42px!important;font-size:7px!important;line-height:9px!important;
+  font-weight:800!important;text-align:center!important;
+}
+#fluidTreeRoot .kinship-tree>.kinship-node>.kinship-person-card .kinship-person strong{max-width:56px!important}
+#fluidTreeRoot .kinship-person small{display:none!important}
+#fluidTreeRoot .kinship-toggle{
+  flex:0 0 10px!important;width:10px!important;min-width:10px!important;
+  padding:0!important;border:0!important;border-radius:3px!important;
+  background:#e2f2ed!important;color:#0f766e!important;
+}
+#fluidTreeRoot .kinship-toggle span{font-size:10px!important;line-height:10px!important}
+#fluidTreeRoot .kinship-toggle small{display:none!important}
+#fluidTreeRoot .kinship-children{
+  gap:2px!important;margin-top:5px!important;padding-top:5px!important;
+}
+#fluidTreeRoot .kinship-children:before{border-top-width:1px!important}
+#fluidTreeRoot .kinship-children:after{top:-5px!important;height:5px!important;border-left-width:1px!important}
+#fluidTreeRoot .kinship-children>.kinship-node:before{border-left-width:1px!important}
+@media(max-width:700px){
+  #fluidTreeRoot .kinship-node{min-width:50px!important;max-width:50px!important}
+  #fluidTreeRoot .kinship-tree>.kinship-node{min-width:64px!important;max-width:64px!important}
+  #fluidTreeRoot .kinship-person-card{
+    width:48px!important;min-width:48px!important;max-width:48px!important;
+    min-height:14px!important;padding:1px!important;
+  }
+  #fluidTreeRoot .kinship-tree>.kinship-node>.kinship-person-card{
+    width:62px!important;min-width:62px!important;max-width:62px!important;
+  }
+  #fluidTreeRoot .kinship-person strong{max-width:36px!important;font-size:6px!important;line-height:8px!important}
+  #fluidTreeRoot .kinship-tree>.kinship-node>.kinship-person-card .kinship-person strong{max-width:50px!important}
+  #fluidTreeRoot .kinship-toggle{flex-basis:9px!important;width:9px!important;min-width:9px!important}
+  #fluidTreeRoot .kinship-children{gap:1px!important;margin-top:4px!important;padding-top:4px!important}
+  #fluidTreeRoot .kinship-children:after{top:-4px!important;height:4px!important}
+}
