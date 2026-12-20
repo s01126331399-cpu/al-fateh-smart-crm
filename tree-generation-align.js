@@ -1,8 +1,12 @@
 (() => {
+  'use strict';
+
   const root = document.getElementById('fluidTreeRoot');
   if (!root) return;
 
-  const selector = [
+  // Align every visible cell with the same generation across the entire tree.
+  // Only positive top-spacing is added: a complete branch moves with its parent.
+  const selectors = [
     '#fluidTreeRoot.whole-tree-root > .whole-tree-branch[data-layout-generation]',
     '#fluidTreeRoot .branch-node[data-layout-generation]',
     '#fluidTreeRoot .alt-tree-branch[data-layout-generation]',
@@ -12,31 +16,27 @@
 
   const baseMargins = new WeakMap();
   let frame = 0;
+  let lastSignature = '';
 
-  function restoreBaseMargin(node) {
+  function getBaseMargin(node) {
     let base = baseMargins.get(node);
     if (!base) {
+      const style = node.style;
       base = {
-        inlineValue: node.style.getPropertyValue('margin-top'),
-        inlinePriority: node.style.getPropertyPriority('margin-top'),
+        value: style.getPropertyValue('margin-top'),
+        priority: style.getPropertyPriority('margin-top'),
         computed: Number.parseFloat(getComputedStyle(node).marginTop) || 0
       };
       baseMargins.set(node, base);
     }
-    if (base.inlineValue) {
-      node.style.setProperty('margin-top', base.inlineValue, base.inlinePriority);
-    } else {
-      node.style.removeProperty('margin-top');
-    }
     return base;
   }
 
-  function scheduleAlignment() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => requestAnimationFrame(() => {
-      frame = 0;
-      alignVisibleGenerations();
-    }));
+  function restoreBaseMargin(node) {
+    const base = getBaseMargin(node);
+    if (base.value) node.style.setProperty('margin-top', base.value, base.priority);
+    else node.style.removeProperty('margin-top');
+    return base;
   }
 
   function measureElement(node) {
@@ -50,78 +50,110 @@
     return node.querySelector(':scope > .person-card, :scope > .mini-chip');
   }
 
+  function nearestGenerationParent(node, entriesByNode) {
+    let parent = node.parentElement;
+    while (parent && parent !== root) {
+      if (entriesByNode.has(parent)) return parent;
+      parent = parent.parentElement;
+    }
+    return null;
+  }
+
   function alignVisibleGenerations() {
-    const nodes = [...root.querySelectorAll(selector)];
+    const nodes = [...root.querySelectorAll(selectors)];
     if (!nodes.length) return;
 
-    // Restore original in-flow margins before measuring a clean layout.
-    const margins = new Map();
-    nodes.forEach(node => {
-      node.style.removeProperty('translate');
-      margins.set(node, restoreBaseMargin(node));
-    });
+    // First remove only this engine's previous adjustment and measure the natural tree.
+    const baseByNode = new Map();
+    nodes.forEach(node => baseByNode.set(node, restoreBaseMargin(node)));
 
+    const entriesByNode = new Map();
     const entries = nodes.map(node => {
       const generation = Number(node.dataset.layoutGeneration);
       const measure = measureElement(node);
       if (!Number.isFinite(generation) || generation < 1 || !measure) return null;
+
       const rect = measure.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return null;
-      return {
+      if (!rect.width || !rect.height) return null;
+
+      const entry = {
         node,
         generation,
         top: rect.top,
         height: rect.height,
-        baseMargin: margins.get(node).computed,
+        baseMargin: baseByNode.get(node),
         parent: null
       };
+      entriesByNode.set(node, entry);
+      return entry;
     }).filter(Boolean);
 
     if (!entries.length) return;
 
-    const entryNodes = new Set(entries.map(entry => entry.node));
     entries.forEach(entry => {
-      let parent = entry.node.parentElement;
-      while (parent && !entryNodes.has(parent)) parent = parent.parentElement;
-      entry.parent = parent || null;
+      const parentNode = nearestGenerationParent(entry.node, entriesByNode);
+      entry.parent = parentNode ? entriesByNode.get(parentNode) : null;
     });
 
     const inner = document.getElementById('radialInner');
     const zoomValue = inner ? Number.parseFloat(getComputedStyle(inner).zoom) : 1;
     const zoom = Number.isFinite(zoomValue) && zoomValue > 0 ? zoomValue : 1;
     const minimumGap = 18 * zoom;
-    const generations = [...new Set(entries.map(entry => entry.generation))].sort((a, b) => a - b);
-    const targets = new Map();
+
+    const byGeneration = new Map();
+    entries.forEach(entry => {
+      if (!byGeneration.has(entry.generation)) byGeneration.set(entry.generation, []);
+      byGeneration.get(entry.generation).push(entry);
+    });
+
+    const generations = [...byGeneration.keys()].sort((a, b) => a - b);
+    const cumulativeShift = new Map();
     let previousTarget = null;
     let previousHeight = 0;
 
     generations.forEach(generation => {
-      const group = entries.filter(entry => entry.generation === generation);
-      const naturalTop = Math.max(...group.map(entry => entry.top));
+      const group = byGeneration.get(generation);
+
+      // Include all already-applied ancestor shifts before choosing this row's level.
+      const positioned = group.map(entry => {
+        const inherited = entry.parent ? (cumulativeShift.get(entry.parent) || 0) : 0;
+        return { entry, inherited, naturalTop: entry.top + inherited };
+      });
+
+      const naturalTarget = Math.max(...positioned.map(item => item.naturalTop));
       const target = previousTarget === null
-        ? naturalTop
-        : Math.max(naturalTop, previousTarget + previousHeight + minimumGap);
-      targets.set(generation, target);
+        ? naturalTarget
+        : Math.max(naturalTarget, previousTarget + previousHeight + minimumGap);
+
+      let rowHeight = 0;
+      positioned.forEach(item => {
+        const { entry, inherited, naturalTop } = item;
+        const extraScreenPixels = Math.max(0, target - naturalTop);
+        const totalMargin = entry.baseMargin.computed + extraScreenPixels / zoom;
+
+        // Margin participates in normal flow, so descendants and connector paths move too.
+        entry.node.style.setProperty('margin-top', totalMargin.toFixed(2) + 'px', 'important');
+        cumulativeShift.set(entry, inherited + extraScreenPixels);
+        rowHeight = Math.max(rowHeight, entry.height);
+      });
+
       previousTarget = target;
-      previousHeight = Math.max(...group.map(entry => entry.height));
+      previousHeight = rowHeight;
     });
 
-    // Apply the adjustment as real top margin, not a visual transform.
-    // This reserves space in the layout so sibling branches cannot overlap.
-    const cumulativeShift = new Map();
-    entries.sort((a, b) => a.generation - b.generation);
-    entries.forEach(entry => {
-      const inheritedShift = entry.parent ? (cumulativeShift.get(entry.parent) || 0) : 0;
-      const screenOffset = targets.get(entry.generation) - entry.top - inheritedShift;
-      const extraMargin = screenOffset / zoom;
-      const totalMargin = entry.baseMargin + extraMargin;
-      entry.node.style.setProperty('margin-top', totalMargin.toFixed(2) + 'px', 'important');
-      cumulativeShift.set(entry.node, inheritedShift + extraMargin * zoom);
-    });
-
-    if (root.classList.contains('whole-tree-root') && typeof window.drawSmartConnectors === 'function') {
+    // Redraw connectors after the browser has applied the new natural-flow positions.
+    if (root.classList.contains('whole-tree-root') &&
+        typeof window.drawSmartConnectors === 'function') {
       requestAnimationFrame(() => window.drawSmartConnectors());
     }
+  }
+
+  function scheduleAlignment() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      frame = 0;
+      alignVisibleGenerations();
+    }));
   }
 
   const observer = new MutationObserver(records => {
@@ -138,6 +170,17 @@
   root.addEventListener('toggle', scheduleAlignment, true);
   window.addEventListener('resize', scheduleAlignment, { passive: true });
   window.addEventListener('load', scheduleAlignment, { once: true });
+
+  // Re-align if a card changes height after fonts, responsive sizing, or content updates.
+  if (typeof ResizeObserver === 'function') {
+    const resizeObserver = new ResizeObserver(() => scheduleAlignment());
+    resizeObserver.observe(root);
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleAlignment).catch(() => {});
+  }
+
   window.alignTreeGenerations = scheduleAlignment;
   scheduleAlignment();
 })();
