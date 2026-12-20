@@ -4727,3 +4727,15 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot.kinship-focus-root .kinship-family-note{width:100%!important}
   #fluidTreeRoot.kinship-focus-root .kinship-toggle{width:9px!important;height:9px!important;min-width:9px!important;min-height:9px!important;right:-4px!important;top:-4px!important;font-size:8px!important}
 }
+
+
+/* Focused family tree: do not mark the first grandfather/generation with green. */
+#fluidTreeRoot.kinship-focus-root .branch-node.gen-tone-2 > .person-card,
+#fluidTreeRoot.kinship-focus-root .branch-node.gen-tone-2 > .mini-chip{
+  border-color:rgba(230,200,137,.26)!important;
+  box-shadow:none!important;
+}
+#fluidTreeRoot.kinship-focus-root > .kinship-root-branch > .kinship-tree-card{
+  border-color:rgba(230,200,137,.26)!important;
+  box-shadow:none!important;
+}
