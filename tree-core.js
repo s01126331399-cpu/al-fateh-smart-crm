@@ -15,7 +15,9 @@ const LINEAGE_77 = window.LINEAGE_77;
     function loadData() {
       try {
         const m = localStorage.getItem(MEMBERS_KEY);
-        members = m ? JSON.parse(m) : DEFAULT_MEMBERS.slice();
+        const storedMembers = m ? JSON.parse(m) : null;
+        // Recover from an empty/corrupt local cache: an empty array must not erase the published family tree.
+        members = Array.isArray(storedMembers) && storedMembers.length ? storedMembers : DEFAULT_MEMBERS.slice();
       } catch (e) { members = DEFAULT_MEMBERS.slice(); }
 
       try {
@@ -43,7 +45,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 // Never infer a person's father from name similarity or array order.
     // Missing-parent records remain visible as separate roots until their lineage is verified.
     window.applyRemoteData = function(remoteMembers, remoteLogs) {
-      members = remoteMembers;
+      members = Array.isArray(remoteMembers) && remoteMembers.length ? remoteMembers : DEFAULT_MEMBERS.slice();
       window.members = members;
       logs = remoteLogs;
       try {
