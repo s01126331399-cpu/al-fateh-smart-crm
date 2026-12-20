@@ -21,8 +21,11 @@
 
   function measureElement(node) {
     if (node.matches('.smart10-card')) return node;
-    if (node.matches('.alt-tree-branch, .smart10-section')) {
+    if (node.matches('.alt-tree-branch')) {
       return node.querySelector(':scope > details > summary');
+    }
+    if (node.matches('.smart10-section')) {
+      return node.querySelector(':scope > summary');
     }
     return node.querySelector(':scope > .person-card, :scope > .mini-chip');
   }
