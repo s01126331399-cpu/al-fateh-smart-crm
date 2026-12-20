@@ -4322,3 +4322,78 @@ body .children-stack{border-color:#a5c9eb!important}
   text-align:right!important;
   text-align-last:right!important;
 }
+
+
+/* Onboarding search: keep Arabic names RTL and isolate numeric IDs from BiDi. */
+#onboardOverlay #obMatches,
+#onboardOverlay #obParentMatches,
+#onboardOverlay .ob-matches {
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
+}
+#onboardOverlay .ob-match {
+  direction: rtl !important;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+  gap: 10px !important;
+}
+#onboardOverlay .ob-match > .ob-match-name {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
+}
+#onboardOverlay .ob-match > .ob-match-meta {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+  font-size: 10px !important;
+  color: #e6c889 !important;
+}
+#onboardOverlay .ob-match-lineage {
+  min-width: 0;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
+}
+#onboardOverlay .ob-match-id,
+#onboardOverlay .ob-selected-id {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  white-space: nowrap !important;
+}
+#onboardOverlay .ob-selected-chip {
+  direction: rtl !important;
+  text-align: right !important;
+}
+#onboardOverlay #obSelectedTxt,
+#onboardOverlay #obParentSelectedTxt {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  min-width: 0;
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
+}
+#onboardOverlay .ob-selected-label,
+#onboardOverlay .ob-selected-lineage {
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+}
