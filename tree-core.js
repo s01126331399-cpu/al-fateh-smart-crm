@@ -112,7 +112,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     const MY_LINEAGE_PATH = ["f_412339", "f_412338", "f_412337", "f_412336", "f_412312", "f_412315", "f_412308", "f_412307", "f_412304", "f_412303", "f_412219", "f_412217", "f_412215", "f_412211", "f_412161", "f_412154", "f_412148", "f_412146"];
     let expandedNodes = new Set(MY_LINEAGE_PATH);
-    function singleCardName(name) { return String(name || '').trim().split(/\s+/)[0] || '—'; }
+    function getFirstNameOnly(fullName) { const clean = String(fullName || '').trim().replace(/\s+/g, ' '); if (!clean) return ''; const parts = clean.split(' '); if (parts.length >= 2 && /^(عبد|أبو|ابو|أبي|ابي|بن|بنت|آل|ال)$/i.test(parts[0])) return parts[0] + ' ' + parts[1]; return parts[0]; }\n    function singleCardName(name) { return String(name || '').trim().split(/\s+/)[0] || '—'; }
     // Highlight the latest add/edit event for each person using the existing audit log.
     function recentChangeClass(name) {
       const latest = logs.find(l => (l.type === 'add' || l.type === 'edit') && l.target === name);
@@ -129,7 +129,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const metaParts = [];
         if (hasPhone) metaParts.push('📞 ' + m.phone);
         if (hasAddr) metaParts.push('📍 ' + m.address);
-        const displayName = singleCardName(m.name);
+        const displayName = getFirstNameOnly(m.name);
         const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
         return `
           <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}${changeClass}">
@@ -155,7 +155,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           <div class="person-head" ${isRoot ? 'style="justify-content:center;"' : ''}>
             <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
             <div style="text-align:right; min-width:0;">
-              <div class="p-name" title="${esc(m.name)}">${esc(singleCardName(m.name))}</div>
+              <div class="p-name" title="${esc(m.name)}">${esc(getFirstNameOnly(m.name))}</div>
           ${quickActions(m.id)}
               <span class="p-role ${roleClass}">${esc(m.role || 'فرد في العائلة')}</span>
             </div>
