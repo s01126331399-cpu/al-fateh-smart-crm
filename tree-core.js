@@ -313,8 +313,8 @@ const LINEAGE_77 = window.LINEAGE_77;
     function drawSmartConnectorsNow() {
       const root = document.getElementById('fluidTreeRoot');
       if (!root || !root.classList.contains('whole-tree-root')) return;
-      const NS = 'http://www.w3.org/2000/svg';
-      root.querySelectorAll('.whole-tree-branches, .branch-level').forEach((level, levelIndex) => {
+
+      root.querySelectorAll('.whole-tree-branches, .branch-level').forEach(level => {
         const groups = [...level.children].filter(el =>
           el.classList.contains('branch-node') ||
           el.classList.contains('whole-tree-branch') ||
@@ -325,80 +325,54 @@ const LINEAGE_77 = window.LINEAGE_77;
           group.classList.contains('terminal-sibling-group') || group.classList.contains('branch-sibling-row')
             ? [...group.children].filter(child => child.classList.contains('branch-node') || child.classList.contains('whole-tree-branch'))
             : [group]
-        );
+        ).filter(node => node.querySelector(':scope > .person-card, :scope > .mini-chip'));
 
-        if (!level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) return;
-        let svg = level.querySelector(':scope > .smart-connector-svg');
-        if (!svg) {
-          svg = document.createElementNS(NS, 'svg');
-          svg.setAttribute('class', 'smart-connector-svg');
-          svg.setAttribute('aria-hidden', 'true');
-          level.prepend(svg);
-        }
-        if (!nodes.length) { svg.innerHTML = ''; return; }
+        level.querySelectorAll(':scope > .smart-connector-svg, :scope > .smart-connector-layer').forEach(el => el.remove());
+        if (!nodes.length || !level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) return;
 
-        if (!level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) { svg.innerHTML = ''; svg.dataset.signature = ''; return; }
         const bounds = level.getBoundingClientRect();
-        if (!bounds.width || !bounds.height) { svg.innerHTML = ''; svg.dataset.signature = ''; return; }
-        const sx = bounds.width / Math.max(1, level.offsetWidth);
-        const sy = bounds.height / Math.max(1, level.offsetHeight);
-        const points = nodes.map(node => {
+        if (!bounds.width || !bounds.height) return;
+        const cards = nodes.map(node => {
           const card = node.querySelector(':scope > .person-card, :scope > .mini-chip');
-          if (!card) return null;
           const rect = card.getBoundingClientRect();
-          return {
-            x: (rect.left + rect.width / 2 - bounds.left) / (sx || 1),
-            y: (rect.top - bounds.top) / (sy || 1)
-          };
-        }).filter(Boolean);
-        if (!points.length) { svg.innerHTML = ''; return; }
+          return { x: rect.left + rect.width / 2 - bounds.left, top: rect.top - bounds.top, bottom: rect.bottom - bounds.top };
+        }).filter(point => Number.isFinite(point.x) && Number.isFinite(point.top));
 
-        const width = Math.max(level.clientWidth, level.scrollWidth, 1);
-        const centerX = width / 2;
-        const minX = Math.min(...points.map(p => p.x));
-        const maxX = Math.max(...points.map(p => p.x));
-        const railY = 6;
-        const endY = Math.max(...points.map(p => Math.max(railY + 2, p.y - 0.8)));
-        const height = Math.max(10, endY + 2);
+        if (!cards.length) return;
+        const minX = Math.min(...cards.map(point => point.x));
+        const maxX = Math.max(...cards.map(point => point.x));
+        const railY = Math.max(0, Math.min(...cards.map(point => point.top)) - 3);
+        const layer = document.createElement('div');
+        layer.className = 'smart-connector-layer';
+        layer.setAttribute('aria-hidden', 'true');
 
-        svg.setAttribute('width', width);
-        svg.setAttribute('height', height);
-        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-        svg.setAttribute('preserveAspectRatio', 'none');
-        svg.innerHTML = '';
+        const addSegment = (x1, y1, x2, y2, type) => {
+          if (![x1, y1, x2, y2].every(Number.isFinite)) return;
+          const segment = document.createElement('div');
+          segment.className = 'smart-connector-segment ' + type;
+          if (Math.abs(x2 - x1) < 0.01) {
+            segment.style.left = (x1 - 1) + 'px';
+            segment.style.top = Math.min(y1, y2) + 'px';
+            segment.style.height = Math.max(0, Math.abs(y2 - y1)) + 'px';
+          } else {
+            segment.style.left = Math.min(x1, x2) + 'px';
+            segment.style.top = (y1 - 1) + 'px';
+            segment.style.width = Math.max(0, Math.abs(x2 - x1)) + 'px';
+          }
+          layer.appendChild(segment);
+        };
 
-        // One restrained cool-blue line; no glow, beads, or decorative clutter.
-        const path = document.createElementNS(NS, 'path');
-        let d = '';
-        if (points.length === 1) {
-          const p = points[0];
-          d = 'M ' + centerX + ' 0 C ' + centerX + ' 2, ' + p.x + ' 3.5, ' + p.x + ' ' + railY +
-              ' C ' + p.x + ' ' + (railY + 2) + ', ' + p.x + ' ' + (endY - 2) + ', ' + p.x + ' ' + endY;
-        } else {
-          const span = Math.max(1, maxX - minX);
-          const midX = (minX + maxX) / 2;
-          d = 'M ' + centerX + ' 0 C ' + centerX + ' 2, ' + centerX + ' 4, ' + centerX + ' ' + railY + ' ';
-          d += 'M ' + minX + ' ' + railY +
-               ' C ' + (minX + span * 0.28) + ' ' + (railY + 1.8) + ', ' +
-               (maxX - span * 0.28) + ' ' + (railY + 1.8) + ', ' + maxX + ' ' + railY + ' ';
-          points.forEach(p => {
-            const dropY = Math.max(railY + 1, p.y - 0.8);
-            const curve = Math.min(2.2, Math.max(0.5, (dropY - railY) * 0.38));
-            d += 'M ' + p.x + ' ' + railY +
-                 ' C ' + p.x + ' ' + (railY + curve) + ', ' +
-                 p.x + ' ' + (dropY - curve) + ', ' + p.x + ' ' + dropY + ' ';
-          });
+        const parentNode = level.parentElement && level.parentElement.closest('.branch-node, .whole-tree-branch');
+        const parentCard = parentNode && parentNode.querySelector(':scope > .person-card, :scope > .mini-chip');
+        if (parentCard) {
+          const parentRect = parentCard.getBoundingClientRect();
+          const parentX = parentRect.left + parentRect.width / 2 - bounds.left;
+          const parentBottom = parentRect.bottom - bounds.top;
+          addSegment(parentX, parentBottom, parentX, railY, 'connector-parent');
         }
-        path.setAttribute('class', 'connector-line');
-        path.setAttribute('d', d);
-        svg.dataset.signature = width + ':' + height + ':' + points.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(';');
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', '#83a9bd');
-        path.setAttribute('stroke-width', '1.45');
-        path.setAttribute('vector-effect', 'non-scaling-stroke');
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('stroke-linejoin', 'round');
-        svg.appendChild(path);
+        if (cards.length > 1) addSegment(minX, railY, maxX, railY, 'connector-rail');
+        cards.forEach(point => addSegment(point.x, railY, point.x, point.top, 'connector-child'));
+        level.prepend(layer);
       });
     }
 

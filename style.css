@@ -3955,3 +3955,41 @@ body .children-stack{border-color:#a5c9eb!important}
 #fluidTreeRoot .alt-generation.generation-row.gen-tone-8{--generation-tone-color:#c084fc}
 
 #fluidTreeRoot.new-view-root{display:block!important;width:100%!important;direction:rtl!important;background:#f6fbff!important;color:#173b57!important;padding:12px!important;box-sizing:border-box!important}.nv-view{display:flex;flex-direction:column;gap:12px}.nv-view h2{font-size:18px;color:#174d78}.nv-view article{background:#fff;border:1px solid #c9deed;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}.nv-scroll{overflow:auto;max-height:75vh;background:#fff}.nv-svg{display:block;width:100%;min-width:850px}.nv-line{stroke:#8aa9bf;stroke-width:1;opacity:.45}.nv-svg g{fill:#2676a5;cursor:pointer}.nv-svg circle{stroke:#fff;stroke-width:1.3}.nv-svg text{font-size:9px;text-anchor:middle;fill:#173d59;paint-order:stroke;stroke:#fff;stroke-width:2px}.nv-lane{border-inline-start:4px solid #589fc8!important}.nv-lane header{background:#edf6fc;padding:7px}.nv-lane>div{display:flex;gap:5px;overflow:auto}.nv-detail{border-inline-start:2px dashed #b7cbdc;padding-inline-start:8px;margin:6px}.nv-nest{margin-inline-start:10px}.nv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.nv-map{display:flex;gap:8px;flex-wrap:wrap}.nv-map article{flex:1 1 200px;background:#eaf6ff;border:2px solid #94bfd9}.nv-map article:nth-child(3n){background:#eaf8f1;border-color:#9bcdb8}.nv-map article div{display:flex;gap:5px;flex-wrap:wrap}.nv-dir{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;padding:7px;border-bottom:1px solid #dce8f1}.nv-poster{background:#fff!important;color:#111!important;border:1px solid #bbb;padding:16px}@media(max-width:700px){.nv-grid{grid-template-columns:1fr}.nv-svg{min-width:750px}}@media print{.nv-poster{background:#fff!important;color:#111!important;border:0!important}.nv-poster .no-print,.tree-view-switch,header{display:none!important}}
+
+
+/* Mobile-safe lineage connectors: small HTML segments, never oversized SVG canvases. */
+#fluidTreeRoot.whole-tree-root .smart-connector-svg,
+#fluidTreeRoot.whole-tree-root .branch-level::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,
+#fluidTreeRoot.whole-tree-root .branch-node::before,
+#fluidTreeRoot.whole-tree-root .branch-node::after,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,
+#fluidTreeRoot.whole-tree-root .children-stack::before {
+  display:none!important;
+  content:none!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-level,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches {
+  position:relative!important;
+  overflow:visible!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-layer {
+  position:absolute!important; left:0!important; top:0!important;
+  width:100%!important; height:100%!important; overflow:visible!important;
+  pointer-events:none!important; z-index:1!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-segment {
+  position:absolute!important; display:block!important; box-sizing:border-box!important;
+  background:#5c8aa3!important; border:0!important; border-radius:2px!important;
+  opacity:1!important; visibility:visible!important; pointer-events:none!important; z-index:1!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-segment.connector-parent,
+#fluidTreeRoot.whole-tree-root .smart-connector-segment.connector-child {
+  width:2px!important; min-width:2px!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-segment.connector-rail {
+  height:2px!important; min-height:2px!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch { position:relative; z-index:2; }
