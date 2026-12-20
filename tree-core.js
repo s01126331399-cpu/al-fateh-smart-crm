@@ -317,6 +317,148 @@ const LINEAGE_77 = window.LINEAGE_77;
 
 
 
+
+    function buildKinshipChildrenMap() {
+      const map = new Map();
+      members.forEach(person => {
+        const parentId = person.parentId || '';
+        if (!map.has(parentId)) map.set(parentId, []);
+        map.get(parentId).push(person);
+      });
+      return map;
+    }
+    function countKinshipSubtree(rootId, childrenMap) {
+      const seen = new Set(), queue = [rootId];
+      while (queue.length) {
+        const id = queue.shift();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        (childrenMap.get(id) || []).forEach(child => queue.push(child.id));
+      }
+      return seen.size;
+    }
+    function buildKinshipDescendantDepths(rootId, childrenMap) {
+      const depths = new Map([[rootId, 0]]), queue = [rootId];
+      while (queue.length) {
+        const id = queue.shift(), nextDepth = (depths.get(id) || 0) + 1;
+        (childrenMap.get(id) || []).forEach(child => {
+          if (depths.has(child.id)) return;
+          depths.set(child.id, nextDepth);
+          queue.push(child.id);
+        });
+      }
+      return depths;
+    }
+    function renderKinshipFamilyNode(person, context, depth = 0, ancestry = new Set(), branchId = '') {
+      if (!person || ancestry.has(person.id)) return '';
+      const nextAncestry = new Set(ancestry);
+      nextAncestry.add(person.id);
+      const children = context.childrenMap.get(person.id) || [];
+      const currentBranchId = depth === 1 ? person.id : branchId;
+      const ancestorIndex = context.pathIndexById.get(person.id);
+      const descendantDepth = context.descendantDepths.get(person.id);
+      const isSelected = person.id === context.focus.id;
+      let relation = 'من العائلة';
+      if (isSelected) relation = 'الشخص المحدد';
+      else if (context.parent && person.id === context.parent.id) relation = 'الأب';
+      else if (ancestorIndex !== undefined) {
+        const distance = context.pathUp.length - 1 - ancestorIndex;
+        relation = distance === 2 ? 'الجد' : (distance === 1 ? 'الأب' : 'جد أعلى');
+      } else if (context.uncleIds.has(person.id)) relation = 'عم';
+      else if (context.siblingIds.has(person.id)) relation = 'أخ';
+      else if (descendantDepth === 1) relation = 'ابن';
+      else if (descendantDepth === 2) relation = 'حفيد';
+      else if (descendantDepth === 3) relation = 'حفيد الحفيد';
+      else if (descendantDepth > 3) relation = 'من الذرية';
+      else if (context.uncleIds.has(currentBranchId)) relation = depth === 2 ? 'ابن العم' : 'من فرع العم';
+      else if (context.siblingIds.has(currentBranchId)) relation = 'من فرع الإخوة';
+
+      const open = context.openAllByDefault || context.focusPathIds.has(person.id) ||
+        depth <= 1 || (descendantDepth !== undefined && descendantDepth <= 2);
+      const personCard = `
+        <div class="kinship-person-card ${isSelected ? 'is-selected' : ''}">
+          <button type="button" class="kinship-person" data-focus="${esc(person.id)}" title="${esc(person.name)}" aria-label="الانتقال إلى ${esc(person.name)}">
+            <strong>${esc(singleCardName(person.name))}</strong><small>${esc(relation)}</small>
+          </button>
+          ${children.length ? `
+            <button type="button" class="kinship-toggle" data-kin-toggle aria-expanded="${open ? 'true' : 'false'}" aria-label="${open ? 'طي' : 'فتح'} أبناء ${esc(singleCardName(person.name))}">
+              <span>${open ? '−' : '+'}</span><small>${children.length}</small>
+            </button>` : ''}
+        </div>`;
+      const childrenHtml = children.length ? `
+        <div class="kinship-children" ${open ? '' : 'hidden'}>
+          ${children.map(child => renderKinshipFamilyNode(child, context, depth + 1, nextAncestry, currentBranchId)).join('')}
+        </div>` : '';
+      return `
+        <div class="kinship-node ${isSelected ? 'is-selected' : ''} ${open ? 'is-open' : ''}" data-kinship-node="${esc(person.id)}">
+          ${personCard}${childrenHtml}
+        </div>`;
+    }
+    function buildFocusKinshipPanel(focus, pathUp, byId) {
+      const childrenMap = buildKinshipChildrenMap();
+      const parent = focus.parentId ? byId.get(focus.parentId) : null;
+      const grandparent = parent && parent.parentId ? byId.get(parent.parentId) : null;
+      const branchRoot = grandparent || parent || focus;
+      let branchRootIndex = pathUp.findIndex(person => person.id === branchRoot.id);
+      if (branchRootIndex < 0) branchRootIndex = Math.max(0, pathUp.length - 1);
+      const ancestorsAboveRoot = pathUp.slice(0, branchRootIndex);
+      const focusPathIds = new Set(pathUp.slice(branchRootIndex).map(person => person.id));
+      const pathIndexById = new Map(pathUp.map((person, index) => [person.id, index]));
+      const descendantDepths = buildKinshipDescendantDepths(focus.id, childrenMap);
+      const siblingIds = new Set(parent ? (childrenMap.get(parent.id) || []).filter(person => person.id !== focus.id).map(person => person.id) : []);
+      const uncleIds = new Set(parent && parent.parentId ? (childrenMap.get(parent.parentId) || []).filter(person => person.id !== parent.id).map(person => person.id) : []);
+      const familyCount = countKinshipSubtree(branchRoot.id, childrenMap);
+      const context = {focus,parent,branchRoot,childrenMap,pathUp,pathIndexById,focusPathIds,descendantDepths,siblingIds,uncleIds,openAllByDefault:familyCount<=70};
+      const ancestorsHtml = ancestorsAboveRoot.length ? `
+        <div class="kinship-ancestor-area">
+          <div class="kinship-ancestor-title">الأجداد الأعلى</div>
+          <div class="kinship-ancestor-track">
+            ${ancestorsAboveRoot.map(person => `<button type="button" class="kinship-ancestor-chip" data-focus="${esc(person.id)}" title="${esc(person.name)}">${esc(singleCardName(person.name))}</button>`).join('<span class="kinship-ancestor-arrow" aria-hidden="true">←</span>')}
+          </div>
+        </div>` : '';
+      const openAllButton = familyCount > 70 ? '<button type="button" class="kinship-open-all" data-kin-open-all>فتح جميع الفروع</button>' : '';
+      return `
+        <section class="kinship-family-panel" dir="rtl" aria-label="شجرة العائلة حول الشخص المحدد">
+          <div class="kinship-panel-head">
+            <div><h3>شجرة العائلة والأقارب</h3><p>الأب والأجداد والأعمام والإخوة والأبناء والأحفاد</p></div>
+            <span class="kinship-member-count">${familyCount.toLocaleString('ar-EG')} فردًا في الفرع</span>
+          </div>
+          ${ancestorsHtml}
+          <div class="kinship-toolbar"><span>اضغط على الاسم للانتقال إليه، وعلى (+) لفتح ذريته.</span>${openAllButton}</div>
+          <div class="kinship-tree-viewport"><div class="kinship-tree">${renderKinshipFamilyNode(branchRoot, context)}</div></div>
+          <p class="kinship-family-note">تُبنى صلات القرابة هنا من روابط الأب المسجلة في الشجرة، دون تخمين علاقات غير موثقة.</p>
+        </section>`;
+    }
+    function bindKinshipTreeControls(rootEl) {
+      if (!rootEl || rootEl.dataset.kinshipControlsBound) return;
+      rootEl.addEventListener('click', event => {
+        const openAllButton = event.target.closest('[data-kin-open-all]');
+        if (openAllButton) {
+          event.preventDefault();
+          rootEl.querySelectorAll('.kinship-children').forEach(container => { container.hidden = false; });
+          rootEl.querySelectorAll('[data-kin-toggle]').forEach(button => {
+            button.setAttribute('aria-expanded', 'true');
+            button.querySelector('span').textContent = '−';
+            button.setAttribute('aria-label', 'طي هذا الفرع');
+          });
+          return;
+        }
+        const toggleButton = event.target.closest('[data-kin-toggle]');
+        if (!toggleButton) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const node = toggleButton.closest('.kinship-node');
+        const children = node && node.querySelector(':scope > .kinship-children');
+        if (!children) return;
+        children.hidden = !children.hidden;
+        const isOpen = !children.hidden;
+        toggleButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        toggleButton.querySelector('span').textContent = isOpen ? '−' : '+';
+        toggleButton.setAttribute('aria-label', isOpen ? 'طي هذا الفرع' : 'فتح هذا الفرع');
+      });
+      rootEl.dataset.kinshipControlsBound = '1';
+    }
+
     function drawSmartConnectorsNow() {
       const root = document.getElementById('fluidTreeRoot');
       if (!root || !root.classList.contains('whole-tree-root')) return;
@@ -454,42 +596,15 @@ const LINEAGE_77 = window.LINEAGE_77;
       }
       rootEl.classList.remove('whole-tree-root');
 
-      const parent = focus.parentId ? byId.get(focus.parentId) : null;
-      const siblings = parent ? (cmap.get(parent.id) || []).filter(s => s.id !== focus.id) : [];
       const kids = cmap.get(focus.id) || [];
       const pathUp = buildPathUp(focus.id, byId);
-      const completeLineageNames = buildCompleteLineageNames(pathUp);
-      const lineagePanelHtml = completeLineageNames.length
-        ? '<details class="lineage-generations-panel" open>' +
-          '<summary><span>الأجيال</span><small>' + completeLineageNames.length + ' جيلًا في التسلسل المسجل</small></summary>' +
-          '<div class="lineage-generations-list">' +
-          completeLineageNames.map((name, index) =>
-            '<div class="lineage-generation-item" data-generation="' + (index + 1) + '">' +
-              '<span class="lineage-generation-number">الجيل ' + (index + 1) + '</span>' +
-              '<strong class="lineage-generation-name">' + esc(name) + '</strong>' +
-            '</div>'
-          ).join('') +
-          '</div><p class="lineage-generations-note">يبدأ الترقيم بالشخص المحدد (الجيل الأول)، ثم الأب، فالجد، وتتتابع الأجيال بحسب روابط الشجرة. الأسماء التاريخية مذكورة وفق التسلسل التراثي المحفوظ بالموقع.</p></details>'
-        : '';
+      const kinshipPanelHtml = buildFocusKinshipPanel(focus, pathUp, byId);
 
       const isLongRoot = focus.name.length > 48;
       const focusDisplayName = isLongRoot ? 'سيف' : singleCardName(focus.name);
       const focusSub = isLongRoot
-        ? 'تسلسل الأجيال حتى آدم عليه السلام'
+        ? (focus.role || 'الجد الجامع للشجرة')
         : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
-
-      const parentHtml = parent ? `
-        <div class="parent-pill-row">
-          <button type="button" class="parent-pill" data-focus="${parent.id}">
-            <span class="p-label">↑ الأب</span>
-            <span title="${esc(parent.name)}">${esc(singleCardName(parent.name))}</span>
-          </button>
-          <svg class="svg-v-connector" viewBox="0 0 24 30" fill="none">
-            <line x1="12" y1="0" x2="12" y2="28" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.8"/>
-            <circle cx="12" cy="27" r="3.2" fill="#c99738"/>
-          </svg>
-        </div>
-      ` : '';
 
       // Inline Edit Form right inside the Focus Card!
       const inlineEditHtml = inlineMode === 'edit' ? `
@@ -535,77 +650,8 @@ const LINEAGE_77 = window.LINEAGE_77;
         </form>
       ` : '';
 
-      let bezierHtml = '';
-      if (kids.length >= 2) {
-        const count = Math.min(kids.length, 4);
-        const step = 360 / count;
-        const paths = [];
-        for (let i = 0; i < count; i++) {
-          const ex = Math.round(step * i + step / 2);
-          paths.push(`<path d="M180 2 C180 30, ${ex} 24, ${ex} 50" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.78" fill="none"/>`);
-          paths.push(`<circle cx="${ex}" cy="50" r="3.2" fill="#c99738"/>`);
-        }
-        bezierHtml = `
-          <svg class="bezier-svg" viewBox="0 0 360 54" preserveAspectRatio="none">
-            <circle cx="180" cy="3" r="3.5" fill="#c99738"/>
-            ${paths.join('')}
-          </svg>`;
-      } else {
-        bezierHtml = `
-          <svg class="svg-v-connector" viewBox="0 0 24 34" fill="none">
-            <circle cx="12" cy="3" r="3.2" fill="#c99738"/>
-            <line x1="12" y1="3" x2="12" y2="30" stroke="#c99738" stroke-width="1.8" stroke-opacity="0.78"/>
-            <circle cx="12" cy="31" r="3" fill="#c99738"/>
-          </svg>`;
-      }
-
-      const kidsHtml = kids.length ? `
-        <div class="children-grid ${kids.length === 1 ? 'single' : ''}">
-          ${kids.map(k => {
-            const kCount = (cmap.get(k.id) || []).length;
-            return `
-              <div class="child-card" data-focus="${k.id}">
-                <div class="child-orb">${esc(initials(k.name))}</div>
-                <div class="child-name" title="${esc(k.name)}">${esc(singleCardName(k.name))}</div>
-                <div class="child-sub">${kCount > 0 ? kCount + ' من الأبناء ▾' : (k.phone ? '📞 ' + esc(k.phone) : 'اضغط للفتح')}</div>
-              </div>
-            `;
-          }).join('')}
-          <div class="child-card ghost-add no-print" data-inline-add="1">
-            <div class="child-orb">+</div>
-            <div class="child-name" style="color:#8a6116;">إضافة ابن / ابنة</div>
-          </div>
-        </div>
-      ` : `
-        <div class="children-grid single">
-          <div class="child-card ghost-add no-print" data-inline-add="1">
-            <div class="child-orb">+</div>
-            <div class="child-name" style="color:#8a6116;">إضافة ابن / ابنة</div>
-          </div>
-        </div>
-      `;
-
-      const sibHtml = siblings.length ? `
-        <div style="margin-top:16px; text-align:center;">
-          <div style="font-size:10.5px; color:#527067; font-weight:800; margin-bottom:5px;">الإخوة (${siblings.length}) — اضغط للانتقال</div>
-          <div class="siblings-wrap">
-            ${siblings.slice(0, 12).map(s => `
-              <button type="button" class="sib-pill" data-focus="${s.id}">
-                <span class="sib-dot">${esc(initials(s.name).slice(0,1))}</span>
-                <span title="${esc(s.name)}">${esc(singleCardName(s.name))}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      ` : '';
-
-      const trailHtml = pathUp.length > 1 ? `
-        <div class="path-strip">
-          ${pathUp.map(p => `<span class="path-chip" data-focus="${p.id}" title="${esc(p.name)}">${esc(singleCardName(p.name))}</span>`).join('<span style="color:#c99738;font-size:10px;">‹</span>')}
-        </div>
-      ` : '';
-
-      rootEl.innerHTML = parentHtml + heroHtml + lineagePanelHtml + inlineAddHtml + bezierHtml + kidsHtml + sibHtml + trailHtml;
+      rootEl.innerHTML = heroHtml + kinshipPanelHtml + inlineAddHtml;
+      bindKinshipTreeControls(rootEl);
       if (typeof window.applyTreeViewMode === 'function') window.applyTreeViewMode();
     }
 
@@ -837,16 +883,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const byId = new Map(members.map(member => [member.id, member]));
       const fullPath = buildPathUp(id, byId);
-      const lineageText = buildCompleteLineageNames(fullPath).join(' بن ');
+      // The selected person's relatives now appear as a connected family tree below.
       const lineageDisplay = document.getElementById('searchSelectedLineage');
-
       if (lineageDisplay) {
-        lineageDisplay.classList.remove('hidden');
-        lineageDisplay.textContent = lineageText;
-        lineageDisplay.setAttribute('dir', 'rtl');
-        lineageDisplay.style.setProperty('direction', 'rtl', 'important');
-        lineageDisplay.style.setProperty('text-align', 'right', 'important');
-        lineageDisplay.title = lineageText;
+        lineageDisplay.classList.add('hidden');
+        lineageDisplay.textContent = '';
+        lineageDisplay.removeAttribute('title');
       }
 
       focusId = id;
