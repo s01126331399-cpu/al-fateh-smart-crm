@@ -4701,6 +4701,20 @@ body .children-stack{border-color:#a5c9eb!important}
 }
 
 
+/* Explicit kinship labels prevent cousins and collateral relatives from looking like direct children. */
+#fluidTreeRoot.kinship-focus-root .kinship-relation-label{
+  display:block!important;margin-top:3px!important;padding:2px 5px!important;
+  border-radius:6px!important;background:rgba(15,118,110,.09)!important;
+  color:#0f766e!important;font-size:9px!important;font-weight:850!important;
+  line-height:1.35!important;white-space:nowrap!important;
+}
+#fluidTreeRoot.kinship-focus-root .kinship-current-person .kinship-relation-label{
+  background:rgba(201,151,56,.14)!important;color:#8a641d!important;
+}
+#fluidTreeRoot.kinship-focus-root > .kinship-root-branch > .kinship-tree-card .kinship-relation-label{
+  background:rgba(201,151,56,.13)!important;color:#8a641d!important;
+}
+
 /* Kinship view deliberately reuses the main tree's branch-node / branch-level layout. */
 #fluidTreeRoot.kinship-focus-root{align-items:center!important;justify-content:flex-start!important}
 #fluidTreeRoot.kinship-focus-root .kinship-family-panel{width:min(1240px,96%)!important;max-width:1240px!important;min-width:0!important;flex:0 0 auto!important}
