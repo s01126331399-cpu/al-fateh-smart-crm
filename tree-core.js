@@ -236,7 +236,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const renderBranchNode = k => {
         const kKids = cmap.get(k.id) || [];
         const nodeClass = kKids.length ? 'has-descendants' : 'terminal-sibling';
-        return `<div class="branch-node ${nodeClass} ${generationClass}" data-generation="${generation}" data-tree-member="${esc(k.id)}">
+        return `<div class="branch-node ${nodeClass} ${generationClass}" data-generation="${generation}" data-layout-generation="${generation + 1}" data-tree-member="${esc(k.id)}">
           ${renderPersonCard(k, colorClass, roleClass, false, kKids.length, true)}
           ${kKids.length ? `<div class="children-stack">${renderBranchLevel(k.id, colorClass, roleClass, cmap, nextAncestry, generation + 1)}</div>` : ''}
         </div>`;
@@ -416,7 +416,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         rootEl.innerHTML = safeRoots.map(r => {
           const count = (cmap.get(r.id) || []).length;
           const descendants = renderBranchLevel(r.id, 'av-teal', 'role-indigo', cmap);
-          return `<div class="whole-tree-branch">
+          return `<div class="whole-tree-branch" data-layout-generation="1">
             ${renderPersonCard(r, 'av-amber', 'role-indigo', true, count, true)}
             ${descendants ? `<div class="whole-tree-branches">${descendants}</div>` : ''}
           </div>`;
