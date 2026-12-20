@@ -349,11 +349,30 @@ const LINEAGE_77 = window.LINEAGE_77;
       }
       return depths;
     }
-    function renderKinshipFamilyNode(person, context, depth = 0, ancestry = new Set(), branchId = '') {
+
+    function renderKinshipCard(person, context, relation, hasChildren, isOpen, isRoot = false) {
+      const selectedClass = person.id === context.focus.id ? ' kinship-selected-card' : '';
+      const card = `
+        <div class="person-card kinship-tree-card${selectedClass}">
+          <div class="person-head" style="justify-content:center;">
+            <div style="min-width:0;text-align:center;">
+              <div class="p-name" data-focus="${esc(person.id)}" title="${esc(person.name)}">${esc(singleCardName(person.name))}</div>
+            </div>
+          </div>
+        </div>`;
+      const toggle = hasChildren && !isRoot ? `
+        <button type="button" class="kinship-toggle" data-kin-toggle aria-expanded="${isOpen?'true':'false'}" title="${isOpen?'طي الأبناء':'فتح الأبناء'}">
+          ${isOpen?'−':'+'}
+        </button>` : '';
+      return card + toggle;
+    }
+
+    function renderKinshipBranchNode(person, context, generation, ancestry = new Set(), branchId = '') {
       if (!person || ancestry.has(person.id)) return '';
       const nextAncestry = new Set(ancestry);
       nextAncestry.add(person.id);
       const children = context.childrenMap.get(person.id) || [];
+      const depth = generation - 1;
       const currentBranchId = depth === 1 ? person.id : branchId;
       const ancestorIndex = context.pathIndexById.get(person.id);
       const descendantDepth = context.descendantDepths.get(person.id);
@@ -373,27 +392,45 @@ const LINEAGE_77 = window.LINEAGE_77;
       else if (context.uncleIds.has(currentBranchId)) relation = depth === 2 ? 'ابن العم' : 'من فرع العم';
       else if (context.siblingIds.has(currentBranchId)) relation = 'من فرع الإخوة';
 
+      // Show two additional descendant generations by default, while keeping
+      // distant branches collapsible for large families.
       const open = context.openAllByDefault || context.focusPathIds.has(person.id) ||
-        depth <= 1 || (descendantDepth !== undefined && descendantDepth <= 2);
-      const personCard = `
-        <div class="kinship-person-card ${isSelected ? 'is-selected' : ''}">
-          <button type="button" class="kinship-person" data-focus="${esc(person.id)}" title="${esc(person.name)}" aria-label="الانتقال إلى ${esc(person.name)}">
-            <strong>${esc(singleCardName(person.name))}</strong><small>${esc(relation)}</small>
-          </button>
-          ${children.length ? `
-            <button type="button" class="kinship-toggle" data-kin-toggle aria-expanded="${open ? 'true' : 'false'}" aria-label="${open ? 'طي' : 'فتح'} أبناء ${esc(singleCardName(person.name))}">
-              <span>${open ? '−' : '+'}</span><small>${children.length}</small>
-            </button>` : ''}
-        </div>`;
+        depth <= 2 || (descendantDepth !== undefined && descendantDepth <= 4);
+      const card = renderKinshipCard(person, context, relation, children.length > 0, open, false);
       const childrenHtml = children.length ? `
-        <div class="kinship-children" ${open ? '' : 'hidden'}>
-          ${children.map(child => renderKinshipFamilyNode(child, context, depth + 1, nextAncestry, currentBranchId)).join('')}
+        <div class="children-stack" ${open?'':'hidden'}>
+          ${renderKinshipBranchLevel(person.id, context, nextAncestry, generation)}
         </div>` : '';
+      const generationTone = ((generation - 1) % 8) + 1;
       return `
-        <div class="kinship-node ${isSelected ? 'is-selected' : ''} ${open ? 'is-open' : ''}" data-kinship-node="${esc(person.id)}">
-          ${personCard}${childrenHtml}
+        <div class="branch-node gen-tone-${generationTone} ${children.length?'has-descendants':'terminal-sibling'} ${isSelected?'kinship-current-person':''}"
+             data-generation="${generation}" data-layout-generation="${generation}" data-tree-member="${esc(person.id)}">
+          ${card}${childrenHtml}
         </div>`;
     }
+
+    function renderKinshipBranchLevel(parentId, context, ancestry, parentGeneration) {
+      const children = context.childrenMap.get(parentId) || [];
+      if (!children.length) return '';
+      const branchChildren = [];
+      const terminalChildren = [];
+      children.forEach(child => {
+        if (ancestry.has(child.id)) return;
+        ((context.childrenMap.get(child.id) || []).length ? branchChildren : terminalChildren).push(child);
+      });
+      const generation = parentGeneration + 1;
+      const renderNode = person => renderKinshipBranchNode(
+        person, context, generation, new Set(ancestry), parentId
+      );
+      const terminalHtml = terminalChildren.length
+        ? `<div class="terminal-sibling-group">${terminalChildren.map(renderNode).join('')}</div>`
+        : '';
+      const branchHtml = branchChildren.length
+        ? `<div class="branch-sibling-row">${branchChildren.map(renderNode).join('')}</div>`
+        : '';
+      return `<div class="branch-level" data-parent-id="${esc(parentId)}">${terminalHtml}${branchHtml}</div>`;
+    }
+
     function buildFocusKinshipPanel(focus, pathUp, byId) {
       const childrenMap = buildKinshipChildrenMap();
       const parent = focus.parentId ? byId.get(focus.parentId) : null;
@@ -405,19 +442,38 @@ const LINEAGE_77 = window.LINEAGE_77;
       const focusPathIds = new Set(pathUp.slice(branchRootIndex).map(person => person.id));
       const pathIndexById = new Map(pathUp.map((person, index) => [person.id, index]));
       const descendantDepths = buildKinshipDescendantDepths(focus.id, childrenMap);
-      const siblingIds = new Set(parent ? (childrenMap.get(parent.id) || []).filter(person => person.id !== focus.id).map(person => person.id) : []);
-      const uncleIds = new Set(parent && parent.parentId ? (childrenMap.get(parent.parentId) || []).filter(person => person.id !== parent.id).map(person => person.id) : []);
+      const siblingIds = new Set(parent
+        ? (childrenMap.get(parent.id) || []).filter(person => person.id !== focus.id).map(person => person.id)
+        : []);
+      const uncleIds = new Set(parent && parent.parentId
+        ? (childrenMap.get(parent.parentId) || []).filter(person => person.id !== parent.id).map(person => person.id)
+        : []);
       const familyCount = countKinshipSubtree(branchRoot.id, childrenMap);
-      const context = {focus,parent,branchRoot,childrenMap,pathUp,pathIndexById,focusPathIds,descendantDepths,siblingIds,uncleIds,openAllByDefault:familyCount<=70};
+      const context = {
+        focus,parent,branchRoot,childrenMap,pathUp,pathIndexById,focusPathIds,
+        descendantDepths,siblingIds,uncleIds,openAllByDefault:familyCount<=70
+      };
       const ancestorsHtml = ancestorsAboveRoot.length ? `
         <div class="kinship-ancestor-area">
           <div class="kinship-ancestor-title">الأجداد الأعلى</div>
           <div class="kinship-ancestor-track">
-            ${ancestorsAboveRoot.map(person => `<button type="button" class="kinship-ancestor-chip" data-focus="${esc(person.id)}" title="${esc(person.name)}">${esc(singleCardName(person.name))}</button>`).join('<span class="kinship-ancestor-arrow" aria-hidden="true">←</span>')}
+            ${ancestorsAboveRoot.map(person => `
+              <button type="button" class="kinship-ancestor-chip" data-focus="${esc(person.id)}" title="${esc(person.name)}">
+                ${esc(singleCardName(person.name))}
+              </button>`).join('<span class="kinship-ancestor-arrow" aria-hidden="true">←</span>')}
           </div>
         </div>` : '';
-      const openAllButton = familyCount > 70 ? '<button type="button" class="kinship-open-all" data-kin-open-all>فتح جميع الفروع</button>' : '';
-      return `
+      const openAllButton = familyCount > 70
+        ? '<button type="button" class="kinship-open-all" data-kin-open-all>فتح جميع الفروع</button>'
+        : '';
+      const rootChildren = childrenMap.get(branchRoot.id) || [];
+      const rootCard = renderKinshipCard(branchRoot, context, 'الأصل المشترك', rootChildren.length > 0, true, true);
+      const rootBranch = `
+        <div class="whole-tree-branch kinship-root-branch" data-layout-generation="1" data-tree-member="${esc(branchRoot.id)}">
+          ${rootCard}
+          ${rootChildren.length ? `<div class="whole-tree-branches">${renderKinshipBranchLevel(branchRoot.id, context, new Set([branchRoot.id]), 1)}</div>` : ''}
+        </div>`;
+      const headingHtml = `
         <section class="kinship-family-panel" dir="rtl" aria-label="شجرة العائلة حول الشخص المحدد">
           <div class="kinship-panel-head">
             <div><h3>شجرة العائلة والأقارب</h3><p>الأب والأجداد والأعمام والإخوة والأبناء والأحفاد</p></div>
@@ -425,36 +481,40 @@ const LINEAGE_77 = window.LINEAGE_77;
           </div>
           ${ancestorsHtml}
           <div class="kinship-toolbar"><span>اضغط على الاسم للانتقال إليه، وعلى (+) لفتح ذريته.</span>${openAllButton}</div>
-          <div class="kinship-tree-viewport"><div class="kinship-tree">${renderKinshipFamilyNode(branchRoot, context)}</div></div>
-          <p class="kinship-family-note">تُبنى صلات القرابة هنا من روابط الأب المسجلة في الشجرة، دون تخمين علاقات غير موثقة.</p>
         </section>`;
+      const noteHtml = '<p class="kinship-family-note">تُبنى صلات القرابة من روابط الأب المسجلة. محاذاة الأجيال وخطوط التوصيل تستخدم نظام الشجرة الرئيسية.</p>';
+      return headingHtml + rootBranch + noteHtml;
     }
+
     function bindKinshipTreeControls(rootEl) {
       if (!rootEl || rootEl.dataset.kinshipControlsBound) return;
       rootEl.addEventListener('click', event => {
         const openAllButton = event.target.closest('[data-kin-open-all]');
         if (openAllButton) {
           event.preventDefault();
-          rootEl.querySelectorAll('.kinship-children').forEach(container => { container.hidden = false; });
+          rootEl.querySelectorAll('.children-stack').forEach(container => { container.hidden = false; });
           rootEl.querySelectorAll('[data-kin-toggle]').forEach(button => {
-            button.setAttribute('aria-expanded', 'true');
-            button.querySelector('span').textContent = '−';
-            button.setAttribute('aria-label', 'طي هذا الفرع');
+            button.setAttribute('aria-expanded','true');
+            button.textContent = '−';
+            button.title = 'طي الأبناء';
           });
+          if (typeof window.scheduleTreeLayout === 'function') window.scheduleTreeLayout(120);
           return;
         }
         const toggleButton = event.target.closest('[data-kin-toggle]');
         if (!toggleButton) return;
         event.preventDefault();
         event.stopPropagation();
-        const node = toggleButton.closest('.kinship-node');
-        const children = node && node.querySelector(':scope > .kinship-children');
+        const node = toggleButton.closest('.branch-node');
+        const children = node && node.querySelector(':scope > .children-stack');
         if (!children) return;
         children.hidden = !children.hidden;
         const isOpen = !children.hidden;
-        toggleButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        toggleButton.querySelector('span').textContent = isOpen ? '−' : '+';
-        toggleButton.setAttribute('aria-label', isOpen ? 'طي هذا الفرع' : 'فتح هذا الفرع');
+        toggleButton.setAttribute('aria-expanded',isOpen?'true':'false');
+        toggleButton.textContent = isOpen?'−':'+';
+        toggleButton.title = isOpen?'طي الأبناء':'فتح الأبناء';
+        if (typeof window.scheduleTreeLayout === 'function') window.scheduleTreeLayout(120);
+        else if (typeof window.drawSmartConnectors === 'function') window.drawSmartConnectors();
       });
       rootEl.dataset.kinshipControlsBound = '1';
     }
@@ -581,6 +641,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const roots = members.filter(m => !m.parentId || !byId.has(m.parentId));
         // If cloud data contains a closed parent cycle, show a safe anchor instead of a blank tree.
         const safeRoots = roots.length ? roots : (members.length ? [members[0]] : []);
+        rootEl.classList.remove('kinship-focus-root');
         rootEl.classList.add('whole-tree-root');
         rootEl.innerHTML = safeRoots.map(r => {
           const count = (cmap.get(r.id) || []).length;
@@ -650,9 +711,12 @@ const LINEAGE_77 = window.LINEAGE_77;
         </form>
       ` : '';
 
+      rootEl.classList.add('whole-tree-root','kinship-focus-root');
       rootEl.innerHTML = heroHtml + kinshipPanelHtml + inlineAddHtml;
       bindKinshipTreeControls(rootEl);
       if (typeof window.applyTreeViewMode === 'function') window.applyTreeViewMode();
+      if (typeof window.scheduleTreeLayout === 'function') window.scheduleTreeLayout(120);
+      else if (typeof window.drawSmartConnectors === 'function') window.drawSmartConnectors();
     }
 
     function renderLineage() {
