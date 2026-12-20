@@ -4739,3 +4739,17 @@ body .children-stack{border-color:#a5c9eb!important}
   border-color:rgba(230,200,137,.26)!important;
   box-shadow:none!important;
 }
+
+
+/* Main family tree: keep the first-grandfather/root tier neutral, matching the focused relatives view. */
+#fluidTreeRoot.whole-tree-root:not(.kinship-focus-root) > .whole-tree-branch > .person-card.root-style,
+#fluidTreeRoot.whole-tree-root:not(.kinship-focus-root) > .whole-tree-branch > .mini-chip.root-style{
+  border-color:rgba(230,200,137,.38)!important;
+  background:linear-gradient(155deg,rgba(35,49,43,.94),rgba(10,29,24,.96))!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.28)!important;
+}
+#fluidTreeRoot.whole-tree-root:not(.kinship-focus-root) .branch-node.gen-tone-2 > .person-card,
+#fluidTreeRoot.whole-tree-root:not(.kinship-focus-root) .branch-node.gen-tone-2 > .mini-chip{
+  border-color:rgba(230,200,137,.26)!important;
+  box-shadow:none!important;
+}
