@@ -3244,7 +3244,103 @@ body .children-stack{border-color:#a5c9eb!important}
 #searchResultsBox.hidden{display:none!important;}
 
 
-/* Complete ancestry panel in focused-tree mode */
+/* Generation view in focused-tree mode: numbered, readable generation cards. */
+.lineage-generations-panel{
+  width:min(1100px,96%);
+  box-sizing:border-box;
+  margin:10px auto 14px;
+  padding:10px 12px;
+  direction:rtl;
+  text-align:right;
+  border:1px solid rgba(13,148,136,.24);
+  border-radius:16px;
+  background:linear-gradient(135deg,#f0fdfa,#eff6ff);
+  color:#12334a;
+  box-shadow:0 8px 24px rgba(15,118,110,.08);
+}
+.lineage-generations-panel>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  cursor:pointer;
+  list-style:none;
+  font-size:14px;
+  font-weight:900;
+  color:#0f766e;
+}
+.lineage-generations-panel>summary::-webkit-details-marker{display:none}
+.lineage-generations-panel>summary:after{
+  content:"⌄";
+  color:#0f766e;
+  font-size:18px;
+  margin-inline-start:8px;
+}
+.lineage-generations-panel:not([open])>summary:after{content:"‹"}
+.lineage-generations-panel>summary small{
+  margin-inline-start:auto;
+  color:#64748b;
+  font-size:11px;
+  font-weight:700;
+}
+.lineage-generations-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));
+  align-items:stretch;
+  gap:7px;
+  margin-top:12px;
+  direction:rtl;
+}
+.lineage-generation-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:8px 10px;
+  border:1px solid #cbd5e1;
+  border-radius:11px;
+  background:#fff;
+  color:#17324d;
+  direction:rtl;
+  text-align:right;
+  box-sizing:border-box;
+}
+.lineage-generation-number{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-height:25px;
+  padding:0 8px;
+  border-radius:8px;
+  background:#ccfbf1;
+  color:#0f766e;
+  font-size:10px;
+  font-weight:900;
+  white-space:nowrap;
+}
+.lineage-generation-name{
+  display:block;
+  min-width:0;
+  color:#17324d;
+  font-size:12px;
+  font-weight:850;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.lineage-generations-note{
+  margin:10px 2px 0;
+  color:#64748b;
+  font-size:10.5px;
+  line-height:1.8;
+}
+@media(max-width:700px){
+  .lineage-generations-panel{width:100%;padding:9px;margin:8px auto 12px}
+  .lineage-generations-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));gap:5px}
+  .lineage-generation-item{padding:7px}
+  .lineage-generation-name{font-size:11px}
+}
+
 .full-lineage-panel{
   width:min(1100px,96%);
   box-sizing:border-box;
