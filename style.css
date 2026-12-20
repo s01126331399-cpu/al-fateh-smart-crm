@@ -3560,174 +3560,275 @@ body .children-stack{border-color:#a5c9eb!important}
 }
 
 
-/* 2026-12-20 Smart spacing pass: reduce empty space without crowding names or connectors. */
+
+/* 2026-12-20: unified family-tree card layout.
+   One card width system, sibling groups on the same row, and a single connector band. */
 #fluidTreeRoot.whole-tree-root{
-  gap:12px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  width:max-content!important;
+  min-width:100%!important;
+  max-width:none!important;
+  gap:1px!important;
   padding:5px 10px 20px!important;
+  overflow:visible!important;
 }
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{
-  gap:clamp(3px,.45vw,7px)!important;
-  padding-top:10px!important;
-  margin-top:0!important;
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  width:112px!important;
+  min-width:112px!important;
+  max-width:112px!important;
+  margin:0!important;
+  padding:0!important;
+  position:relative!important;
+}
+#fluidTreeRoot.whole-tree-root .whole-tree-branches,
+#fluidTreeRoot.whole-tree-root .children-stack{
+  display:block!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  position:relative!important;
+  overflow:visible!important;
 }
 #fluidTreeRoot.whole-tree-root .branch-level{
-  gap:4px!important;
-  padding-top:10px!important;
-  margin-top:0!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  gap:5px!important;
+  margin:0!important;
+  padding:10px 0 0!important;
+  position:relative!important;
+  overflow:visible!important;
 }
 #fluidTreeRoot.whole-tree-root .terminal-sibling-group,
 #fluidTreeRoot.whole-tree-root .branch-sibling-row{
-  gap:2px!important;
-  margin:0!important;
-}
-#fluidTreeRoot.whole-tree-root .terminal-sibling-group{
-  padding:2px 3px!important;
-}
-#fluidTreeRoot.whole-tree-root .branch-node{
-  margin:0!important;
-  min-width:0!important;
-}
-#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{
-  margin:0!important;
-  padding:9px 0 0!important;
-  gap:2px!important;
-}
-#fluidTreeRoot.whole-tree-root .children-stack .branch-level{
-  gap:3px!important;
-  padding-top:8px!important;
-}
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch{
-  margin:0!important;
-}
-#fluidTreeRoot.whole-tree-root .person-card{
-  margin:0!important;
-}
-.tree-root.compact-mode .branches-row{
-  gap:4px!important;
-  padding-top:2px!important;
-}
-.tree-root.compact-mode .children-stack{
-  margin-top:2px!important;
-  padding-right:8px!important;
-  gap:2px!important;
-}
-.alt-tree-view{
-  gap:5px!important;
-  padding:5px!important;
-}
-.alt-tree-children{
-  gap:3px!important;
-  margin-top:3px!important;
-  padding-top:3px!important;
-}
-.alt-tree-branch{
-  padding:3px!important;
-}
-.siblings-wrap{
-  gap:4px!important;
-  margin-top:5px!important;
-}
-.children-grid{
-  gap:5px!important;
-}
-.child-card{
-  padding:9px 7px!important;
-}
-@media(max-width:700px){
-  #fluidTreeRoot.whole-tree-root{
-    gap:8px!important;
-    padding:4px 6px 16px!important;
-  }
-  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{
-    gap:2px!important;
-    padding-top:7px!important;
-  }
-  #fluidTreeRoot.whole-tree-root .branch-level{
-    gap:3px!important;
-    padding-top:7px!important;
-  }
-  #fluidTreeRoot.whole-tree-root .terminal-sibling-group,
-  #fluidTreeRoot.whole-tree-root .branch-sibling-row{
-    gap:2px!important;
-  }
-  #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{
-    padding-top:7px!important;
-    gap:1px!important;
-  }
-  .tree-root.compact-mode .children-stack{padding-right:6px!important;gap:2px!important;}
-  .children-grid{gap:4px!important;}
-  .child-card{padding:8px 6px!important;}
-}
-
-
-/* Direct card controls: show only the pencil and plus marks, never a text action list. */
-#fluidTreeRoot .person-card .smart-card-actions,
-#fluidTreeRoot .mini-chip .smart-card-actions{
-  display:inline-flex!important;
-  visibility:visible!important;
-  opacity:1!important;
-  align-items:center!important;
-  justify-content:center!important;
+  display:flex!important;
+  flex:0 0 auto!important;
   flex-direction:row!important;
   flex-wrap:nowrap!important;
-  gap:3px!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
   width:max-content!important;
-  max-width:100%!important;
-  margin:3px auto 0!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  gap:5px!important;
+  margin:0!important;
   padding:0!important;
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
   position:relative!important;
-  z-index:8!important;
 }
-#fluidTreeRoot .smart-card-actions button{
-  display:inline-grid!important;
-  place-items:center!important;
-  width:16px!important;
-  min-width:16px!important;
-  height:16px!important;
-  min-height:16px!important;
-  padding:0!important;
+#fluidTreeRoot.whole-tree-root .branch-node{
+  display:flex!important;
+  flex:0 0 92px!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:92px!important;
+  min-width:92px!important;
+  max-width:92px!important;
   margin:0!important;
-  border-radius:5px!important;
-  line-height:1!important;
-  font-size:10px!important;
-  font-weight:900!important;
-  box-shadow:0 1px 3px rgba(20,45,70,.12)!important;
-  cursor:pointer!important;
+  padding:0!important;
+  position:relative!important;
 }
-#fluidTreeRoot .smart-action-edit{
-  background:#eff6ff!important;
-  color:#1d4ed8!important;
-  border:1px solid #bfdbfe!important;
+#fluidTreeRoot.whole-tree-root .branch-node > .person-card,
+#fluidTreeRoot.whole-tree-root .branch-node > .mini-chip{
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+  width:86px!important;
+  min-width:86px!important;
+  max-width:86px!important;
+  min-height:66px!important;
+  margin:0!important;
+  padding:6px 5px 7px!important;
+  border-radius:12px!important;
+  position:relative!important;
+  overflow:visible!important;
+  text-align:center!important;
 }
-#fluidTreeRoot .smart-action-add{
-  background:#ccfbf1!important;
-  color:#0f766e!important;
-  border:1px solid #99f6e4!important;
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .person-card,
+#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .mini-chip{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:104px!important;
+  min-width:104px!important;
+  max-width:104px!important;
+  min-height:76px!important;
+  padding:8px 7px!important;
+  text-align:center!important;
 }
-#fluidTreeRoot .person-card .p-actions,
-#fluidTreeRoot .mini-chip .mini-chip-btns{
+#fluidTreeRoot.whole-tree-root .person-card .person-head{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card .person-head > div:last-child{
+  width:100%!important;
+  min-width:0!important;
+  text-align:center!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card .avatar,
+#fluidTreeRoot.whole-tree-root .mini-chip .avatar{
+  width:23px!important;
+  height:23px!important;
+  min-width:23px!important;
+  flex:0 0 23px!important;
+  font-size:9px!important;
+  box-shadow:none!important;
+}
+#fluidTreeRoot.whole-tree-root .p-name,
+#fluidTreeRoot.whole-tree-root .mini-chip-name{
+  display:-webkit-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:26px!important;
+  max-height:29px!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  overflow-wrap:anywhere!important;
+  white-space:normal!important;
+  text-align:center!important;
+  text-overflow:clip!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  font-size:10.5px!important;
+  font-weight:800!important;
+  line-height:1.35!important;
+}
+#fluidTreeRoot.whole-tree-root .p-role,
+#fluidTreeRoot.whole-tree-root .p-contact,
+#fluidTreeRoot.whole-tree-root .mini-chip-meta{
   display:none!important;
 }
-@media(max-width:700px){
-  #fluidTreeRoot .smart-card-actions button{
-    width:15px!important;min-width:15px!important;height:15px!important;min-height:15px!important;
-    font-size:9px!important;
-  }
-  #fluidTreeRoot .person-card .smart-card-actions,
-  #fluidTreeRoot .mini-chip .smart-card-actions{gap:2px!important;margin-top:2px!important;}
+#fluidTreeRoot.whole-tree-root .mini-chip{
+  position:relative!important;
 }
-
-
-/* Quick icons are hidden by default and shown only while the clicked name is active. */
+#fluidTreeRoot.whole-tree-root .mini-chip-main{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:100%!important;
+  min-width:0!important;
+  text-align:center!important;
+}
+#fluidTreeRoot.whole-tree-root .mini-chip-count{
+  position:absolute!important;
+  top:3px!important;
+  right:3px!important;
+  padding:0 4px!important;
+  min-width:14px!important;
+  font-size:8px!important;
+  line-height:14px!important;
+  border-radius:8px!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card.root-style{
+  border-width:1.5px!important;
+  border-radius:14px!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card.me-highlight,
+#fluidTreeRoot.whole-tree-root .mini-chip.me-highlight{
+  box-shadow:0 0 0 2px rgba(230,200,137,.18)!important;
+}
+/* The SVG is the only connector layer; no decorative pseudo-stems remain. */
+#fluidTreeRoot.whole-tree-root .branch-node::before,
+#fluidTreeRoot.whole-tree-root .branch-node::after,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch::after,
+#fluidTreeRoot.whole-tree-root .branch-level::before,
+#fluidTreeRoot.whole-tree-root .whole-tree-branches::before,
+#fluidTreeRoot.whole-tree-root .children-stack::before,
+#fluidTreeRoot.whole-tree-root .person-card::before,
+#fluidTreeRoot.whole-tree-root .person-card::after,
+#fluidTreeRoot.whole-tree-root .mini-chip::before,
+#fluidTreeRoot.whole-tree-root .mini-chip::after{
+  content:none!important;
+  display:none!important;
+  border:0!important;
+  height:0!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg{
+  display:block!important;
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  z-index:1!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  filter:none!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo,
+#fluidTreeRoot.whole-tree-root .smart-connector-svg circle{
+  display:none!important;
+}
+#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
+  display:block!important;
+  fill:none!important;
+  stroke:#91a9ba!important;
+  stroke-width:1.35px!important;
+  opacity:.92!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  vector-effect:non-scaling-stroke!important;
+}
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{
+  z-index:2!important;
+}
+/* Action labels float below the selected card and never change card dimensions. */
 #fluidTreeRoot .person-card .smart-card-actions,
 #fluidTreeRoot .mini-chip .smart-card-actions{
   display:none!important;
   visibility:hidden!important;
   opacity:0!important;
   pointer-events:none!important;
+  position:absolute!important;
+  top:calc(100% + 3px)!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  z-index:40!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:max-content!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:3px!important;
+  border:1px solid #d7e2ed!important;
+  border-radius:8px!important;
+  background:#fff!important;
+  box-shadow:0 4px 12px rgba(15,35,55,.16)!important;
 }
 #fluidTreeRoot .person-card.card-actions-open .smart-card-actions,
 #fluidTreeRoot .person-card.actions-open .smart-card-actions,
@@ -3737,185 +3838,95 @@ body .children-stack{border-color:#a5c9eb!important}
   visibility:visible!important;
   opacity:1!important;
   pointer-events:auto!important;
-  align-items:center!important;
-  justify-content:center!important;
-  flex-direction:row!important;
-  flex-wrap:nowrap!important;
-  gap:3px!important;
-  width:max-content!important;
-  max-width:100%!important;
-  margin:3px auto 0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  position:relative!important;
-  z-index:8!important;
 }
 #fluidTreeRoot .smart-card-actions button{
-  display:inline-grid!important;
-  place-items:center!important;
-  width:16px!important;
-  min-width:16px!important;
-  height:16px!important;
-  min-height:16px!important;
-  padding:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:22px!important;
+  width:auto!important;
+  min-height:19px!important;
+  height:19px!important;
+  padding:1px 5px!important;
   margin:0!important;
-  border-radius:5px!important;
+  border-radius:6px!important;
+  font-size:9px!important;
   line-height:1!important;
-  font-size:10px!important;
-  font-weight:900!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+  box-shadow:none!important;
 }
-@media(max-width:700px){
-  #fluidTreeRoot .smart-card-actions button{
-    width:15px!important;min-width:15px!important;height:15px!important;min-height:15px!important;
-    font-size:9px!important;
-  }
-}
-
-/* Tiny Arabic text labels for add sibling / add child actions. */
-#fluidTreeRoot .smart-card-actions button{width:auto!important;min-width:0!important;height:16px!important;min-height:16px!important;padding:1px 5px!important;font-size:8px!important;line-height:1!important;white-space:nowrap!important;}
-@media(max-width:700px){#fluidTreeRoot .smart-card-actions button{height:15px!important;min-height:15px!important;padding:1px 4px!important;font-size:7px!important;}}
+#fluidTreeRoot .smart-action-edit{background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;}
 #fluidTreeRoot .smart-action-delete{background:#fff1f2!important;color:#be123c!important;border:1px solid #fecdd3!important;}
 #fluidTreeRoot .smart-action-sibling{background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;}
 #fluidTreeRoot .smart-action-child{background:#ccfbf1!important;color:#0f766e!important;border:1px solid #99f6e4!important;}
+#fluidTreeRoot .person-card .p-actions,
+#fluidTreeRoot .mini-chip .mini-chip-btns{display:none!important;}
 
-/* Tiny add-entry card in the same visual scale as tree member cards */
-#fluidTreeRoot .smart-inline-add-card{box-sizing:border-box!important;width:58px!important;min-width:58px!important;max-width:58px!important;padding:2px!important;margin:1px!important;gap:2px!important;border-radius:6px!important;border:1px solid #b8d5ef!important;background:linear-gradient(145deg,#fff,#eef6ff)!important;box-shadow:0 2px 5px #4777a51a!important;}
-#fluidTreeRoot .smart-inline-add-head{justify-content:center!important;gap:2px!important;}#fluidTreeRoot .smart-inline-add-head strong{display:none!important;}
-#fluidTreeRoot .smart-inline-add-mark{width:10px!important;height:10px!important;flex:0 0 10px!important;font-size:8px!important;border-radius:3px!important;}
-#fluidTreeRoot .smart-inline-add-close{width:10px!important;height:10px!important;min-height:10px!important;font-size:8px!important;line-height:9px!important;}
-#fluidTreeRoot .smart-inline-add-kind{grid-template-columns:1fr 1fr!important;gap:1px!important;}#fluidTreeRoot .smart-inline-add-kind button{font-size:0!important;min-height:13px!important;padding:1px!important;border-radius:3px!important;}
-#fluidTreeRoot .smart-inline-add-kind button[data-inline-add-kind="child"]::after{content:"↓";font-size:8px!important;}#fluidTreeRoot .smart-inline-add-kind button[data-inline-add-kind="sibling"]::after{content:"↔";font-size:8px!important;}
-#fluidTreeRoot .smart-inline-add-form{gap:2px!important;}#fluidTreeRoot .smart-inline-add-form input{height:17px!important;padding:1px 2px!important;font-size:7px!important;border-radius:3px!important;}
-#fluidTreeRoot .smart-inline-add-form input[name="inlineMemberPhone"],#fluidTreeRoot .smart-inline-add-form input[name="inlineMemberAddress"]{display:none!important;}
-#fluidTreeRoot .smart-inline-add-actions{grid-template-columns:1fr!important;gap:1px!important;}#fluidTreeRoot .smart-inline-add-actions button{min-height:14px!important;padding:1px!important;font-size:0!important;border-radius:3px!important;}
-#fluidTreeRoot .smart-inline-save::after{content:"✓";font-size:8px!important;}#fluidTreeRoot .smart-inline-cancel{display:none!important;}
-
-
-/* 2026-12-20: tighter vertical row spacing across the family tree */
-#fluidTreeRoot.whole-tree-root .branch-level{gap:2px!important;padding-top:5px!important;}
-#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:5px!important;gap:1px!important;}
-#fluidTreeRoot.whole-tree-root .children-stack .branch-level{gap:2px!important;padding-top:5px!important;}
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:6px!important;}
-#fluidTreeRoot.whole-tree-root{gap:7px!important;}
-.tree-root.compact-mode .children-stack{margin-top:1px!important;gap:1px!important;}
-@media(max-width:700px){
- #fluidTreeRoot.whole-tree-root .branch-level{gap:2px!important;padding-top:4px!important;}
- #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:4px!important;gap:1px!important;}
- #fluidTreeRoot.whole-tree-root .children-stack .branch-level{gap:2px!important;padding-top:4px!important;}
- #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:4px!important;}
- #fluidTreeRoot.whole-tree-root{gap:5px!important;}
-}
-
-
-/* 2026-12-20: tighter vertical spacing between family generations. */
-#fluidTreeRoot.whole-tree-root{gap:3px!important;row-gap:3px!important;}
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:3px!important;margin-top:0!important;}
-#fluidTreeRoot.whole-tree-root .branch-level{padding-top:3px!important;margin-top:0!important;}
-#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:3px!important;margin-top:0!important;gap:1px!important;}
-#fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:2px!important;gap:2px!important;}
-@media(max-width:700px){
-  #fluidTreeRoot.whole-tree-root{gap:2px!important;row-gap:2px!important;}
-  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:2px!important;}
-  #fluidTreeRoot.whole-tree-root .branch-level{padding-top:2px!important;}
-  #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:2px!important;gap:1px!important;}
-  #fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
-}
-
-
-/* 2026-12-20: ultra-tight 1px vertical spacing between tree generations. */
-#fluidTreeRoot.whole-tree-root{gap:1px!important;row-gap:1px!important;}
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:1px!important;margin-top:0!important;}
-#fluidTreeRoot.whole-tree-root .branch-level{padding-top:1px!important;margin-top:0!important;}
-#fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:1px!important;margin-top:0!important;gap:1px!important;}
-#fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
-@media(max-width:700px){
-  #fluidTreeRoot.whole-tree-root{gap:1px!important;row-gap:1px!important;}
-  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches{padding-top:1px!important;}
-  #fluidTreeRoot.whole-tree-root .branch-level{padding-top:1px!important;}
-  #fluidTreeRoot.whole-tree-root .branch-node > .children-stack{padding-top:1px!important;gap:1px!important;}
-  #fluidTreeRoot.whole-tree-root .children-stack .branch-level{padding-top:1px!important;gap:1px!important;}
-}
-
-
-/* 2026-12-20 Smart curve finish: fine gradient strokes, soft glow and quiet junctions. */
-#fluidTreeRoot.whole-tree-root .smart-connector-svg{
-  overflow:visible!important;
-  pointer-events:none!important;
-  filter:drop-shadow(0 1px 1.5px rgba(42,86,132,.10))!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{
-  fill:none!important;
-  stroke:#e8f4ff!important;
-  stroke-width:4.2!important;
-  opacity:.78!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
-  fill:none!important;
-  stroke-width:1.55!important;
-  opacity:.98!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source{
-  fill:#5796ef!important;stroke:#fff!important;stroke-width:1.15!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction{
-  fill:#19b9ad!important;stroke:#f7ffff!important;stroke-width:1.1!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{
-  fill:#8a83e8!important;stroke:#fff!important;stroke-width:1.05!important;
-}
-@media(max-width:700px){
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{stroke-width:3.4!important;opacity:.7!important;}
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.35!important;}
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-source,
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-junction,
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg circle.connector-endpoint{r:1.5;}
-}
-
-
-/* Clean connector layout: a small clear band for simple curved parent-child lines. */
-#fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches,
-#fluidTreeRoot.whole-tree-root .children-stack > .branch-level{
+/* Compact inline-add editor, kept readable and inside its branch. */
+#fluidTreeRoot .smart-inline-add-card{
+  box-sizing:border-box!important;
+  width:122px!important;
+  min-width:122px!important;
+  max-width:122px!important;
+  margin:2px auto!important;
+  padding:6px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:4px!important;
+  direction:rtl!important;
+  text-align:right!important;
+  color:#17324b!important;
+  background:#fff!important;
+  border:1px solid #9ac6df!important;
+  border-radius:9px!important;
+  box-shadow:0 3px 10px rgba(15,70,75,.12)!important;
   position:relative!important;
-  padding:10px 0 0!important;
-  margin:0!important;
-  overflow:visible!important;
+  z-index:25!important;
 }
-#fluidTreeRoot.whole-tree-root .branch-node > .children-stack,
-#fluidTreeRoot.whole-tree-root .children-stack{
-  padding:0!important;
-  margin:0!important;
-  overflow:visible!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg{
-  position:absolute!important;
-  left:0!important;
-  top:0!important;
-  overflow:visible!important;
-  pointer-events:none!important;
-  z-index:1!important;
-  filter:none!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-halo{display:none!important;}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{
-  display:block!important;
-  fill:none!important;
-  stroke:#83a9bd!important;
-  stroke-width:1.45px!important;
-  opacity:.92!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-#fluidTreeRoot.whole-tree-root .smart-connector-svg circle{display:none!important;}
-#fluidTreeRoot.whole-tree-root .person-card,
-#fluidTreeRoot.whole-tree-root .mini-chip{position:relative!important;z-index:2!important;}
+#fluidTreeRoot .smart-inline-add-head{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important;}
+#fluidTreeRoot .smart-inline-add-head strong{display:block!important;flex:1!important;font-size:9px!important;line-height:1.3!important;}
+#fluidTreeRoot .smart-inline-add-mark{width:16px!important;height:16px!important;flex:0 0 16px!important;font-size:11px!important;}
+#fluidTreeRoot .smart-inline-add-close{width:16px!important;height:16px!important;min-height:16px!important;padding:0!important;font-size:10px!important;}
+#fluidTreeRoot .smart-inline-add-kind{display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important;}
+#fluidTreeRoot .smart-inline-add-kind button{min-height:20px!important;padding:2px 4px!important;font-size:9px!important;border-radius:6px!important;}
+#fluidTreeRoot .smart-inline-add-kind button::after{content:none!important;display:none!important;}
+#fluidTreeRoot .smart-inline-add-form{display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;}
+#fluidTreeRoot .smart-inline-add-form input{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:24px!important;padding:3px 6px!important;font-size:9px!important;border-radius:6px!important;}
+#fluidTreeRoot .smart-inline-add-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important;}
+#fluidTreeRoot .smart-inline-add-actions button{min-height:21px!important;padding:3px!important;font-size:9px!important;border-radius:6px!important;}
+#fluidTreeRoot .smart-inline-save{background:#0f9f83!important;color:#fff!important;}
+#fluidTreeRoot .smart-inline-cancel{display:inline-flex!important;background:#eef2f7!important;color:#526579!important;}
+
+/* Mobile: same hierarchy, slightly narrower cards, no clipping or horizontal overlap. */
 @media(max-width:700px){
-  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .whole-tree-branches,
-  #fluidTreeRoot.whole-tree-root .children-stack > .branch-level{padding-top:10px!important;}
-  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.3px!important;}
+  #fluidTreeRoot.whole-tree-root{padding:4px 6px 16px!important;}
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch{
+    width:96px!important;min-width:96px!important;max-width:96px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-level{gap:4px!important;padding-top:9px!important;}
+  #fluidTreeRoot.whole-tree-root .terminal-sibling-group,
+  #fluidTreeRoot.whole-tree-root .branch-sibling-row{gap:4px!important;}
+  #fluidTreeRoot.whole-tree-root .branch-node{
+    flex-basis:82px!important;width:82px!important;min-width:82px!important;max-width:82px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .branch-node > .person-card,
+  #fluidTreeRoot.whole-tree-root .branch-node > .mini-chip{
+    width:76px!important;min-width:76px!important;max-width:76px!important;
+    min-height:62px!important;padding:5px 4px 6px!important;
+  }
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .person-card,
+  #fluidTreeRoot.whole-tree-root > .whole-tree-branch > .mini-chip{
+    width:90px!important;min-width:90px!important;max-width:90px!important;
+    min-height:70px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .person-card .avatar,
+  #fluidTreeRoot.whole-tree-root .mini-chip .avatar{
+    width:21px!important;height:21px!important;min-width:21px!important;flex-basis:21px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .p-name,
+  #fluidTreeRoot.whole-tree-root .mini-chip-name{
+    font-size:10px!important;min-height:25px!important;
+  }
+  #fluidTreeRoot.whole-tree-root .smart-connector-svg path.connector-line{stroke-width:1.2px!important;}
 }
