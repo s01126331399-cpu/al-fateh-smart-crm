@@ -125,6 +125,10 @@ const LINEAGE_77 = window.LINEAGE_77;
       const changeClass = recentChangeClass(m.name); 
       const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
 
+      // Main whole-tree cards omit avatar markup entirely; other views retain their icons.
+      const hideTreeAvatar = !!document.getElementById('fluidTreeRoot')?.classList.contains('whole-tree-root');
+      const avatarHtml = hideTreeAvatar ? '' : '<div class="avatar ' + colorClass + '">' + esc(initials(m.name)) + '</div>';
+
       const hasPhone = m.phone && m.phone.trim();
       const hasAddr = m.address && m.address.trim();
 
@@ -137,7 +141,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         return `
           <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}${changeClass}">
             <div class="mini-chip-main" ${clickAttr} title="${esc(m.name)}">
-              <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
+              ${hideTreeAvatar ? "" : avatarHtml}
               <div style="min-width:0; flex:1 1 auto;">
                 <div class="mini-chip-name">${esc(displayName)}</div>
                 ${metaParts.length ? `<div class="mini-chip-meta">${esc(metaParts.join(' · '))}</div>` : ''}
@@ -156,7 +160,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       return `
         <div class="person-card ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
           <div class="person-head" ${isRoot ? 'style="justify-content:center;"' : ''}>
-            <div class="avatar ${colorClass}">${esc(initials(m.name))}</div>
+            ${hideTreeAvatar ? "" : avatarHtml}
             <div style="text-align:right; min-width:0;">
               <div class="p-name" title="${esc(m.name)}">${esc(getFirstNameOnly(m.name))}</div>
           ${quickActions(m.id)}
@@ -317,6 +321,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const root = document.getElementById('fluidTreeRoot');
       if (!root || !root.classList.contains('whole-tree-root')) return;
 
+      const SVG_NS = 'http://www.w3.org/2000/svg';
       root.querySelectorAll('.whole-tree-branches, .branch-level').forEach(level => {
         const groups = [...level.children].filter(el =>
           el.classList.contains('branch-node') ||
@@ -324,25 +329,28 @@ const LINEAGE_77 = window.LINEAGE_77;
           el.classList.contains('terminal-sibling-group') ||
           el.classList.contains('branch-sibling-row')
         );
-        const nodes = groups.flatMap(group =>
-          group.classList.contains('terminal-sibling-group') || group.classList.contains('branch-sibling-row')
-            ? [...group.children].filter(child => child.classList.contains('branch-node') || child.classList.contains('whole-tree-branch'))
-            : [group]
-        ).filter(node => node.querySelector(':scope > .person-card, :scope > .mini-chip'));
+        const nodes = groups.flatMap(group => {
+          if (group.classList.contains('terminal-sibling-group') || group.classList.contains('branch-sibling-row')) {
+            return [...group.children].filter(child =>
+              child.classList.contains('branch-node') || child.classList.contains('whole-tree-branch')
+            );
+          }
+          return [group];
+        }).filter(node => node.querySelector(':scope > .person-card, :scope > .mini-chip'));
 
-        level.querySelectorAll(':scope > .smart-connector-svg, :scope > .smart-connector-layer').forEach(el => el.remove());
-        if (!nodes.length || !level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) return;
+        level.querySelectorAll(':scope > .smart-connector-vector').forEach(el => el.remove());
+        if (!nodes.length || !level.getClientRects().length) return;
 
         const bounds = level.getBoundingClientRect();
         const layoutWidth = level.offsetWidth;
         const layoutHeight = level.offsetHeight;
         if (!bounds.width || !bounds.height || !layoutWidth || !layoutHeight) return;
 
-        // Convert viewport coordinates back into this level's local CSS pixels.
-        // This is essential because #radialInner uses CSS zoom for tree fitting.
+        // Map viewport-space card centers to this level's local CSS pixel coordinates,
+        // accounting for smart zoom and any scaled ancestor.
         const scaleX = bounds.width / layoutWidth;
         const scaleY = bounds.height / layoutHeight;
-        if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) return;
+        if (!(scaleX > 0) || !(scaleY > 0)) return;
 
         const cards = nodes.map(node => {
           const card = node.querySelector(':scope > .person-card, :scope > .mini-chip');
@@ -353,50 +361,48 @@ const LINEAGE_77 = window.LINEAGE_77;
             top: (rect.top - bounds.top) / scaleY,
             bottom: (rect.bottom - bounds.top) / scaleY
           };
-        }).filter(point =>
-          point && Number.isFinite(point.x) && Number.isFinite(point.top) && Number.isFinite(point.bottom)
-        );
-
+        }).filter(Boolean);
         if (!cards.length) return;
 
-        // The rail spans the exact centers of the leftmost and rightmost child cards.
         const minX = Math.min(...cards.map(point => point.x));
         const maxX = Math.max(...cards.map(point => point.x));
         const railY = Math.max(0, Math.min(...cards.map(point => point.top)) - 3);
-        const layer = document.createElement('div');
-        layer.className = 'smart-connector-layer';
-        layer.setAttribute('aria-hidden', 'true');
 
-        const addSegment = (x1, y1, x2, y2, type) => {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.classList.add('smart-connector-vector');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        svg.setAttribute('width', String(layoutWidth));
+        svg.setAttribute('height', String(layoutHeight));
+        svg.setAttribute('viewBox', `0 0 ${layoutWidth} ${layoutHeight}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+
+        const addLine = (x1, y1, x2, y2) => {
           if (![x1, y1, x2, y2].every(Number.isFinite)) return;
-          const segment = document.createElement('div');
-          segment.className = 'smart-connector-segment ' + type;
-          if (Math.abs(x2 - x1) < 0.01) {
-            segment.style.left = (x1 - 1) + 'px';
-            segment.style.top = Math.min(y1, y2) + 'px';
-            segment.style.height = Math.max(0, Math.abs(y2 - y1)) + 'px';
-          } else {
-            segment.style.left = Math.min(x1, x2) + 'px';
-            segment.style.top = (y1 - 1) + 'px';
-            segment.style.width = Math.max(0, Math.abs(x2 - x1)) + 'px';
-          }
-          layer.appendChild(segment);
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('x1', String(x1));
+          line.setAttribute('y1', String(y1));
+          line.setAttribute('x2', String(x2));
+          line.setAttribute('y2', String(y2));
+          line.setAttribute('stroke', '#5c8aa3');
+          line.setAttribute('stroke-width', '2');
+          line.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(line);
         };
 
-        const parentNode = level.parentElement && level.parentElement.closest('.branch-node, .whole-tree-branch');
-        const parentCard = parentNode && parentNode.querySelector(':scope > .person-card, :scope > .mini-chip');
+        const parentNode = level.parentElement?.closest('.branch-node, .whole-tree-branch');
+        const parentCard = parentNode?.querySelector(':scope > .person-card, :scope > .mini-chip');
         if (parentCard) {
-          const parentRect = parentCard.getBoundingClientRect();
-          const parentX = (parentRect.left + parentRect.width / 2 - bounds.left) / scaleX;
-          const parentBottom = (parentRect.bottom - bounds.top) / scaleY;
-          addSegment(parentX, parentBottom, parentX, railY, 'connector-parent');
+          const rect = parentCard.getBoundingClientRect();
+          const parentX = (rect.left + rect.width / 2 - bounds.left) / scaleX;
+          const parentBottom = (rect.bottom - bounds.top) / scaleY;
+          addLine(parentX, parentBottom, parentX, railY);
         }
 
-        if (cards.length > 1) addSegment(minX, railY, maxX, railY, 'connector-rail');
-
-        // Draw one vertical drop for every child, including terminal/grouped siblings.
-        cards.forEach(point => addSegment(point.x, railY, point.x, point.top, 'connector-child'));
-        level.prepend(layer);
+        if (cards.length > 1) addLine(minX, railY, maxX, railY);
+        // Every visible child receives its own drop line, including the outermost/leaf cards.
+        cards.forEach(point => addLine(point.x, railY, point.x, point.top));
+        level.prepend(svg);
       });
     }
 
@@ -404,25 +410,18 @@ const LINEAGE_77 = window.LINEAGE_77;
     function drawSmartConnectors() {
       clearTimeout(connectorDrawTimer);
       connectorDrawTimer = setTimeout(() => {
-        if (connectorDrawRaf) cancelAnimationFrame(connectorDrawRaf);
-
         const drawAfterLayoutAndFonts = () => {
           if (connectorDrawRaf) cancelAnimationFrame(connectorDrawRaf);
           connectorDrawRaf = requestAnimationFrame(() => {
-            // A second frame ensures alignment/collision styles have reached layout.
             connectorDrawRaf = requestAnimationFrame(() => {
               connectorDrawRaf = 0;
               drawSmartConnectorsNow();
             });
           });
         };
-
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(drawAfterLayoutAndFonts, drawAfterLayoutAndFonts);
-        } else {
-          drawAfterLayoutAndFonts();
-        }
-      }, 100);
+        if (document.fonts?.ready) document.fonts.ready.then(drawAfterLayoutAndFonts, drawAfterLayoutAndFonts);
+        else drawAfterLayoutAndFonts();
+      }, 240);
     }
     window.drawSmartConnectors = drawSmartConnectors;
 
