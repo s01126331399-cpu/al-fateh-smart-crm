@@ -41,13 +41,14 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         path.push(current);
         current = current.parentId ? byId.get(current.parentId) : null;
       }
-      return path.reverse();
+      // Keep the path in display/search order: selected person, father, then ancestors.
+      return path;
     }
 
     function scoreOnboardingMember(member, queryTokens, byId) {
       const path = getOnboardingSearchPath(member, byId);
       const ownWords = normalizeOnboardingSearch(member.name).split(' ').filter(Boolean);
-      const ancestorWords = path.slice(0, -1)
+      const ancestorWords = path.slice(1)
         .flatMap(person => normalizeOnboardingSearch(person.name).split(' ').filter(Boolean));
       let score = 0;
 
@@ -79,10 +80,11 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         chain.push(cleanOnboardingText(current.name) || '—');
         current = current.parentId ? byId.get(current.parentId) : null;
       }
-      return chain.slice(0, 6).map((name, index) =>
-        (index ? '<bdi class="ob-lineage-arrow" dir="ltr" aria-hidden="true">←</bdi>' : '') +
-        '<bdi class="ob-lineage-part" dir="rtl" lang="ar">' + esc(name) + '</bdi>'
-      ).join('');
+      // Keep one isolated RTL phrase so the first item (the selected person)
+      // is always placed at the right edge, followed by father and ancestors to the left.
+      return '<bdi class="ob-lineage-chain" dir="rtl" lang="ar">' +
+        esc(chain.slice(0, 6).join(' ← ')) +
+        '</bdi>';
     }
 
     function showOnboarding() {
