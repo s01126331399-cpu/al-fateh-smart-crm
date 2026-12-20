@@ -4526,3 +4526,29 @@ body .children-stack{border-color:#a5c9eb!important}
   justify-content: flex-start !important;
   gap: 4px !important;
 }
+
+
+/* Five-field ancestry order: member first at the right, followed by father and ancestors. */
+#onboardOverlay #obMatches .ob-match-lineage-flow,
+#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  direction: rtl !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+  width: 100% !important;
+}
+#onboardOverlay #obMatches .ob-match-lineage-flow > .ob-lineage-part,
+#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow > .ob-lineage-part {
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-align: right !important;
+}
+#onboardOverlay #obMatches .ob-match-lineage-flow > .ob-lineage-arrow,
+#onboardOverlay #obSelectedTxt .ob-selected-lineage-flow > .ob-lineage-arrow {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+}
