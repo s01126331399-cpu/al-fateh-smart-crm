@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b2e57" />
   <link rel="icon" type="image/webp" href="assets/fazara-logo.webp" />
 
-  <link rel="stylesheet" href="style.css?v=20261220-search-rtl-hard3" />
+  <link rel="stylesheet" href="style.css?v=20261220-ob-search-rtl-bidi1" />
 </head>
 <body>
 
@@ -430,9 +430,9 @@
           <input id="obName4" type="text" placeholder="الرابع" autocomplete="off" />
           <input id="obName5" type="text" placeholder="الخامس" autocomplete="off" />
         </div>
-        <div id="obMatches" class="ob-matches hidden"></div>
-        <div id="obSelectedWrap" class="ob-selected-chip hidden">
-          <span id="obSelectedTxt"></span>
+        <div id="obMatches" class="ob-matches hidden" dir="rtl"></div>
+        <div id="obSelectedWrap" class="ob-selected-chip hidden" dir="rtl">
+          <span id="obSelectedTxt" dir="rtl"></span>
           <button type="button" id="obClearSel" style="background:transparent;border:none;color:#fda4af;padding:0;font-size:12px;">تغيير</button>
         </div>
       </div>
@@ -440,9 +440,9 @@
       <div class="form-group" id="obParentGroup">
         <label>اسم والدك في الشجرة (إذا لم يكن اسمك موجودًا)</label>
         <input id="obParentSearch" type="text" placeholder="ابحث عن اسم والدك لاختياره..." autocomplete="off" />
-        <div id="obParentMatches" class="ob-matches hidden"></div>
-        <div id="obParentSelectedWrap" class="ob-selected-chip hidden">
-          <span id="obParentSelectedTxt"></span>
+        <div id="obParentMatches" class="ob-matches hidden" dir="rtl"></div>
+        <div id="obParentSelectedWrap" class="ob-selected-chip hidden" dir="rtl">
+          <span id="obParentSelectedTxt" dir="rtl"></span>
           <button type="button" id="obClearParent" style="background:transparent;border:none;color:#fda4af;padding:0;font-size:12px;">تغيير</button>
         </div>
       </div>
@@ -465,7 +465,7 @@
     </div>
   </div>
 
-  <script src="tree-onboarding.js?v=20261219-lineage-picker2"></script>
+  <script src="tree-onboarding.js?v=20261220-ob-search-rtl-bidi1"></script>
 
 
   <script src="tree-inline-actions.js"></script>
