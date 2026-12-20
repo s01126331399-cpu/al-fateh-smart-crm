@@ -274,7 +274,7 @@ AQ|أنتاركتيكا|672|🇦🇶`;
     return String(value || '')
       .toLocaleLowerCase('ar')
       .normalize('NFKD')
-      .replace(/\\p{M}/gu, '')
+      .replace(/\p{M}/gu, '')
       .replace(/[أإآ]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
