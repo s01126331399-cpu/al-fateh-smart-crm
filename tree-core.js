@@ -327,6 +327,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             : [group]
         );
 
+        if (!level.offsetWidth || !level.offsetHeight || !level.getClientRects().length) return;
         let svg = level.querySelector(':scope > .smart-connector-svg');
         if (!svg) {
           svg = document.createElementNS(NS, 'svg');
@@ -364,9 +365,6 @@ const LINEAGE_77 = window.LINEAGE_77;
         svg.setAttribute('height', height);
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.setAttribute('preserveAspectRatio', 'none');
-        const signature = width + ':' + height + ':' + d;
-        if (svg.dataset.signature === signature) return;
-        svg.dataset.signature = signature;
         svg.innerHTML = '';
 
         // One restrained cool-blue line; no glow, beads, or decorative clutter.
@@ -393,6 +391,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         }
         path.setAttribute('class', 'connector-line');
         path.setAttribute('d', d);
+        svg.dataset.signature = width + ':' + height + ':' + points.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(';');
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', '#83a9bd');
         path.setAttribute('stroke-width', '1.45');
