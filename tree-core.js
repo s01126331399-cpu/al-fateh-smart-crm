@@ -401,10 +401,10 @@ const LINEAGE_77 = window.LINEAGE_77;
         <div class="children-stack" ${open?'':'hidden'}>
           ${renderKinshipBranchLevel(person.id, context, nextAncestry, generation)}
         </div>` : '';
-      const generationTone = ((generation - 1) % 8) + 1;
+      const generationTone = ((generation - 2) % 8) + 1;
       return `
         <div class="branch-node gen-tone-${generationTone} ${children.length?'has-descendants':'terminal-sibling'} ${isSelected?'kinship-current-person':''}"
-             data-generation="${generation}" data-layout-generation="${generation}" data-tree-member="${esc(person.id)}">
+             data-generation="${generation - 1}" data-layout-generation="${generation}" data-tree-member="${esc(person.id)}">
           ${card}${childrenHtml}
         </div>`;
     }
