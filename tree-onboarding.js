@@ -22,7 +22,16 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
       return `<span class="ob-selected-label" dir="rtl">${esc(label)}</span><bdi class="ob-selected-lineage" dir="rtl">${lineage}</bdi><span class="ob-selected-separator" aria-hidden="true">·</span><bdi class="ob-selected-id" dir="ltr">#${memberId}</bdi>`;
     }
 
-    // Render ancestry as separate RTL-isolated names; flex RTL keeps the first ancestor at the right edge.
+    // Remove only invisible Unicode direction controls from displayed text.
+    function cleanOnboardingText(value) {
+      return Array.from(String(value || '')).filter(ch => {
+        const cp = ch.codePointAt(0);
+        return cp !== 0x061c && cp !== 0x200e && cp !== 0x200f &&
+          !(cp >= 0x202a && cp <= 0x202e) && !(cp >= 0x2066 && cp <= 0x2069);
+      }).join('').trim();
+    }
+
+    // Render ancestry as separate RTL-isolated names; the first ancestor starts at the right edge.
     function onboardingLineageMarkup(member) {
       const byId = new Map(members.map(item => [item.id, item]));
       const chain = [];
@@ -30,7 +39,7 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
       const seen = new Set();
       while (current && !seen.has(current.id) && chain.length < 40) {
         seen.add(current.id);
-        chain.push(String(current.name || '—').replace(/[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]/g, '').trim());
+        chain.push(cleanOnboardingText(current.name) || '—');
         current = current.parentId ? byId.get(current.parentId) : null;
       }
       return chain.reverse().slice(-6).map((name, index) =>
@@ -144,9 +153,9 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         obPMatches.innerHTML = hits.map(h => {
           const lineageMarkup = onboardingLineageMarkup(h);
           // Strip stray Unicode bidi controls from stored names before displaying them.
-          const displayName = String(h.name || '').replace(/[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]/g, '').trim();
+          const displayName = cleanOnboardingText(h.name);
           const shortName = displayName.length > 26 ? displayName.slice(0, 26) + '…' : displayName;
-          return `<div class="ob-match" dir="rtl" data-ob-parent="${h.id}"><div class="ob-match-name-wrap" dir="rtl"><bdi class="ob-match-name" dir="rtl" lang="ar">${esc(shortName)}</bdi></div><span class="ob-match-meta" dir="rtl"><span class="ob-match-lineage ob-match-lineage-flow" dir="rtl">${lineageMarkup}</span><span class="ob-match-separator" aria-hidden="true">·</span><bdi class="ob-match-id" dir="ltr">#${esc(String(h.id).slice(-6))}</bdi></span></div>`;
+          return `<div class="ob-match" dir="rtl" data-ob-parent="${h.id}"><div class="ob-match-name-wrap" dir="rtl"><bdi class="ob-match-name" dir="rtl" lang="ar">${esc(shortName)}</bdi></div><div class="ob-match-meta ob-parent-match-meta" dir="rtl"><div class="ob-match-lineage ob-match-lineage-flow" dir="rtl">${lineageMarkup}</div><div class="ob-match-id-line" dir="rtl"><span class="ob-match-separator" aria-hidden="true">·</span><bdi class="ob-match-id" dir="ltr">#${esc(String(h.id).slice(-6))}</bdi></div></div></div>`;
         }).join('');
         obPMatches.classList.remove('hidden');
       });
