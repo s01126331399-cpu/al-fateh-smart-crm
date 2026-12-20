@@ -355,7 +355,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         const minX = Math.min(...points.map(p => p.x));
         const maxX = Math.max(...points.map(p => p.x));
         const railY = 6;
-        const endY = Math.min(...points.map(p => Math.max(railY + 2, p.y - 0.8)));
+        const endY = Math.max(...points.map(p => Math.max(railY + 2, p.y - 0.8)));
         const height = Math.max(10, endY + 2);
 
         svg.setAttribute('width', width);
