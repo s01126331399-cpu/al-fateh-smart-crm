@@ -244,7 +244,6 @@ YE|اليمن|967|🇾🇪
 ZM|زامبيا|260|🇿🇲
 ZW|زيمبابوي|263|🇿🇼
 XK|كوسوفو|383|🇽🇰
-GG|غيرنزي|44|🇬🇬
 BQ|الجزر الكاريبية الهولندية|599|🇧🇶
 AQ|أنتاركتيكا|672|🇦🇶`;
   const COUNTRIES = COUNTRY_ROWS.split(/\n/).map(row => {
@@ -252,7 +251,12 @@ AQ|أنتاركتيكا|672|🇦🇶`;
     return { iso, name, dial, flag };
   });
   const BY_ISO = new Map(COUNTRIES.map(country => [country.iso, country]));
-  const SORTED_BY_PREFIX = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
+  const PREFIX_PRIORITY = ['EG','US','GB','RU','AU','IT','NO','FI','FR','NL','CA'];
+  const PREFIX_RANK = new Map(PREFIX_PRIORITY.map((iso, index) => [iso, index]));
+  const SORTED_BY_PREFIX = [...COUNTRIES].sort((a, b) =>
+    (b.dial.length - a.dial.length) ||
+    ((PREFIX_RANK.get(a.iso) ?? 999) - (PREFIX_RANK.get(b.iso) ?? 999))
+  );
 
   function findCountryByInternationalDigits(digits) {
     return SORTED_BY_PREFIX.find(country => digits.startsWith(country.dial)) || null;
