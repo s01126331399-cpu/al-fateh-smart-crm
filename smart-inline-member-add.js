@@ -94,7 +94,7 @@
       </div>
       <form class="smart-inline-add-form">
         <input name="inlineMemberName" type="text" maxlength="60" autocomplete="off" placeholder="اسم الابن الجديد" required />
-        <input name="inlineMemberPhone" type="tel" maxlength="25" autocomplete="off" placeholder="010xxxxxxxx — كود +20 تلقائيًا" />
+        <input name="inlineMemberPhone" type="tel" maxlength="25" autocomplete="off" placeholder="أدخل الرقم المحلي" />
         <input name="inlineMemberAddress" type="text" maxlength="100" autocomplete="off" placeholder="القرية / العنوان (اختياري)" />
         <div class="smart-inline-add-actions">
           <button type="submit" class="smart-inline-save">حفظ الفرد ✓</button>
