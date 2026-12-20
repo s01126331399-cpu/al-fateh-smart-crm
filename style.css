@@ -4699,3 +4699,31 @@ body .children-stack{border-color:#a5c9eb!important}
   #fluidTreeRoot .kinship-children{gap:1px!important;margin-top:4px!important;padding-top:4px!important}
   #fluidTreeRoot .kinship-children:after{top:-4px!important;height:4px!important}
 }
+
+
+/* Kinship view deliberately reuses the main tree's branch-node / branch-level layout. */
+#fluidTreeRoot.kinship-focus-root{align-items:center!important;justify-content:flex-start!important}
+#fluidTreeRoot.kinship-focus-root .kinship-family-panel{width:min(1240px,96%)!important;max-width:1240px!important;min-width:0!important;flex:0 0 auto!important}
+#fluidTreeRoot.kinship-focus-root>.kinship-root-branch{width:max-content!important;max-width:none!important;min-width:74px!important;display:flex!important;flex-direction:column!important;align-items:center!important}
+#fluidTreeRoot.kinship-focus-root .kinship-tree-card{position:relative!important}
+#fluidTreeRoot.kinship-focus-root .kinship-selected-card{border:1.5px solid var(--gold-bright)!important;box-shadow:0 0 0 2px rgba(230,200,137,.25)!important}
+#fluidTreeRoot.kinship-focus-root .kinship-selected-card .p-name{color:var(--gold-bright)!important}
+#fluidTreeRoot.kinship-focus-root .kinship-toggle{
+  position:absolute!important;top:-5px!important;right:-5px!important;z-index:5!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;
+  padding:0!important;border:1px solid #0f766e!important;border-radius:50%!important;
+  background:#d1fae5!important;color:#065f46!important;font-size:9px!important;
+  font-weight:900!important;line-height:9px!important;cursor:pointer!important;
+}
+#fluidTreeRoot.kinship-focus-root .kinship-family-note{flex:0 0 auto!important;max-width:1240px!important;width:96%!important}
+#fluidTreeRoot.kinship-focus-root .whole-tree-branches,
+#fluidTreeRoot.kinship-focus-root .branch-level{justify-content:center!important;align-items:flex-start!important}
+#fluidTreeRoot.kinship-focus-root .branch-node{flex-direction:column!important;align-items:center!important}
+#fluidTreeRoot.kinship-focus-root .children-stack[hidden]{display:none!important}
+@media(max-width:700px){
+  #fluidTreeRoot.kinship-focus-root>.kinship-root-branch{min-width:64px!important}
+  #fluidTreeRoot.kinship-focus-root .kinship-family-panel,
+  #fluidTreeRoot.kinship-focus-root .kinship-family-note{width:100%!important}
+  #fluidTreeRoot.kinship-focus-root .kinship-toggle{width:9px!important;height:9px!important;min-width:9px!important;min-height:9px!important;right:-4px!important;top:-4px!important;font-size:8px!important}
+}
