@@ -610,6 +610,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     function renderLineage() {
       const q = document.getElementById('lineageSearch').value.trim();
       const grid = document.getElementById('lineageGrid');
+      if (grid) grid.setAttribute('dir', 'rtl');
       const list = LINEAGE_77.filter(x => {
         if (lineageFilter !== 'all' && x.tier !== lineageFilter) return false;
         return !q || x.name.includes(q) || x.note.includes(q);
@@ -632,6 +633,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     function renderDirectory() {
       const q = document.getElementById('dirSearch').value.trim();
       const grid = document.getElementById('directoryGrid');
+      if (grid) grid.setAttribute('dir', 'rtl');
       const list = members.filter(m => !q || (m.name + ' ' + m.phone + ' ' + m.address + ' ' + m.role).includes(q));
       grid.innerHTML = list.map((m, idx) => {
         const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
@@ -810,15 +812,19 @@ const LINEAGE_77 = window.LINEAGE_77;
         .slice(0, 15);
 
       searchResultsBox.innerHTML = scored.length ? scored.map(({ member }) => {
-        const lineage = buildPathUp(member.id, byId).map(person => singleCardName(person.name)).reverse().join(' ← ');
+        const lineageNames = buildPathUp(member.id, byId).map(person => singleCardName(person.name)).reverse();
+        const lineageMarkup = lineageNames.map((name, index) =>
+          (index ? '<span class="tree-search-lineage-arrow" dir="ltr" aria-hidden="true">←</span>' : '') +
+          '<bdi class="tree-search-lineage-part" dir="rtl" lang="ar">' + esc(name) + '</bdi>'
+        ).join('');
         const meta = [member.phone, member.address].filter(Boolean).join(' · ');
         return `<button type="button" dir="rtl" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
-          <span dir="rtl" class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</span>
-          <small dir="rtl">${esc(lineage || member.role || 'فرد في القبيلة')}</small>
-          ${meta ? `<small dir="rtl" class="unified-search-meta">${esc(meta)}</small>` : ''}
-          <small dir="rtl">فتح مكانه في الشجرة · #${esc(String(member.id).slice(-6))}</small>
+          <bdi dir="rtl" lang="ar" class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</bdi>
+          <span class="tree-search-lineage" dir="rtl">${lineageMarkup || '<bdi dir="rtl">' + esc(member.role || 'فرد في القبيلة') + '</bdi>'}</span>
+          ${meta ? `<span dir="auto" class="unified-search-meta">${esc(meta)}</span>` : ''}
+          <span class="tree-search-action" dir="rtl">فتح مكانه في الشجرة · <bdi dir="ltr">#${esc(String(member.id).slice(-6))}</bdi></span>
         </button>`;
-      }).join('') : '<div class="tree-search-empty">لا توجد نتائج مطابقة؛ جرّب جزءًا من الاسم أو اسم الأب أو الجد أو رقم الهاتف</div>';
+      }).join('') : '<div class="tree-search-empty" dir="rtl">لا توجد نتائج مطابقة؛ جرّب جزءًا من الاسم أو اسم الأب أو الجد أو رقم الهاتف</div>';
 
       setSearchResultsVisible(true);
     }
@@ -835,6 +841,9 @@ const LINEAGE_77 = window.LINEAGE_77;
       if (lineageDisplay) {
         lineageDisplay.classList.remove('hidden');
         lineageDisplay.textContent = lineageText;
+        lineageDisplay.setAttribute('dir', 'rtl');
+        lineageDisplay.style.setProperty('direction', 'rtl', 'important');
+        lineageDisplay.style.setProperty('text-align', 'right', 'important');
         lineageDisplay.title = lineageText;
       }
 
@@ -908,8 +917,16 @@ const LINEAGE_77 = window.LINEAGE_77;
       });
     }
 
-    document.getElementById('lineageSearch').addEventListener('input', renderLineage);
-    document.getElementById('dirSearch').addEventListener('input', renderDirectory);
+    ['lineageSearch', 'dirSearch'].forEach(id => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.setAttribute('dir', 'rtl');
+      input.style.setProperty('direction', 'rtl', 'important');
+      input.style.setProperty('text-align', 'right', 'important');
+      input.addEventListener('input', id === 'lineageSearch' ? renderLineage : renderDirectory);
+    });
+    document.getElementById('lineageGrid')?.setAttribute('dir', 'rtl');
+    document.getElementById('directoryGrid')?.setAttribute('dir', 'rtl');
     document.querySelectorAll('.lfilter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         lineageFilter = btn.getAttribute('data-lfilter');
