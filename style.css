@@ -4076,3 +4076,22 @@ body .children-stack{border-color:#a5c9eb!important}
   line-height:1.25!important;
   white-space:nowrap!important;
 }
+
+
+/* 2026-12-20: vector connector overlay; exact child-card center positions. */
+#fluidTreeRoot.whole-tree-root .smart-connector-vector{
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  z-index:1!important;
+}
+#fluidTreeRoot.whole-tree-root .branch-node,
+#fluidTreeRoot.whole-tree-root .whole-tree-branch,
+#fluidTreeRoot.whole-tree-root .person-card,
+#fluidTreeRoot.whole-tree-root .mini-chip{position:relative;z-index:2;}
