@@ -78,6 +78,11 @@
         stage.scrollTop = Math.max(0, Math.min(maxTop, stage.scrollTop + desiredY - clientY));
         requestAnimationFrame(() => {
           if (typeof drawSmartConnectors === 'function') drawSmartConnectors();
+
+          // Re-run generation alignment and sibling collision spacing after every zoom/fit.
+          // The tree's measured geometry changes when fitWholeTreeOnScreen adjusts CSS zoom.
+          if (typeof window.alignTreeGenerations === 'function') window.alignTreeGenerations();
+          if (typeof window.resolveTreeCellCollisions === 'function') window.resolveTreeCellCollisions();
         });
       });
     }
