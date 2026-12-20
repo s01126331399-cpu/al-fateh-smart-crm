@@ -357,6 +357,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           <div class="person-head" style="justify-content:center;">
             <div style="min-width:0;text-align:center;">
               <div class="p-name" data-focus="${esc(person.id)}" title="${esc(person.name)}">${esc(singleCardName(person.name))}</div>
+              <div class="kinship-relation-label">${esc(relation || (isRoot ? 'الأصل المشترك' : 'من العائلة'))}</div>
             </div>
           </div>
         </div>`;
@@ -383,14 +384,14 @@ const LINEAGE_77 = window.LINEAGE_77;
       else if (ancestorIndex !== undefined) {
         const distance = context.pathUp.length - 1 - ancestorIndex;
         relation = distance === 2 ? 'الجد' : (distance === 1 ? 'الأب' : 'جد أعلى');
-      } else if (context.uncleIds.has(person.id)) relation = 'عم';
-      else if (context.siblingIds.has(person.id)) relation = 'أخ';
-      else if (descendantDepth === 1) relation = 'ابن';
+      } else if (descendantDepth === 1) relation = 'ابن';
       else if (descendantDepth === 2) relation = 'حفيد';
       else if (descendantDepth === 3) relation = 'حفيد الحفيد';
       else if (descendantDepth > 3) relation = 'من الذرية';
-      else if (context.uncleIds.has(currentBranchId)) relation = depth === 2 ? 'ابن العم' : 'من فرع العم';
-      else if (context.siblingIds.has(currentBranchId)) relation = 'من فرع الإخوة';
+      else if (context.uncleIds.has(person.id)) relation = 'عم';
+      else if (context.siblingIds.has(person.id)) relation = 'أخ';
+      else if (context.uncleIds.has(currentBranchId)) relation = depth === 2 ? 'ابن العم' : 'من ذرية فرع العم';
+      else if (context.siblingIds.has(currentBranchId)) relation = 'ابن الأخ';
 
       // Show two additional descendant generations by default, while keeping
       // distant branches collapsible for large families.
@@ -399,7 +400,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const card = renderKinshipCard(person, context, relation, children.length > 0, open, false);
       const childrenHtml = children.length ? `
         <div class="children-stack" ${open?'':'hidden'}>
-          ${renderKinshipBranchLevel(person.id, context, nextAncestry, generation)}
+          ${renderKinshipBranchLevel(person.id, context, nextAncestry, generation, currentBranchId)}
         </div>` : '';
       const generationTone = ((generation - 2) % 8) + 1;
       return `
@@ -409,7 +410,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         </div>`;
     }
 
-    function renderKinshipBranchLevel(parentId, context, ancestry, parentGeneration) {
+    function renderKinshipBranchLevel(parentId, context, ancestry, parentGeneration, lineageRootId = parentId) {
       const children = context.childrenMap.get(parentId) || [];
       if (!children.length) return '';
       const branchChildren = [];
@@ -420,7 +421,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       });
       const generation = parentGeneration + 1;
       const renderNode = person => renderKinshipBranchNode(
-        person, context, generation, new Set(ancestry), parentId
+        person, context, generation, new Set(ancestry), lineageRootId
       );
       const terminalHtml = terminalChildren.length
         ? `<div class="terminal-sibling-group">${terminalChildren.map(renderNode).join('')}</div>`
@@ -476,8 +477,8 @@ const LINEAGE_77 = window.LINEAGE_77;
       const headingHtml = `
         <section class="kinship-family-panel" dir="rtl" aria-label="شجرة العائلة حول الشخص المحدد">
           <div class="kinship-panel-head">
-            <div><h3>شجرة العائلة والأقارب</h3><p>الأب والأجداد والأعمام والإخوة والأبناء والأحفاد</p></div>
-            <span class="kinship-member-count">${familyCount.toLocaleString('ar-EG')} فردًا في الفرع</span>
+            <div><h3>شجرة العائلة والأقارب</h3><p>كل بطاقة موضح أسفلها نوع صلة القرابة بالشخص المحدد</p></div>
+            <span class="kinship-member-count">${familyCount.toLocaleString('ar-EG')} فردًا في نطاق القرابة المعروض</span>
           </div>
           ${ancestorsHtml}
           <div class="kinship-toolbar"><span>اضغط على الاسم للانتقال إليه، وعلى (+) لفتح ذريته.</span>${openAllButton}</div>
