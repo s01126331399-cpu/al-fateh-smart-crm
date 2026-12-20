@@ -126,7 +126,10 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         if (!hits.length) { obPMatches.classList.add('hidden'); return; }
         obPMatches.innerHTML = hits.map(h => {
           const lineage = onboardingLineage(h);
-          return `<div class="ob-match" dir="rtl" data-ob-parent="${h.id}"><span class="ob-match-name" dir="rtl" lang="ar">${esc(h.name.length > 26 ? h.name.slice(0,26)+'…' : h.name)}</span><span class="ob-match-meta" dir="rtl"><bdi class="ob-match-lineage" dir="rtl">${esc(lineage)}</bdi><span class="ob-match-separator" aria-hidden="true">·</span><bdi class="ob-match-id" dir="ltr">#${esc(String(h.id).slice(-6))}</bdi></span></div>`;
+          // Strip stray Unicode bidi controls from stored names before displaying them.
+          const displayName = String(h.name || '').replace(/[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]/g, '').trim();
+          const shortName = displayName.length > 26 ? displayName.slice(0, 26) + '…' : displayName;
+          return `<div class="ob-match" dir="rtl" data-ob-parent="${h.id}"><div class="ob-match-name-wrap" dir="rtl"><bdi class="ob-match-name" dir="rtl" lang="ar">${esc(shortName)}</bdi></div><span class="ob-match-meta" dir="rtl"><bdi class="ob-match-lineage" dir="rtl">${esc(lineage)}</bdi><span class="ob-match-separator" aria-hidden="true">·</span><bdi class="ob-match-id" dir="ltr">#${esc(String(h.id).slice(-6))}</bdi></span></div>`;
         }).join('');
         obPMatches.classList.remove('hidden');
       });
