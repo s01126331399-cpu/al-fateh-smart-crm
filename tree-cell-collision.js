@@ -110,7 +110,7 @@
 
         if (edgeGap < MIN_EDGE_GAP * scale) {
           const extra = (MIN_EDGE_GAP * scale) - edgeGap;
-          setExtraMargin(current, marginBase(current).computed + extra, scale);
+          setExtraMargin(current, extra, scale);
           changed = true;
         }
       }
