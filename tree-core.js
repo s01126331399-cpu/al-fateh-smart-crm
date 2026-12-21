@@ -755,13 +755,13 @@ const LINEAGE_77 = window.LINEAGE_77;
         .filter(part => part && part !== 'بن' && part !== 'ابن');
     }
 
-    // Compose up to four name parts from the stored name, then verified parent links.
-    // No names are guessed from similarity or array order.
-    function getDirectoryFourPartName(member, byId) {
+    // Build the person's name from their own stored name and verified parent links.
+    // Repeated names are extended only as far as needed to distinguish separate people.
+    function getDirectoryNameParts(member, byId) {
       const parts = [];
       const seen = new Set();
       let current = member;
-      while (current && parts.length < 4 && !seen.has(String(current.id))) {
+      while (current && parts.length < 20 && !seen.has(String(current.id))) {
         seen.add(String(current.id));
         const tokens = getDirectoryNameTokens(current.name);
         let overlap = 0;
@@ -771,12 +771,76 @@ const LINEAGE_77 = window.LINEAGE_77;
           if (suffix.every((part, index) => part === tokens[index])) { overlap = size; break; }
         }
         for (const token of tokens.slice(overlap)) {
-          if (parts.length >= 4) break;
+          if (parts.length >= 20) break;
           parts.push(token);
         }
         current = current.parentId ? byId.get(String(current.parentId)) : null;
       }
-      return parts.slice(0, 4).join(' ');
+      return parts;
+    }
+
+    function normalizeDirectoryName(value) {
+      return String(value || '')
+        .normalize('NFKC')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLocaleLowerCase('ar');
+    }
+
+    function getDirectoryDisplayNames(phoneMembers, byId) {
+      const entries = phoneMembers.map(member => ({
+        member,
+        parts: getDirectoryNameParts(member, byId),
+        visibleParts: 4
+      }));
+
+      // If two people share the same first four parts, extend both names using
+      // their actual father/grandfather chain until the labels become distinct.
+      for (let pass = 0; pass < 20; pass++) {
+        const groups = new Map();
+        entries.forEach(entry => {
+          const label = entry.parts.slice(0, entry.visibleParts).join(' ') || entry.member.name || '';
+          const key = normalizeDirectoryName(label);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(entry);
+        });
+
+        let extended = false;
+        groups.forEach(group => {
+          if (group.length < 2) return;
+          group.forEach(entry => {
+            if (entry.visibleParts < entry.parts.length) {
+              entry.visibleParts++;
+              extended = true;
+            }
+          });
+        });
+        if (!extended) break;
+      }
+
+      // When two legacy records have identical recorded ancestry, use a stable
+      // record suffix instead of hiding or merging either family record.
+      const finalGroups = new Map();
+      entries.forEach(entry => {
+        const label = entry.parts.slice(0, entry.visibleParts).join(' ') || entry.member.name || '';
+        const key = normalizeDirectoryName(label);
+        if (!finalGroups.has(key)) finalGroups.set(key, []);
+        finalGroups.get(key).push(entry);
+      });
+      finalGroups.forEach(group => {
+        if (group.length < 2) return;
+        group.forEach(entry => {
+          const id = String(entry.member.id || '');
+          entry.extraSuffix = ' — سجل ' + (id.slice(-5) || 'غير محدد');
+        });
+      });
+
+      return new Map(entries.map(entry => {
+        const label = entry.parts.slice(0, entry.visibleParts).join(' ') || entry.member.name || 'اسم غير مسجل';
+        return [String(entry.member.id), label + (entry.extraSuffix || '')];
+      }));
     }
 
     function directoryDateValue(value) {
@@ -824,28 +888,90 @@ const LINEAGE_77 = window.LINEAGE_77;
         .sort((a, b) => getDirectoryMemberTimestamp(b) - getDirectoryMemberTimestamp(a));
     }
 
+    function openDirectoryMemberInTree(memberId) {
+      const person = members.find(member => String(member.id) === String(memberId));
+      if (!person) { showToast('تعذر العثور على هذا العضو في الشجرة'); return; }
+
+      document.querySelector('.bnav-btn[data-bnav="tree"]')?.click();
+      focusId = person.id;
+      showWholeTree = false;
+      inlineMode = '';
+
+      const viewSelector = document.getElementById('single-tree-view');
+      if (viewSelector && viewSelector.value !== 'original') {
+        viewSelector.value = 'original';
+        viewSelector.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        renderTree();
+      }
+
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const root = document.getElementById('fluidTreeRoot');
+        const focusCard = root?.querySelector('.focus-hero-card') ||
+          root?.querySelector('[data-tree-member="' + CSS.escape(String(person.id)) + '"]');
+        (focusCard || document.querySelector('.tree-canvas') || document.getElementById('treeStage'))
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      }));
+    }
+
+    function bindDirectoryMemberNavigation(grid) {
+      if (!grid || grid.dataset.directoryNavigationBound === 'true') return;
+      grid.dataset.directoryNavigationBound = 'true';
+
+      grid.addEventListener('click', event => {
+        const openButton = event.target.closest('[data-directory-open-tree]');
+        if (openButton) {
+          event.preventDefault();
+          event.stopPropagation();
+          openDirectoryMemberInTree(openButton.getAttribute('data-directory-open-tree'));
+          return;
+        }
+
+        if (event.target.closest('button,a,input,select,textarea,[data-edit],[data-del],[data-inline-open-add]')) return;
+        const entry = event.target.closest('[data-directory-member-id]');
+        if (entry) openDirectoryMemberInTree(entry.getAttribute('data-directory-member-id'));
+      });
+
+      grid.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const entry = event.target.closest('[data-directory-member-id]');
+        if (!entry || event.target !== entry) return;
+        event.preventDefault();
+        openDirectoryMemberInTree(entry.getAttribute('data-directory-member-id'));
+      });
+    }
+
     function renderDirectory() {
       const q = document.getElementById('dirSearch').value.trim().toLocaleLowerCase('ar');
       const grid = document.getElementById('directoryGrid');
       const summary = document.getElementById('directorySummary');
       if (grid) grid.setAttribute('dir', 'rtl');
       if (!grid) return;
+      bindDirectoryMemberNavigation(grid);
+
       const byId = new Map(members.map(member => [String(member.id), member]));
       const phoneMembers = getDirectoryPhoneMembers();
+      const displayNames = getDirectoryDisplayNames(phoneMembers, byId);
       const list = phoneMembers.filter(member => {
-        const fullName = getDirectoryFourPartName(member, byId);
+        const fullName = displayNames.get(String(member.id)) || member.name;
         const haystack = [fullName, member.name, member.phone, member.address, member.role].join(' ').toLocaleLowerCase('ar');
         return !q || haystack.includes(q);
       });
-      if (summary) summary.textContent = list.length
-        ? 'يعرض ' + list.length + ' عضوًا لديهم أرقام هواتف — الأحدث تسجيلًا أولًا'
-        : 'لا توجد نتائج لأعضاء لديهم أرقام هواتف مطابقة للبحث';
-      const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
-      grid.innerHTML = list.map((member, idx) =>
-        renderPersonCard(member, avs[idx % avs.length], 'role-indigo', false, 0, false, getDirectoryFourPartName(member, byId))
-      ).join('');
-    }
 
+      if (summary) summary.textContent = list.length
+        ? 'يعرض ' + list.length + ' عضوًا لديهم أرقام هواتف — الأحدث تسجيلًا أولًا. اضغط على البطاقة لفتح فرعه في الشجرة.'
+        : 'لا توجد نتائج لأعضاء لديهم أرقام هواتف مطابقة للبحث';
+
+      const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
+      grid.innerHTML = list.map((member, idx) => {
+        const displayName = displayNames.get(String(member.id)) || member.name;
+        const card = renderPersonCard(member, avs[idx % avs.length], 'role-indigo', false, 0, false, displayName);
+        return '<div class="directory-member-entry" data-directory-member-id="' + esc(member.id) + '" tabindex="0" role="group" aria-label="فتح شجرة ' + esc(displayName) + '">' +
+          card +
+          '<button type="button" class="directory-open-tree" data-directory-open-tree="' + esc(member.id) + '">عرض فرعه في الشجرة <span aria-hidden="true">↗</span></button>' +
+          '</div>';
+      }).join("");
+    }
     function logPhoneFor(target) {
       const person = members.find(m => m.name === target && m.phone && String(m.phone).trim());
       return person ? ' · 📞 هاتف: ' + person.phone : '';
