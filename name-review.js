@@ -372,7 +372,13 @@ import {
   async function loadPersonData() {
     if (!state.person || !state.user) return;
     const personId = String(state.person.id);
-    const reviewsQuery = query(collection(db, COL.reviews), where("personId", "==", personId));
+    const reviewsQuery = isReviewer()
+      ? query(collection(db, COL.reviews), where("personId", "==", personId))
+      : query(
+          collection(db, COL.reviews),
+          where("personId", "==", personId),
+          where("reviewerUid", "==", state.user.uid)
+        );
     const evidenceQuery = isReviewer()
       ? query(collection(db, COL.evidence), where("personId", "==", personId))
       : query(collection(db, COL.evidence), where("personId", "==", personId), where("ownerUid", "==", state.user.uid));
