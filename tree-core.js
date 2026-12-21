@@ -23,6 +23,10 @@ const LINEAGE_77 = window.LINEAGE_77;
       };
     }
 
+    function redactLogText(value) {
+      return String(value || '').replace(/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g, '[بيانات خاصة]');
+    }
+
     function getPrivateMemberFields(personId) {
       return privateMemberData.get(String(personId)) || {};
     }
@@ -62,7 +66,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       try {
         const l = localStorage.getItem(LOGS_KEY);
-        logs = l ? JSON.parse(l) : [
+        logs = l ? JSON.parse(l).map(item => ({ ...item, detail: redactLogText(item.detail) })) : [
           { id: 'l0', type: 'add', editor: 'سليمان رمضان', target: 'شجرة العائلة', detail: 'استيراد الشجرة الكاملة من ملفات CSV الرسمية لقبيلة فزارة (505 فردًا مترابطًا + عمود النسب الكامل حتى آدم عليه السلام)', time: new Date().toLocaleString('ar-EG') }
         ];
       } catch (e) { logs = []; }
@@ -88,7 +92,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       members = (Array.isArray(remoteMembers) && remoteMembers.length ? remoteMembers : DEFAULT_MEMBERS)
         .map(publicMemberRecord);
       window.members = members;
-      logs = remoteLogs;
+      logs = Array.isArray(remoteLogs) ? remoteLogs.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
       try {
         localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
         localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
@@ -1001,7 +1005,10 @@ const LINEAGE_77 = window.LINEAGE_77;
       // Contact data is never appended to activity messages.
       return '';
     }
-    window.applyAuditEvents = function(events) { auditEvents = Array.isArray(events) ? events : []; renderAuditEvents(); };
+    window.applyAuditEvents = function(events) {
+      auditEvents = Array.isArray(events) ? events.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
+      renderAuditEvents();
+    };
     function renderAuditEvents() {
       const box = document.getElementById('auditEventsList'); if (!box) return;
       if (!auditEvents.length) { box.innerHTML = '<div style="padding:16px;color:#64748b;text-align:center">السجل الجديد جاهز، وسيظهر هنا أول تعديل يتم بعد تفعيله.</div>'; return; }
@@ -1022,7 +1029,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             <div>
               <span class="log-badge ${cls}">${lbl}</span>
               <strong style="margin:0 6px;">${esc(l.editor)}</strong>
-              <span>← <strong>${esc(l.target)}</strong>${esc(logPhoneFor(l.target))}: ${esc(l.detail)}</span>
+              <span>← <strong>${esc(l.target)}</strong>: ${esc(redactLogText(l.detail))}</span>
             </div>
             <div class="log-time">${esc(l.time)}</div>
           </div>
@@ -1317,6 +1324,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           return;
         }
         members = members.filter(m => m.id !== id);
+        privateMemberData.delete(String(id));
         if (typeof window.cloudDeleteMember === 'function') window.cloudDeleteMember(id);
         addLog('del', target.name, 'تم حذفه من الشجرة');
         refreshAll();
