@@ -880,7 +880,26 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-account-otp-final-fix2"></script>
+  <script type="module">
+  // Load the account/auth module with explicit diagnostics so import/runtime failures
+  // never masquerade as a generic "not loaded" button message.
+  import("./name-review.js?v=20261221-auth-diagnostic3")
+    .then(() => {
+      window.dispatchEvent(new CustomEvent("fazara-auth-module-ready"));
+      console.info("[Fazara] name-review module loaded");
+    })
+    .catch(error => {
+      console.error("[Fazara] name-review module failed:", error);
+      const message = document.getElementById("fazaraEntryMessage");
+      if (message) {
+        message.textContent = "تعذر تحميل نظام تسجيل الموبايل: " +
+          (error && (error.message || error.name) ? (error.message || error.name) : "خطأ غير معروف") +
+          ". افتح Console في المتصفح لمعرفة التفاصيل.";
+        message.classList.add("fazara-entry-error");
+      }
+      window.dispatchEvent(new CustomEvent("fazara-auth-module-error", { detail: { message: String(error && error.message || error) } }));
+    });
+</script>
   <script src="tree-edit-auth-guard.js?v=20261221-security-final2"></script>
 </body>
 </html>
