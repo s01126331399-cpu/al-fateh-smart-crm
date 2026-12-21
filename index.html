@@ -169,10 +169,10 @@
             <input id="lineageSearch" type="text" placeholder="ابحث في الأجيال (وهيد، حصن، فزارة، عدنان، إبراهيم، آدم)..." />
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <button type="button" data-lfilter="all" class="btn-primary lfilter-btn">الكل (77)</button>
-            <button type="button" data-lfilter="family" class="btn-light lfilter-btn">العائلة (30)</button>
-            <button type="button" data-lfilter="tribe" class="btn-light lfilter-btn">فزارة وعدنان (19)</button>
-            <button type="button" data-lfilter="heritage" class="btn-light lfilter-btn">التسلسل التراثي (28)</button>
+            <button type="button" data-lfilter="all" class="btn-primary lfilter-btn">الكل (٧٧)</button>
+            <button type="button" data-lfilter="family" class="btn-light lfilter-btn">العائلة (٣٠)</button>
+            <button type="button" data-lfilter="tribe" class="btn-light lfilter-btn">فزارة وعدنان (١٩)</button>
+            <button type="button" data-lfilter="heritage" class="btn-light lfilter-btn">التسلسل التراثي (٢٨)</button>
           </div>
         </div>
         <div style="background:#fffbeb; border:1px solid #fde68a; color:#78350f; border-radius:14px; padding:10px 14px; font-size:12px; margin-bottom:14px;">
@@ -203,11 +203,11 @@
         <div class="toolbar">
           <div>
             <h2 style="font-size:18px; font-weight:800;">سجل تعديلات الشجرة</h2>
-            <p style="font-size:12px; color:#64748b;">سجل تاريخي للإضافة والتعديل والحذف، باسم المنفّذ ووقت العملية وتفاصيل التغيير. يُزامَن مع Firestore عند نجاح الاتصال.</p>
+            <p style="font-size:12px; color:#64748b;">سجل تاريخي للإضافة والتعديل والحذف، باسم المنفّذ ووقت العملية وتفاصيل التغيير. يُزامَن مع قاعدة البيانات السحابية عند نجاح الاتصال.</p>
           </div>
           <span class="btn-light btn-sm" style="pointer-events:none;">سجل محفوظ</span>
         </div>
-        <div id="logsList" class="log-list"></div><hr style="margin:18px 0;border-color:#e2e8f0"><h3 style="font-weight:800;margin-bottom:10px">سجل التدقيق الجديد (مستقل)</h3><p style="font-size:12px;color:#64748b;margin-bottom:10px">الأحداث الجديدة من لحظة تفعيل السجل تُحفظ منفصلة في Firestore.</p><div id="auditEventsList" class="log-list"></div>
+        <div id="logsList" class="log-list"></div><hr style="margin:18px 0;border-color:#e2e8f0"><h3 style="font-weight:800;margin-bottom:10px">سجل التدقيق الجديد (مستقل)</h3><p style="font-size:12px;color:#64748b;margin-bottom:10px">الأحداث الجديدة من لحظة تفعيل السجل تُحفظ بشكل مستقل على الخادم السحابي.</p><div id="auditEventsList" class="log-list"></div>
       </div>
     </section>
 
@@ -232,7 +232,7 @@
           <div class="step-card">
             <div class="step-num">٣</div>
             <h3 style="font-size:15px;font-weight:800;">حسابي وتسجيل الدخول</h3>
-            <p style="font-size:13px;color:#475569;margin-top:4px;">استخدم زر «حسابي» لفتح تسجيل الدخول أو عرض بيانات الحساب المرتبط بالشجرة. تأكيد الهاتف يثبت السيطرة على الرقم فقط، ولا يثبت صحة النسب.</p>
+            <p style="font-size:13px;color:#475569;margin-top:4px;">استخدم زر «حسابي» لتغيير الشخص المحدد أو إدخال اسمك الخماسي المرتبط بالشجرة وفتح فرعك. لا تُحفظ أرقام الهاتف أو العناوين من هذه النافذة؛ استخدم تسجيل الموبايل الموثّق لإدارة حسابك وتقييم الأسماء. تأكيد الهاتف يثبت السيطرة على الرقم فقط، ولا يثبت صحة النسب.</p>
           </div>
           <div class="step-card">
             <div class="step-num">٤</div>
@@ -807,8 +807,8 @@
     </div>
   </div>
 
-  <script src="tree-entry-gate.js?v=20261221-entry-gate1"></script>
-  <script src="tree-onboarding.js?v=20261221-entry-gate1"></script>
+  <script src="tree-entry-gate.js?v=20261221-entry-gate-fix2"></script>
+  <script src="tree-onboarding.js?v=20261221-entry-gate-fix2"></script>
 
 
   <script src="tree-inline-actions.js?v=20261221-security-final2"></script>
@@ -880,7 +880,7 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-account-otp-final"></script>
+  <script type="module" src="name-review.js?v=20261221-account-otp-final-fix2"></script>
   <script src="tree-edit-auth-guard.js?v=20261221-security-final2"></script>
 </body>
 </html>
