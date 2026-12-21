@@ -66,9 +66,10 @@ service cloud.firestore {
     // Public tree reads are retained so the family tree remains viewable.
     // Canonical family-tree writes are restricted to the manually appointed admin.
     match /fazara_members/{personId} {
-      // Temporary bridge: existing documents still contain private fields.
-      // Keep tree reads working while only the admin can run the migration.
-      allow read: if true;
+      // Publicly readable only after private fields have been removed.
+      // Admin retains access to legacy documents so the migration can move their fields.
+      allow read: if admin()
+        || resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role'])
         && request.resource.data.id == personId
