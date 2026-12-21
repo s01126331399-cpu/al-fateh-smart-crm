@@ -1457,3 +1457,77 @@ const LINEAGE_77 = window.LINEAGE_77;
         showToast('الاتصال بـ Firebase غير مفعّل حاليًا');
       }
     });
+
+
+/* Public read-only member accessor for isolated modules; returned array is a snapshot. */
+window.getTreeMembers = () => members.slice();
+
+/* Only an administrator-approved, unambiguous name/father correction can update the tree. */
+window.applyApprovedTreeCorrection = async (personId, fieldKey, proposedValue) => {
+  const index = members.findIndex(item => String(item.id) === String(personId));
+  if (index < 0) return { applied: false, message: 'الفرد غير موجود في بيانات الشجرة الحالية.' };
+  const value = String(proposedValue || '').trim().replace(/\s+/g, ' ');
+  if (!value) return { applied: false, message: 'المعلومة المقترحة فارغة.' };
+
+  const original = members[index];
+  const updated = { ...original };
+  let auditText = '';
+
+  if (fieldKey === 'name') {
+    if (original.name === value) return { applied: true, message: 'الاسم مطابق بالفعل.' };
+    updated.name = value;
+    auditText = 'اعتماد تصحيح الاسم من «' + original.name + '» إلى «' + value + '»';
+  } else if (fieldKey === 'father') {
+    const normalizeExact = text => String(text || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+    const matches = members.filter(item =>
+      String(item.id) !== String(personId) && normalizeExact(item.name) === normalizeExact(value)
+    );
+    if (matches.length !== 1) {
+      return {
+        applied: false,
+        message: matches.length
+          ? 'يوجد أكثر من شخص بالاسم المقترح للأب؛ يجب تحديد معرّف الأب الصحيح يدويًا.'
+          : 'لم أجد أبًا مسجلًا بالاسم المقترح. أضف الأب أو حدّد سجله أولًا.'
+      };
+    }
+    const newParent = matches[0];
+    let cursor = newParent;
+    const seen = new Set();
+    while (cursor && !seen.has(String(cursor.id))) {
+      if (String(cursor.id) === String(personId)) {
+        return { applied: false, message: 'هذا الربط سيُنشئ حلقة في شجرة النسب، لذلك تم منعه.' };
+      }
+      seen.add(String(cursor.id));
+      cursor = cursor.parentId
+        ? members.find(item => String(item.id) === String(cursor.parentId))
+        : null;
+    }
+    if (String(original.parentId || '') === String(newParent.id)) {
+      return { applied: true, message: 'الأب المقترح هو المسجل بالفعل.' };
+    }
+    updated.parentId = newParent.id;
+    auditText = 'اعتماد تصحيح الأب إلى «' + newParent.name + '»';
+  } else {
+    return {
+      applied: false,
+      message: 'هذا المحور لا يقابل حقلًا مباشرًا قابلًا للتعديل في بنية الشجرة. تم إبقاء التصحيح كمقترح معتمد للتنفيذ اليدوي.'
+    };
+  }
+
+  if (typeof window.cloudSaveMember !== 'function') {
+    return { applied: false, message: 'مزامنة Firebase غير جاهزة؛ لم يتم تغيير بيانات الشجرة.' };
+  }
+  try {
+    await window.cloudSaveMember(updated);
+  } catch (error) {
+    return { applied: false, message: 'فشل حفظ التعديل على Firestore؛ لم يتم اعتماد التغيير محليًا.' };
+  }
+
+  const currentIndex = members.findIndex(item => String(item.id) === String(personId));
+  if (currentIndex >= 0) members[currentIndex] = updated;
+  window.members = members;
+  addLog('edit', updated.name, auditText);
+  refreshAll();
+  showToast('تم تطبيق التصحيح المعتمد وتسجيله في سجل الشجرة.');
+  return { applied: true, message: 'تم تطبيق التصحيح.' };
+};
