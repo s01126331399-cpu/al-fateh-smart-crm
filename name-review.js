@@ -5,8 +5,7 @@ import {
   query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut, sendEmailVerification, updateProfile
+  getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getStorage, ref as storageRef, uploadBytes, getBlob
@@ -63,6 +62,11 @@ import {
     { id: "disputed", title: "مختلف عليه" }
   ];
 
+  let recaptchaVerifier = null;
+  let phoneConfirmation = null;
+  let pendingPhoneFlow = null;
+  let registrationDraft = null;
+
   const state = {
     user: null,
     profile: null,
@@ -88,7 +92,7 @@ import {
   const roleTitle = role => role === "admin" ? "مسؤول اعتماد" : role === "reviewer" ? "مراجع" : "عضو";
   const isReviewer = () => !!state.profile && ["reviewer", "admin"].includes(state.profile.role);
   const isAdmin = () => !!state.profile && state.profile.role === "admin";
-  const isVerifiedUser = () => !!state.user && !!state.user.emailVerified && !!state.profile;
+  const isVerifiedUser = () => !!state.user && !!state.user.phoneNumber && !!state.profile && state.profile.phoneVerified === true;
 
   function readMembers() {
     if (typeof window.getTreeMembers === "function") return window.getTreeMembers();
@@ -153,7 +157,7 @@ import {
       personName: state.person ? state.person.name : "",
       actorUid: state.user.uid,
       actorName: state.profile.displayName || state.user.displayName || state.user.email || "",
-      actorEmail: state.user.email || "",
+      actorPhone: state.user.phoneNumber || "",
       ts: serverTimestamp(),
       createdAt: new Date().toISOString()
     });
@@ -201,90 +205,353 @@ import {
     state.dashboardMode = false;
   }
 
-  function authScreen(mode, message) {
+  function normalizeArabicName(value) {
+    return String(value || "")
+      .normalize("NFKC")
+      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/[ـ]/g, "")
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function normalizePhoneInput(value) {
+    let phone = String(value || "").replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+      .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+      .replace(/[\s().-]/g, "");
+    if (phone.startsWith("00")) phone = "+" + phone.slice(2);
+    if (/^01[0125]\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
+    else if (/^20(10|11|12|15)\d{8}$/.test(phone)) phone = "+" + phone;
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+      throw new Error("اكتب رقم الموبايل بكود الدولة، أو رقم مصر المحلي مثل 01012345678.");
+    }
+    if (phone.startsWith("+20") && !/^\+20(10|11|12|15)\d{8}$/.test(phone)) {
+      throw new Error("رقم الموبايل المصري غير مكتمل. راجع الرقم وحاول مرة أخرى.");
+    }
+    return phone;
+  }
+
+  function clearRecaptchaVerifier() {
+    if (!recaptchaVerifier) return;
+    try { recaptchaVerifier.clear(); } catch (error) {}
+    recaptchaVerifier = null;
+  }
+
+  function treeMatches(queryText) {
+    const q = normalizeArabicName(queryText);
+    if (q.length < 2) return [];
+    return readMembers().map(person => {
+      const context = getPersonContext(person.id);
+      const path = context ? context.values.lineage : person.name;
+      const haystack = normalizeArabicName(String(person.name || "") + " " + path);
+      const exact = normalizeArabicName(person.name) === q;
+      const score = exact ? 100 : haystack.includes(q) ? 50 : 0;
+      return { person, path, score };
+    }).filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score || String(a.person.name).localeCompare(String(b.person.name), "ar"))
+      .slice(0, 15);
+  }
+
+  function renderMapMatches(queryText) {
+    const box = $("#nrMapResults");
+    if (!box) return;
+    const matches = treeMatches(queryText);
+    if (normalizeArabicName(queryText).length < 2) {
+      box.innerHTML = '<div class="nr-muted">اكتب اسمًا من الخريطة للبحث عن الشخص أو الأب.</div>';
+      return;
+    }
+    box.innerHTML = matches.length
+      ? matches.map(item =>
+          '<button type="button" class="nr-map-option" data-nr-action="map-select" data-person="' + esc(item.person.id) + '">' +
+            '<b>' + esc(item.person.name) + '</b><small>' + esc(item.path) + '</small>' +
+          '</button>'
+        ).join("")
+      : '<div class="nr-muted">لم يظهر تطابق. جرّب اسمًا آخر كما هو مكتوب في الخريطة.</div>';
+  }
+
+  function updateMapSelection(personId) {
+    const target = getPerson(personId);
+    const form = $("#nrAuthForm");
+    const selected = $("#nrMapSelected");
+    if (!form || !selected || !target) return;
+    form.dataset.mapSelected = String(target.id);
+    const context = getPersonContext(target.id);
+    selected.innerHTML =
+      '<div class="nr-selected-map"><span>تم اختيار سجل من الخريطة</span><b>' + esc(target.name) + '</b><small>' +
+      esc(context ? context.values.lineage : target.id) + '</small></div>';
+    const results = $("#nrMapResults");
+    if (results) results.innerHTML = "";
+  }
+
+  function validateRegistrationDraft(form, phone) {
+    const data = new FormData(form);
+    const fullName = String(data.get("fullName") || "").trim().replace(/\s+/g, " ");
+    const nameParts = fullName.split(" ").filter(Boolean);
+    if (![4, 5].includes(nameParts.length)) {
+      throw new Error("يجب كتابة الاسم كاملًا من أربعة أو خمسة أسماء، وبين كل اسم والآخر مسافة.");
+    }
+    if (!$('input[name="nameConfirmed"]', form).checked) {
+      throw new Error("يجب تأكيد أن الاسم الرباعي أو الخماسي صحيح ويخصك.");
+    }
+    const linkMode = String(data.get("linkMode") || "self");
+    const mappedPersonId = String(form.dataset.mapSelected || "");
+    const mappedPerson = mappedPersonId ? getPerson(mappedPersonId) : null;
+    if (!mappedPerson) {
+      throw new Error("ابحث عن اسمك الموجود في الخريطة أو اسم والدك، ثم اختر السجل الصحيح من النتائج.");
+    }
+    const mappedName = normalizeArabicName(mappedPerson.name);
+    const relevantName = normalizeArabicName(
+      linkMode === "father" ? nameParts.slice(1).join(" ") : nameParts.join(" ")
+    );
+    if (!mappedName || !relevantName.startsWith(mappedName)) {
+      throw new Error(linkMode === "father"
+        ? "اسم الأب المختار لا يطابق الاسم الثاني في الاسم الرباعي أو الخماسي. راجع الاختيار."
+        : "الاسم المختار من الخريطة لا يطابق بداية اسمك الكامل. راجع الاختيار.");
+    }
+    return {
+      phone,
+      displayName: fullName,
+      fullName,
+      nameParts,
+      linkMode,
+      mappedPersonId: String(mappedPerson.id),
+      mappedPersonName: String(mappedPerson.name),
+      treePersonId: String(mappedPerson.id),
+      fatherPersonId: linkMode === "father" ? String(mappedPerson.id) : "",
+      nameConfirmed: true
+    };
+  }
+
+  async function requestSmsCode(phone, mode, draft) {
+    clearRecaptchaVerifier();
+    const button = $("#nrAuthForm button[type=submit]");
+    if (button) button.disabled = true;
+    try {
+      const container = $("#nrRecaptchaContainer");
+      if (!container) throw new Error("تعذر تجهيز اختبار الحماية. أغلق النافذة وافتحها مرة أخرى.");
+      recaptchaVerifier = new RecaptchaVerifier(auth, container, {
+        size: "normal",
+        callback: () => {},
+        "expired-callback": () => {
+          const notice = $(".nr-notice");
+          if (notice) notice.textContent = "انتهت صلاحية اختبار الحماية. أعد إرسال الرمز.";
+        }
+      });
+      await recaptchaVerifier.render();
+      phoneConfirmation = await signInWithPhoneNumber(auth, phone, recaptchaVerifier);
+      pendingPhoneFlow = { mode, phone, draft: draft || null };
+      clearRecaptchaVerifier();
+      renderPhoneCodeStep();
+    } catch (error) {
+      clearRecaptchaVerifier();
+      authScreen(mode, friendlyError(error), phone);
+    } finally {
+      const submit = $("#nrAuthForm button[type=submit]");
+      if (submit) submit.disabled = false;
+    }
+  }
+
+  function renderPhoneCodeStep(message) {
+    showModal("تأكيد رقم الموبايل", "تم إرسال رمز سري برسالة SMS إلى " + (pendingPhoneFlow ? pendingPhoneFlow.phone : ""),
+      (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
+      '<div class="nr-sms-explain"><b>لا تشارك رمز التأكيد مع أي شخص.</b><span>فريق إدارة الشجرة لن يطلب منك الرمز عبر الهاتف أو واتساب.</span></div>' +
+      '<form id="nrOtpForm" class="nr-form">' +
+        '<label>رمز التأكيد المكوّن من 6 أرقام<input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required dir="ltr" placeholder="••••••"></label>' +
+        '<button type="submit" class="nr-primary">تأكيد الرقم والمتابعة</button>' +
+        '<button type="button" class="nr-secondary" data-nr-action="resend-otp">إعادة إرسال الرمز</button>' +
+      '</form>' +
+      '<p class="nr-muted">قد تتأخر الرسالة قليلًا. لا تطلب عدة رموز متتالية حتى لا يتم تقييد الرقم مؤقتًا.</p>'
+    );
+    const form = $("#nrOtpForm");
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+      if (!/^\d{6}$/.test(code)) {
+        renderPhoneCodeStep("اكتب رمز التأكيد المكوّن من 6 أرقام.");
+        return;
+      }
+      const submit = $('button[type="submit"]', form);
+      if (submit) submit.disabled = true;
+      try {
+        if (!phoneConfirmation || !pendingPhoneFlow) throw new Error("انتهت جلسة التحقق. اطلب رمزًا جديدًا.");
+        const result = await phoneConfirmation.confirm(code);
+        const user = result.user;
+        await user.reload();
+        if (!user.phoneNumber) throw new Error("لم يتم تأكيد رقم الهاتف. أعد المحاولة.");
+        if (pendingPhoneFlow.mode === "register") {
+          const profileRef = doc(db, COL.users, user.uid);
+          const existing = await getDoc(profileRef);
+          if (existing.exists()) {
+            await signOut(auth);
+            state.user = null;
+            state.profile = null;
+            phoneConfirmation = null;
+            pendingPhoneFlow = null;
+            registrationDraft = null;
+            authScreen("login", "هذا الرقم مسجل بالفعل. استخدم تسجيل الدخول بدل إنشاء حساب جديد.", user.phoneNumber);
+            return;
+          }
+          const draft = pendingPhoneFlow.draft;
+          const profile = {
+            uid: user.uid,
+            displayName: draft.displayName,
+            fullName: draft.fullName,
+            nameParts: draft.nameParts,
+            phoneNumber: user.phoneNumber,
+            phoneVerified: true,
+            linkMode: draft.linkMode,
+            mappedPersonId: draft.mappedPersonId,
+            mappedPersonName: draft.mappedPersonName,
+            treePersonId: draft.treePersonId,
+            fatherPersonId: draft.fatherPersonId,
+            nameConfirmed: true,
+            role: "member",
+            createdAt: serverTimestamp(),
+            createdAtIso: new Date().toISOString()
+          };
+          await setDoc(profileRef, profile);
+          state.user = user;
+          state.profile = { ...profile, createdAt: new Date().toISOString() };
+          await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.");
+        } else {
+          await loadProfile(user);
+          if (!state.profile || !state.profile.phoneVerified || state.profile.phoneNumber !== user.phoneNumber) {
+            await signOut(auth);
+            state.user = null;
+            state.profile = null;
+            phoneConfirmation = null;
+            pendingPhoneFlow = null;
+            authScreen("register", "هذا الرقم لم يُربط بحساب في شجرة فزارة بعد. أنشئ حسابًا جديدًا واربطه باسمك أو اسم والدك.", user.phoneNumber);
+            return;
+          }
+        }
+        phoneConfirmation = null;
+        pendingPhoneFlow = null;
+        registrationDraft = null;
+        await redirectToOwnTree();
+      } catch (error) {
+        renderPhoneCodeStep(friendlyError(error));
+      } finally {
+        const button = $("#nrOtpForm button[type=submit]");
+        if (button) button.disabled = false;
+      }
+    });
+  }
+
+  function showPostLoginNotice() {
+    const linkedPerson = state.profile && getPerson(state.profile.treePersonId);
+    let banner = $("#nrPostLoginNotice");
+    if (!banner) {
+      banner = document.createElement("section");
+      banner.id = "nrPostLoginNotice";
+      banner.className = "nr-login-banner no-print";
+      const header = $("header");
+      if (header) header.insertAdjacentElement("afterend", banner);
+      else document.body.prepend(banner);
+    }
+    banner.innerHTML =
+      '<div class="nr-login-banner-content"><div><b>أهلًا بك في شجرتك</b><p>تم فتح فرع ' +
+      esc(linkedPerson ? linkedPerson.name : "الحساب المرتبط") +
+      '. يمكنك المساهمة في تقييم الأسماء، لكن لا تقيّم إلا ما تعرف صحته أو تملك دليلًا عليه.</p>' +
+      '<small>التقييم الخاطئ أو المتعمد قد يضلل أنساب الأسر ويُسجّل باسم حسابك. عند الشك اختر «غير متأكد» ولا تخمّن.</small></div>' +
+      '<div class="nr-login-banner-actions"><button type="button" data-nr-action="start-linked-review">ابدأ التقييم</button><button type="button" class="nr-dismiss" data-nr-action="hide-login-notice">إخفاء</button></div></div>';
+    banner.classList.remove("hidden");
+  }
+
+  async function redirectToOwnTree() {
+    if (!isVerifiedUser()) {
+      authScreen("login", "تحقق من رقم الموبايل أولًا.");
+      return;
+    }
+    const personId = state.profile.treePersonId;
+    if (!personId || !getPerson(personId)) {
+      showModal("تعذر فتح الشجرة المرتبطة", "الحساب موثق بالهاتف، لكن سجل الربط غير موجود حاليًا.",
+        '<div class="nr-notice">تواصل مع مسؤول الشجرة لمراجعة ربط حسابك بالشخص أو الأب المختار.</div>');
+      return;
+    }
+    closeModal();
+    const opened = typeof window.openTreeAtPerson === "function" && window.openTreeAtPerson(personId);
+    if (!opened) {
+      showModal("تعذر فتح الشجرة", "", '<div class="nr-notice">لم يتم العثور على سجل الفرد في العرض الحالي. حدّث الصفحة وحاول مرة أخرى.</div>');
+      return;
+    }
+    showPostLoginNotice();
+  }
+
+  function authScreen(mode, message, phonePrefill) {
     const createMode = mode === "register";
-    showModal(createMode ? "إنشاء حساب مراجع" : "تسجيل الدخول", "التقييمات مرتبطة بحساب موثّق، وليست تصويتًا مجهولًا.", 
+    if (!createMode) registrationDraft = null;
+    const formPhone = phonePrefill || (registrationDraft && registrationDraft.phone) || "";
+    showModal(createMode ? "إنشاء حساب برقم الموبايل" : "تسجيل الدخول بالموبايل",
+      createMode ? "اربط الحساب باسمك الموجود في الخريطة أو باسم والدك." : "الدخول يتم برمز سري يصل إلى رقم موبايلك برسالة SMS.",
       '<div class="nr-auth-switch">' +
         '<button type="button" class="' + (!createMode ? "active" : "") + '" data-nr-action="auth-mode" data-mode="login">تسجيل الدخول</button>' +
         '<button type="button" class="' + (createMode ? "active" : "") + '" data-nr-action="auth-mode" data-mode="register">حساب جديد</button>' +
       '</div>' +
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
       '<form id="nrAuthForm" class="nr-form">' +
-        (createMode ? '<label>الاسم الظاهر<input name="displayName" required maxlength="80" autocomplete="name" placeholder="اسم المراجع"></label>' : '') +
-        '<label>البريد الإلكتروني<input name="email" required type="email" autocomplete="email" placeholder="name@example.com" dir="ltr"></label>' +
-        '<label>كلمة المرور<input name="password" required type="password" minlength="8" autocomplete="' + (createMode ? "new-password" : "current-password") + '" placeholder="8 أحرف على الأقل" dir="ltr"></label>' +
-        '<button class="nr-primary" type="submit">' + (createMode ? "إنشاء الحساب وإرسال رسالة التحقق" : "دخول") + '</button>' +
+        (createMode ?
+          '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
+          '<div class="nr-name-warning"><b>تأكيد صحة الاسم</b><span>اكتب اسمك من 4 أو 5 أسماء كما تعرفه بدقة. لا تستخدم اسمًا مختصرًا أو اسم شخص آخر.</span></div>' +
+          '<label>طريقة ربطك بالخريطة<select name="linkMode" id="nrLinkMode"><option value="self">اسمي موجود في الخريطة</option><option value="father">اسم والدي موجود في الخريطة</option></select></label>' +
+          '<label id="nrMapSearchLabel">ابحث عن اسمك في الخريطة<input id="nrMapSearch" type="search" autocomplete="off" placeholder="اكتب الاسم كما يظهر في الشجرة"></label>' +
+          '<div id="nrMapResults" class="nr-map-results"></div><div id="nrMapSelected"></div>' +
+          '<label class="nr-confirm-name"><input type="checkbox" name="nameConfirmed" required><span>أؤكد أن الاسم المكتوب رباعي أو خماسي صحيح ويخصني، وأن اختياري من الخريطة أو اسم والدي صحيح.</span></label>' +
+          '<div class="nr-name-warning nr-name-warning-strong"><b>تنبيه مهم</b><span>ربط الحساب باسم أو أب في الخريطة لا يُعد وحده إثباتًا للنسب. قد يطلب المشرف مستندًا أو مراجعة إضافية، ولا يجوز استخدام بيانات شخص آخر.</span></div>'
+          : '') +
+        '<label>رقم الموبايل<input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="01012345678 أو +966..." value="' + esc(formPhone) + '" dir="ltr"></label>' +
+        '<div id="nrRecaptchaContainer" class="nr-recaptcha"></div>' +
+        '<button class="nr-primary" type="submit">' + (createMode ? "إرسال رمز التأكيد SMS وإنشاء الحساب" : "إرسال رمز الدخول SMS") + '</button>' +
       '</form>' +
-      '<p class="nr-muted">بعد إنشاء الحساب ستصلك رسالة تحقق. الحساب الجديد يبدأ بصلاحية «عضو»، ولا يستطيع منح نفسه صلاحية مراجع أو مسؤول.</p>'
+      '<p class="nr-muted">لن نطلب منك كلمة مرور. رمز الرسالة سري ويخصك وحدك، ولا تشاركه مع أي شخص.</p>'
     );
     const form = $("#nrAuthForm");
-    if (form) form.addEventListener("submit", async event => {
+    if (!form) return;
+    const mapSearch = $("#nrMapSearch");
+    if (mapSearch) {
+      mapSearch.addEventListener("input", () => renderMapMatches(mapSearch.value));
+      $("#nrLinkMode").addEventListener("change", () => {
+        form.dataset.mapSelected = "";
+        const selected = $("#nrMapSelected");
+        if (selected) selected.innerHTML = "";
+        const label = $("#nrMapSearchLabel");
+        const modeValue = $("#nrLinkMode").value;
+        label.firstChild.textContent = modeValue === "father" ? "ابحث عن اسم والدك في الخريطة" : "ابحث عن اسمك في الخريطة";
+        mapSearch.placeholder = modeValue === "father" ? "اكتب اسم الأب كما يظهر في الشجرة" : "اكتب الاسم كما يظهر في الشجرة";
+        renderMapMatches(mapSearch.value);
+      });
+    }
+    form.addEventListener("submit", async event => {
       event.preventDefault();
-      const data = new FormData(form);
-      const email = String(data.get("email") || "").trim().toLowerCase();
-      const password = String(data.get("password") || "");
-      const button = $("button[type=submit]", form);
-      button.disabled = true;
       try {
+        const data = new FormData(form);
+        const phone = normalizePhoneInput(data.get("phone"));
+        let draft = null;
         if (createMode) {
-          const displayName = String(data.get("displayName") || "").trim();
-          if (!displayName) throw new Error("اكتب الاسم الذي سيظهر للمراجعين.");
-          const credential = await createUserWithEmailAndPassword(auth, email, password);
-          await updateProfile(credential.user, { displayName });
-          await setDoc(doc(db, COL.users, credential.user.uid), {
-            uid: credential.user.uid,
-            displayName,
-            email,
-            role: "member",
-            createdAt: serverTimestamp(),
-            createdAtIso: new Date().toISOString()
-          });
-          await sendEmailVerification(credential.user);
-          showModal("تم إنشاء الحساب", "تبقّى تأكيد البريد الإلكتروني قبل المشاركة.", 
-            '<div class="nr-success">تم إنشاء الحساب وإرسال رسالة التحقق إلى <bdi dir="ltr">' + esc(email) + '</bdi>.</div>' +
-            '<div class="nr-code-box"><small>معرّف الحساب</small><code>' + esc(credential.user.uid) + '</code></div>' +
-            '<p class="nr-muted">افتح رسالة Firebase واضغط رابط التحقق، ثم سجّل الدخول مرة أخرى. سيظل الحساب عضوًا حتى يمنحه مسؤول الشجرة صلاحية أعلى.</p>' +
-            '<button type="button" class="nr-primary" data-nr-action="auth-mode" data-mode="login">العودة لتسجيل الدخول</button>'
-          );
-        } else {
-          const credential = await signInWithEmailAndPassword(auth, email, password);
-          await credential.user.reload();
-          if (!credential.user.emailVerified) {
-            await sendEmailVerification(credential.user);
-            throw new Error("البريد الإلكتروني غير مؤكّد بعد. أرسلنا رابط تحقق جديدًا؛ أكّد البريد ثم سجّل الدخول.");
-          }
-          await loadProfile(credential.user);
-          if (!state.profile) throw new Error("تم تسجيل الدخول، لكن ملف الصلاحيات غير موجود. راجع إعداد قواعد Firebase ودليل التفعيل.");
-          await showUserHome();
+          draft = validateRegistrationDraft(form, phone);
+          registrationDraft = draft;
         }
+        await requestSmsCode(phone, createMode ? "register" : "login", draft);
       } catch (error) {
-        const messageText = friendlyError(error);
-        if (createMode && auth.currentUser) {
-          showModal("الحساب اتعمل — التفعيل لم يكتمل", "", 
-            '<div class="nr-notice">' + esc(messageText) + '</div>' +
-            '<div class="nr-code-box"><small>معرّف الحساب الذي تم إنشاؤه</small><code>' + esc(auth.currentUser.uid) + '</code></div>' +
-            '<p class="nr-muted">لا تنشئ حسابًا ثانيًا بنفس البريد. طبّق قواعد Firestore من دليل NAME_REVIEW_FIREBASE_SETUP.md، ثم سجّل الدخول بهذا البريد؛ سيُنشأ ملف العضوية بصلاحية عضو تلقائيًا عند السماح بذلك.</p>' +
-            '<button type="button" class="nr-primary" data-nr-action="auth-mode" data-mode="login">الانتقال لتسجيل الدخول</button>'
-          );
-        } else {
-          const notice = $(".nr-notice");
-          if (notice) notice.textContent = messageText;
-          else authScreen(createMode ? "register" : "login", messageText);
-        }
-      } finally {
-        const submit = $("#nrAuthForm button[type=submit]");
-        if (submit) submit.disabled = false;
+        const notice = $(".nr-notice");
+        if (notice) notice.textContent = friendlyError(error);
+        else authScreen(createMode ? "register" : "login", friendlyError(error), form.elements.phone.value);
       }
     });
   }
-
   function friendlyError(error) {
     const code = error && error.code ? error.code : "";
-    if (code === "auth/email-already-in-use") return "هذا البريد مسجل من قبل. استخدم تسجيل الدخول.";
-    if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
-    if (code === "auth/weak-password") return "كلمة المرور ضعيفة؛ استخدم 8 أحرف أو أكثر.";
-    if (code === "auth/operation-not-allowed") return "تسجيل البريد وكلمة المرور غير مفعّل في Firebase Authentication بعد.";
-    if (code === "auth/too-many-requests") return "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.";
+    if (code === "auth/invalid-phone-number") return "رقم الموبايل غير صحيح. راجع كود الدولة والرقم.";
+    if (code === "auth/too-many-requests" || code === "auth/quota-exceeded") return "تم طلب رموز كثيرة لهذا الرقم أو المشروع. انتظر قبل المحاولة مرة أخرى.";
+    if (code === "auth/captcha-check-failed") return "فشل اختبار الحماية. حدّث الصفحة وأعد المحاولة.";
+    if (code === "auth/invalid-verification-code") return "رمز التأكيد غير صحيح. راجع الرسالة وحاول مرة أخرى.";
+    if (code === "auth/code-expired" || code === "auth/session-expired") return "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.";
+    if (code === "auth/operation-not-allowed") return "تسجيل الدخول برقم الهاتف غير مفعّل في Firebase Authentication بعد.";
+    if (code === "auth/missing-phone-number") return "اكتب رقم الموبايل أولًا.";
+    if (code === "auth/invalid-app-credential") return "فشل التحقق من الموقع. تأكد من إضافة نطاق الموقع إلى Authorized domains في Firebase.";
     if (code === "permission-denied" || code === "firestore/permission-denied") return "Firebase رفض العملية. راجع قواعد Firestore في ملف NAME_REVIEW_FIREBASE_SETUP.md.";
     if (code === "storage/unauthorized") return "ليس لديك إذن للوصول إلى هذا الملف. راجع صلاحيات Firebase Storage.";
     return error && error.message ? error.message : "حدث خطأ غير متوقع. حاول مرة أخرى.";
@@ -293,58 +560,45 @@ import {
   async function loadProfile(user) {
     state.user = user;
     state.profile = null;
-    if (!user || !user.emailVerified) return;
+    if (!user || !user.phoneNumber) return;
     const snap = await getDoc(doc(db, COL.users, user.uid));
-    if (snap.exists()) state.profile = snap.data();
+    if (snap.exists()) {
+      const profile = snap.data();
+      if (profile.phoneVerified === true && profile.phoneNumber === user.phoneNumber) {
+        state.profile = profile;
+      }
+    }
   }
 
   async function showUserHome() {
     if (!isVerifiedUser()) {
-      authScreen("login", "يجب تأكيد البريد الإلكتروني وتسجيل الدخول مرة أخرى.");
+      authScreen("login", "تحقق من رقم الموبايل لتسجيل الدخول.");
       return;
     }
-    const html =
-      '<div class="nr-user-card"><div><b>' + esc(state.profile.displayName || state.user.displayName || "عضو") + '</b><span>' + esc(state.user.email || "") + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
+    showModal("حسابك في شجرة فزارة", "تم التحقق من رقم الموبايل وربط الحساب بسجل في الخريطة.",
+      '<div class="nr-user-card"><div><b>' + esc(state.profile.displayName || "عضو") + '</b><span dir="ltr">' + esc(state.profile.phoneNumber || "") + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
       '<div class="nr-actions-stack">' +
-        '<button class="nr-primary" data-nr-action="open-tree-help">ابدأ تقييم فرد من الشجرة</button>' +
+        '<button class="nr-primary" data-nr-action="go-own-tree">افتح شجرتي</button>' +
         (isReviewer() ? '<button class="nr-secondary" data-nr-action="dashboard">لوحة المراجعة والإشراف</button>' : '') +
         '<button class="nr-secondary" data-nr-action="signout">تسجيل الخروج</button>' +
       '</div>' +
-      '<p class="nr-muted">التقييم لا يغيّر بيانات النسب. أي تصحيح يمر بطلب مستقل ومراجعة واعتماد.</p>';
-    showModal("حساب المراجعة", "مرحبًا بك في نظام توثيق شجرة فزارة.", html);
+      '<p class="nr-muted">رمز SMS يؤكد السيطرة على رقم الهاتف فقط، ولا يثبت صحة النسب أو الاسم. يجب أن يكون أي تقييم مبنيًا على معرفة حقيقية أو دليل.</p>'
+    );
   }
 
   async function requireAuth() {
     if (!state.user) {
-      authScreen("login", "سجّل الدخول أو أنشئ حسابًا للمشاركة في التقييم.");
+      authScreen("login", "سجّل الدخول برقم الموبايل ورسالة التأكيد.");
       return false;
     }
     await state.user.reload();
-    if (!state.user.emailVerified) {
-      authScreen("login", "البريد غير مؤكّد. راجع بريدك الإلكتروني ثم سجّل الدخول مرة أخرى.");
+    if (!state.user.phoneNumber) {
+      authScreen("login", "هذا الحساب لم يسجل الدخول برقم موبايل موثّق. استخدم حساب الهاتف.");
       return false;
     }
-    if (!state.profile) {
-      try {
-        await loadProfile(state.user);
-        if (!state.profile) {
-          await setDoc(doc(db, COL.users, state.user.uid), {
-            uid: state.user.uid,
-            displayName: state.user.displayName || (state.user.email || "عضو"),
-            email: state.user.email || "",
-            role: "member",
-            createdAt: serverTimestamp(),
-            createdAtIso: new Date().toISOString()
-          });
-          await loadProfile(state.user);
-        }
-      } catch (error) {
-        showModal("ملف الحساب غير جاهز", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div><div class="nr-code-box"><small>معرّف الحساب</small><code>' + esc(state.user.uid) + '</code></div><p class="nr-muted">تأكد من تفعيل قواعد Firebase الموجودة في NAME_REVIEW_FIREBASE_SETUP.md، ثم أعد المحاولة. إنشاء الملف بهذه الطريقة لا يمنح الحساب إلا صلاحية عضو.</p>');
-        return false;
-      }
-    }
-    if (!state.profile) {
-      showModal("ملف العضوية غير موجود", "", '<div class="nr-notice">تعذر تجهيز ملف العضوية.</div>');
+    if (!state.profile) await loadProfile(state.user);
+    if (!isVerifiedUser()) {
+      authScreen("login", "الحساب غير مربوط بسجل موثّق في الشجرة. استخدم التسجيل واربط اسمك أو اسم والدك.");
       return false;
     }
     return true;
@@ -435,6 +689,7 @@ import {
         '<div class="nr-counts">' +
           '<span>صحيح <b>' + voteCounts.correct + '</b></span><span>غير صحيح <b>' + voteCounts.incorrect + '</b></span><span>غير متأكد <b>' + voteCounts.unsure + '</b></span><span>بلا معلومات <b>' + voteCounts.no_info + '</b></span>' +
         '</div>' +
+        '<div class="nr-integrity-warning"><b>مسؤولية التقييم</b><span>لا تختَر «صحيح» أو «غير صحيح» بالتخمين أو المجاملة. قيّم فقط ما تعرفه أو تستطيع دعمه بدليل. التقييم الخاطئ قد يضلل نسب عائلة كاملة، وكل تقييم مرتبط بحسابك.</span></div>' +
         '<form id="nrVoteForm" class="nr-form">' +
           '<label class="nr-label">تقييمك</label><div class="nr-votes">' + voteRadios + '</div>' +
           '<label>تعليق أو سبب التقييم<textarea name="comment" rows="2" maxlength="1500" placeholder="اكتب سبب رأيك أو أي معلومة توضيحية...">' + esc(ownReview ? ownReview.comment || "" : "") + '</textarea></label>' +
@@ -491,7 +746,7 @@ import {
       fieldTitle: fieldTitle(state.field),
       currentValueSnapshot: getPersonContext(state.person.id).values[state.field],
       reviewerUid: state.user.uid,
-      reviewerName: state.profile.displayName || state.user.displayName || state.user.email,
+      reviewerName: state.profile.displayName || state.user.phoneNumber,
             vote: vote.value,
       comment,
       suggestedValue: vote.value === "incorrect" ? suggestedValue : "",
@@ -579,7 +834,7 @@ import {
         title,
         description,
         ownerUid: state.user.uid,
-        ownerName: state.profile.displayName || state.user.displayName || state.user.email,
+        ownerName: state.profile.displayName || state.user.phoneNumber,
         storagePath: path,
         fileName: file && file.size ? file.name : "",
         contentType: file && file.size ? file.type : "",
@@ -825,7 +1080,7 @@ import {
       const authButton = $("#reviewAuthBtn");
       const dashboardButton = $("#reviewDashboardBtn");
       if (!user) {
-        if (authButton) authButton.textContent = "حساب المراجعة";
+        if (authButton) authButton.textContent = "دخول بالموبايل";
         if (dashboardButton) dashboardButton.classList.add("hidden");
         return;
       }
@@ -834,7 +1089,7 @@ import {
       } catch (error) {
         console.warn("تعذر تحميل ملف المراجع:", error);
       }
-      if (authButton) authButton.textContent = state.profile ? (state.profile.displayName || "حسابي") : "إكمال حساب المراجعة";
+      if (authButton) authButton.textContent = state.profile ? (state.profile.displayName || "حسابي") : "إكمال ربط الحساب";
       if (dashboardButton) dashboardButton.classList.toggle("hidden", !isReviewer());
     });
   }
