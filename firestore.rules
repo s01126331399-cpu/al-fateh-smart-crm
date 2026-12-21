@@ -80,6 +80,7 @@ service cloud.firestore {
     match /fazara_member_private/{personId} {
       allow get: if admin()
         || (hasLinkedProfile()
+          && get(reviewUserPath(request.auth.uid)).data.linkMode == 'self'
           && get(reviewUserPath(request.auth.uid)).data.treePersonId == personId);
       allow list: if admin();
       allow create, update, delete: if admin();
