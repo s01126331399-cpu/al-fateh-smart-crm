@@ -592,9 +592,6 @@
         const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
         const db = getFirestore(app);
         const membersCol = collection(db, 'fazara_members');
-        const logsCol = collection(db, 'fazara_logs');
-        const auditCol = collection(db, 'fazara_audit_events');
-        const privateCol = collection(db, 'fazara_member_private');
 
         const PUBLIC_KEYS = ['id', 'name', 'parentId', 'role'];
         const toPublicMember = member => ({
@@ -612,17 +609,6 @@
         };
 
         let latestMembers = window.members || [];
-        let latestLogs = window.logs || [];
-
-        // The legacy activity collections can contain historical phone details.
-        // Their reads are now reserved for linked reviewers/admins by Firestore rules.
-        onSnapshot(query(auditCol, orderBy('ts', 'desc'), limit(500)),
-          snap => {
-            const events = snap.docs.map(d => d.data());
-            if (typeof window.applyAuditEvents === 'function') window.applyAuditEvents(events);
-          },
-          err => console.warn('سجل التدقيق متاح للمراجعين والمسؤولين فقط:', err)
-        );
 
         // Public visit counter — only the total count is exposed.
         const visitsRef = doc(db, 'fazara_visits', 'total');
@@ -648,7 +634,7 @@
         onSnapshot(membersCol, snap => {
           latestMembers = snap.docs.map(d => toPublicMember(d.data()));
           if (typeof window.applyRemoteData === 'function') {
-            window.applyRemoteData(latestMembers, latestLogs);
+            window.applyRemoteData(latestMembers);
           }
           if (statusPill) {
             statusPill.textContent = snap.empty
