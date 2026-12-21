@@ -416,7 +416,7 @@ import {
           await setDoc(profileRef, profile);
           state.user = user;
           state.profile = { ...profile, createdAt: new Date().toISOString() };
-          await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.");
+          await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.").catch(error => console.warn("تعذر تسجيل حدث إنشاء الحساب:", error));
         } else {
           await loadProfile(user);
           if (!state.profile || !state.profile.phoneVerified || state.profile.phoneNumber !== user.phoneNumber) {
@@ -495,9 +495,9 @@ import {
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
       '<form id="nrAuthForm" class="nr-form">' +
         (createMode ?
-          '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
+          '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" value="' + esc(registrationDraft ? registrationDraft.fullName : "") + '" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
           '<div class="nr-name-warning"><b>تأكيد صحة الاسم</b><span>اكتب اسمك من 4 أو 5 أسماء كما تعرفه بدقة. لا تستخدم اسمًا مختصرًا أو اسم شخص آخر.</span></div>' +
-          '<label>طريقة ربطك بالخريطة<select name="linkMode" id="nrLinkMode"><option value="self">اسمي موجود في الخريطة</option><option value="father">اسم والدي موجود في الخريطة</option></select></label>' +
+          '<label>طريقة ربطك بالخريطة<select name="linkMode" id="nrLinkMode"><option value="self" ' + (registrationDraft && registrationDraft.linkMode === "self" ? "selected" : "") + '>اسمي موجود في الخريطة</option><option value="father" ' + (registrationDraft && registrationDraft.linkMode === "father" ? "selected" : "") + '>اسم والدي موجود في الخريطة</option></select></label>' +
           '<label id="nrMapSearchLabel">ابحث عن اسمك في الخريطة<input id="nrMapSearch" type="search" autocomplete="off" placeholder="اكتب الاسم كما يظهر في الشجرة"></label>' +
           '<div id="nrMapResults" class="nr-map-results"></div><div id="nrMapSelected"></div>' +
           '<label class="nr-confirm-name"><input type="checkbox" name="nameConfirmed" required><span>أؤكد أن الاسم المكتوب رباعي أو خماسي صحيح ويخصني، وأن اختياري من الخريطة أو اسم والدي صحيح.</span></label>' +
@@ -513,6 +513,9 @@ import {
     if (!form) return;
     const mapSearch = $("#nrMapSearch");
     if (mapSearch) {
+      if (registrationDraft && registrationDraft.mappedPersonId) {
+        updateMapSelection(registrationDraft.mappedPersonId);
+      }
       mapSearch.addEventListener("input", () => renderMapMatches(mapSearch.value));
       $("#nrLinkMode").addEventListener("change", () => {
         form.dataset.mapSelected = "";
