@@ -55,7 +55,8 @@ match /fazara_review_users/{uid} {
 }
 
 match /fazara_name_reviews/{reviewId} {
-  allow read: if nrSignedIn();
+  allow read: if nrReviewer()
+    || (nrSignedIn() && resource.data.reviewerUid == request.auth.uid);
   allow create: if nrSignedIn()
     && request.resource.data.reviewerUid == request.auth.uid
     && nrField(request.resource.data.fieldKey)
@@ -172,7 +173,7 @@ match /fazara-review-evidence/{uid}/{allPaths=**} {
 ## 5) المجموعات التي ينشئها النظام
 
 - `fazara_review_users`: حسابات المراجعين وأدوارهم.
-- `fazara_name_reviews`: تقييم واحد لكل حساب ولكل محور ولكل فرد.
+- `fazara_name_reviews`: تقييم واحد لكل حساب ولكل محور ولكل فرد؛ العضو يرى تقييماته هو فقط، والمراجع يرى سجل المحور للمراجعة.
 - `fazara_name_evidence`: بيانات الأدلة وموضع الملف الخاص في Storage.
 - `fazara_name_correction_requests`: طلبات التصحيح وحالتها.
 - `fazara_name_review_status`: حالة المراجعة الرسمية التي يحددها المسؤول.
