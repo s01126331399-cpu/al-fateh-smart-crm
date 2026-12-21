@@ -2,7 +2,7 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc,
-  query, where, serverTimestamp
+  query, where, serverTimestamp, writeBatch, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut
@@ -606,6 +606,96 @@ import {
     }
   }
 
+  async function loadPrivateMemberDataForCurrentUser() {
+    if (!isVerifiedUser()) {
+      if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+      return;
+    }
+    try {
+      if (isAdmin()) {
+        const snap = await getDocs(collection(db, "fazara_member_private"));
+        const records = snap.docs.map(item => ({ id: item.id, ...item.data() }));
+        if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
+        return;
+      }
+
+      const linkedPersonId = String(state.profile.treePersonId || state.profile.mappedPersonId || "");
+      if (!linkedPersonId) {
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+        return;
+      }
+      const snap = await getDoc(doc(db, "fazara_member_private", linkedPersonId));
+      const records = snap.exists() ? [{ id: snap.id, ...snap.data() }] : [];
+      if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
+    } catch (error) {
+      console.warn("تعذر تحميل بيانات الاتصال الخاصة:", error);
+      if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+    }
+  }
+
+  async function runPrivacyMigration() {
+    if (!isAdmin()) throw new Error("أداة نقل البيانات متاحة للمسؤول المعتمد فقط.");
+
+    const snap = await getDocs(collection(db, "fazara_members"));
+    const docs = snap.docs;
+    const publicKeys = ["id", "name", "parentId", "role"];
+
+    // Download a local backup before moving or removing any fields.
+    const backup = {
+      projectId: FIREBASE_CONFIG.projectId,
+      createdAt: new Date().toISOString(),
+      collection: "fazara_members",
+      records: docs.map(item => ({ id: item.id, ...item.data() }))
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "fazara-private-migration-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+    let migrated = 0;
+    for (let offset = 0; offset < docs.length; offset += 200) {
+      const batch = writeBatch(db);
+      const portion = docs.slice(offset, offset + 200);
+
+      portion.forEach(item => {
+        const data = item.data();
+        const privateRecord = { id: item.id };
+        const fieldsToRemove = {};
+
+        Object.entries(data).forEach(([key, value]) => {
+          if (!publicKeys.includes(key)) {
+            privateRecord[key] = value;
+            fieldsToRemove[key] = deleteField();
+          }
+        });
+
+        batch.set(doc(db, "fazara_member_private", item.id), privateRecord, { merge: true });
+        if (Object.keys(fieldsToRemove).length) batch.update(item.ref, fieldsToRemove);
+      });
+
+      await batch.commit();
+      migrated += portion.length;
+    }
+
+    const verify = await getDocs(collection(db, "fazara_members"));
+    const unsafe = verify.docs.filter(item =>
+      Object.keys(item.data()).some(key => !publicKeys.includes(key))
+    );
+    if (unsafe.length) {
+      throw new Error("تم نقل البيانات، لكن بقيت حقول إضافية في " + unsafe.length + " سجلًا. لم نعتبر النقل مكتملًا.");
+    }
+
+    const privateSnap = await getDocs(collection(db, "fazara_member_private"));
+    const records = privateSnap.docs.map(item => ({ id: item.id, ...item.data() }));
+    if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
+    return { migrated, privateCount: records.length };
+  }
+
   async function showUserHome() {
     if (!isVerifiedUser()) {
       authScreen("login", "تحقق من رقم الموبايل لتسجيل الدخول.");
@@ -1114,6 +1204,37 @@ import {
       headerActions.insertBefore(dashboardButton, $("#reviewAuthBtn").nextSibling);
       dashboardButton.addEventListener("click", openDashboard);
     }
+    const migrationButton = $("#privacyMigrationBtn");
+    if (migrationButton && !migrationButton.dataset.bound) {
+      migrationButton.dataset.bound = "true";
+      migrationButton.addEventListener("click", async () => {
+        if (!isAdmin()) {
+          showModal("لا توجد صلاحية", "", '<div class="nr-notice">أداة نقل البيانات متاحة للمسؤول المعتمد فقط.</div>');
+          return;
+        }
+        const approved = confirm(
+          "سيتم تنزيل نسخة احتياطية محلية أولًا، ثم نقل كل الحقول غير الخاصة بالنسب إلى مجموعة خاصة وحذفها من سجلات الشجرة العامة. لا تغلق الصفحة حتى تظهر رسالة اكتمال النقل. هل تبدأ؟"
+        );
+        if (!approved) return;
+        migrationButton.disabled = true;
+        const oldText = migrationButton.textContent;
+        migrationButton.textContent = "جارٍ فصل البيانات…";
+        try {
+          const result = await runPrivacyMigration();
+          showModal(
+            "اكتمل فصل البيانات",
+            "",
+            '<div class="nr-notice">تمت معالجة ' + result.migrated + ' سجلًا. بيانات الاتصال والملاحظات أصبحت في مجموعة خاصة، وتم التحقق من أن سجلات الشجرة العامة تحتوي على بيانات النسب فقط.</div><p class="nr-muted">احتفظ بملف النسخة الاحتياطية الذي تم تنزيله. بعد ذلك يجب نشر قواعد Firestore الجديدة حتى لا تظل المجموعة الخاصة متاحة بالقواعد القديمة.</p>'
+          );
+        } catch (error) {
+          showModal("تعذر إكمال النقل", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div><p class="nr-muted">احتفظ بالنسخة الاحتياطية التي نزلت قبل بدء النقل، وأعد المحاولة بعد معالجة الخطأ.</p>');
+        } finally {
+          migrationButton.disabled = false;
+          migrationButton.textContent = oldText;
+        }
+      });
+    }
+
     document.addEventListener("click", event => {
       const target = event.target.closest("[data-review-person]");
       if (target) {
@@ -1135,6 +1256,8 @@ import {
       if (!user) {
         if (authButton) authButton.textContent = "دخول بالموبايل";
         if (dashboardButton) dashboardButton.classList.add("hidden");
+        $("#privacyMigrationBtn")?.classList.add("hidden");
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         window.dispatchEvent(new Event("fazara-auth-state"));
         return;
       }
@@ -1150,6 +1273,8 @@ import {
       }
       if (authButton) authButton.textContent = state.profile ? (state.profile.displayName || "حسابي") : "إكمال ربط الحساب";
       if (dashboardButton) dashboardButton.classList.toggle("hidden", !isReviewer());
+      $("#privacyMigrationBtn")?.classList.toggle("hidden", !isAdmin());
+      await loadPrivateMemberDataForCurrentUser();
       window.dispatchEvent(new Event("fazara-auth-state"));
     });
   }
