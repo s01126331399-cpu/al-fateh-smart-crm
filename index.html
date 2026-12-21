@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b2e57" />
   <link rel="icon" type="image/webp" href="assets/fazara-logo.webp" />
 
-  <link rel="stylesheet" href="style.css?v=20261221-login-required1" />
+  <link rel="stylesheet" href="style.css?v=20261221-entry-gate1" />
 </head>
 <body>
 
@@ -60,6 +60,38 @@
       </nav>
     </div>
   </header>
+
+
+<section id="fazaraEntryGate" class="fazara-entry-gate no-print" aria-labelledby="fazaraEntryTitle">
+ <div class="fazara-entry-card" dir="rtl">
+  <div class="fazara-entry-brand">
+   <img src="assets/fazara-logo.webp" alt="شعار قبيلة فزارة"/>
+   <span class="fazara-entry-kicker">بوابة أفراد قبيلة فزارة</span>
+   <h2 id="fazaraEntryTitle">أهلًا بك في شجرة قبيلة فزارة</h2>
+   <p>ابحث عن اسمك في الشجرة، أو ابحث عن اسم والدك لإرسال طلب إضافة اسمك كابن له.</p>
+  </div>
+  <div class="fazara-entry-tabs" role="tablist" aria-label="طريقة الدخول">
+   <button type="button" class="active" data-entry-mode="self" role="tab" aria-selected="true">اسمي موجود في الشجرة</button>
+   <button type="button" data-entry-mode="father" role="tab" aria-selected="false">اسم والدي موجود</button>
+  </div>
+  <label class="fazara-entry-label" for="fazaraEntrySearch" id="fazaraEntrySearchLabel">ابحث عن اسمك</label>
+  <input id="fazaraEntrySearch" class="fazara-entry-search" type="search" autocomplete="off" placeholder="اكتب اسمك أو جزءًا منه..."/>
+  <div id="fazaraEntryResults" class="fazara-entry-results" aria-live="polite"></div>
+  <div id="fazaraEntrySelected" class="fazara-entry-selected hidden"></div>
+  <div id="fazaraEntrySelfActions" class="fazara-entry-actions hidden">
+   <button type="button" id="fazaraEntryLogin" class="fazara-entry-primary">هذا اسمي — دخول بالموبايل</button>
+  </div>
+  <div id="fazaraEntryFatherActions" class="fazara-entry-father hidden">
+   <label for="fazaraEntryFullName">اكتب اسمك الرباعي أو الخماسي كما تعرفه</label>
+   <input id="fazaraEntryFullName" type="text" maxlength="150" autocomplete="name" placeholder="مثال: محمد أحمد سليمان رمضان"/>
+   <p class="fazara-entry-note">سيُرسل طلب إضافة اسمك كابن للأب المختار. لن تتغير الشجرة إلا بعد مراجعة المسؤول واعتماده.</p>
+   <button type="button" id="fazaraEntryRegister" class="fazara-entry-primary">متابعة وتأكيد رقم الموبايل</button>
+  </div>
+  <div id="fazaraEntryMessage" class="fazara-entry-message" role="status"></div>
+  <button type="button" id="fazaraEntryGuest" class="fazara-entry-guest">تصفح الشجرة كزائر</button>
+  <p class="fazara-entry-footnote">رسالة SMS تؤكد رقم الهاتف فقط، ولا تُعد وحدها إثباتًا لصحة النسب.</p>
+ </div>
+</section>
 
   <div class="container">
     <div class="stat-summary-wrap">
@@ -563,7 +595,7 @@
 
   <script src="phone-country-code.js?v=20261220-searchable-countries6"></script>
   <script src="tree-data.js?v=20261221-security-final2"></script>
-  <script src="tree-core.js?v=20261221-security-final2"></script>
+  <script src="tree-core.js?v=20261221-entry-gate1"></script>
   <script src="tree-interactions.js?v=20261221-security-final2"></script>
 
   <!-- Firebase Firestore Real-Time Sync — public genealogy + private contact data -->
@@ -635,6 +667,7 @@
           latestMembers = snap.docs.map(d => toPublicMember(d.data()));
           if (typeof window.applyRemoteData === 'function') {
             window.applyRemoteData(latestMembers);
+            window.dispatchEvent(new Event('fazara-tree-updated'));
           }
           if (statusPill) {
             statusPill.textContent = snap.empty
@@ -768,7 +801,8 @@
     </div>
   </div>
 
-  <script src="tree-onboarding.js?v=20261221-security-gate1"></script>
+  <script src="tree-entry-gate.js?v=20261221-entry-gate1"></script>
+  <script src="tree-onboarding.js?v=20261221-entry-gate1"></script>
 
 
   <script src="tree-inline-actions.js?v=20261221-security-final2"></script>
@@ -840,7 +874,7 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-security-final2"></script>
+  <script type="module" src="name-review.js?v=20261221-entry-gate1"></script>
   <script src="tree-edit-auth-guard.js?v=20261221-security-final2"></script>
 </body>
 </html>
