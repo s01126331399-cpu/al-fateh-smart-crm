@@ -49,4 +49,4 @@ jobs:
       - name: Test temporary migration rules
         env:
           FIRESTORE_RULES_FILE: firestore.rules.migration
-        run: ./node_modules/.bin/firebase emulators:exec --config firebase.migration.json --project demo-fazara-security --only firestore,storage "node --test .github/tests/firebase-security.test.mjs"
+        run: ./node_modules/.bin/firebase emulators:exec --config firebase.migration.json --project demo-fazara-security --only firestore,storage "node --test .github/tests/*.test.mjs"
