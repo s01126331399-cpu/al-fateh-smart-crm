@@ -987,7 +987,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const displayNames = getDirectoryDisplayNames(phoneMembers, byId);
       if (!privateMemberData.size) {
         grid.innerHTML = '';
-        if (summary) summary.textContent = 'دليل الهواتف والعناوين خاص. سجّل الدخول برقم الموبايل لعرض بياناتك، والمسؤول المعتمد يمكنه إدارة الدليل كاملًا.';
+        if (summary) summary.textContent = 'دليل الهواتف والعناوين خاص بالمسؤول المعتمد فقط.';
         return;
       }
       const list = phoneMembers.filter(member => {
