@@ -90,6 +90,11 @@ const rootStage = document.getElementById('fluidTreeRoot');
     document.getElementById('fabAddPerson')?.addEventListener('click', (e) => {
       e.stopImmediatePropagation();
       document.querySelector('.bnav-btn[data-bnav="tree"]')?.click();
+      const focusedAdd = document.querySelector('#fluidTreeRoot.kinship-focus-root .focus-hero-card [data-inline-open-add][data-inline-kind="child"]');
+      if (focusedAdd) {
+        focusedAdd.click();
+        return;
+      }
       inlineMode = 'add';
       renderTree();
       setTimeout(() => {
