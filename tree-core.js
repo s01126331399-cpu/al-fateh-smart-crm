@@ -1531,3 +1531,12 @@ window.applyApprovedTreeCorrection = async (personId, fieldKey, proposedValue) =
   showToast('تم تطبيق التصحيح المعتمد وتسجيله في سجل الشجرة.');
   return { applied: true, message: 'تم تطبيق التصحيح.' };
 };
+
+
+/* Navigate directly to the verified member/father branch linked to a phone account. */
+window.openTreeAtPerson = function(personId) {
+  const target = members.find(member => String(member.id) === String(personId));
+  if (!target || typeof jumpToTreePerson !== 'function') return false;
+  jumpToTreePerson(String(target.id));
+  return true;
+};
