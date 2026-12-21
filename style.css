@@ -4781,3 +4781,16 @@ body .children-stack{border-color:#a5c9eb!important}
   border-color:rgba(230,200,137,.30)!important;
   box-shadow:none!important;
 }
+
+
+/* Illustrated site guide modal */
+.site-guide-modal{width:min(980px,96vw)!important;max-height:90vh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+.site-guide-content{overflow:auto;padding:12px 2px 5px;display:grid;gap:12px}
+.site-guide-step{display:grid;grid-template-columns:minmax(190px,260px) 1fr;gap:16px;align-items:center;padding:14px;border:1px solid #e2e8f0;border-radius:15px;background:linear-gradient(120deg,#fff,#f8fafc)}
+.site-guide-art{display:flex;align-items:center;justify-content:center;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;min-height:112px;padding:5px}
+.site-guide-art svg{width:100%;height:auto;max-height:125px}
+.site-guide-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0f766e;color:white;font-weight:900;font-size:13px;margin-bottom:5px}
+.site-guide-step h3{font-size:16px;font-weight:900;color:#17324d;margin:0 0 6px}
+.site-guide-step p{font-size:13px;line-height:1.9;color:#475569;margin:0}
+.site-guide-warning{padding:13px 15px;border:1px solid #f2d38a;border-radius:13px;background:#fffbeb;color:#854d0e;font-size:13px;line-height:1.9}
+@media(max-width:640px){.site-guide-modal{width:96vw!important;max-height:94vh!important;padding:12px!important}.site-guide-step{grid-template-columns:1fr;gap:9px;padding:10px}.site-guide-art{min-height:90px}.site-guide-art svg{max-height:100px}.site-guide-step h3{font-size:14px}.site-guide-step p{font-size:12px}.site-guide-content{gap:9px}}
