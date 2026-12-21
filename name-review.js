@@ -498,6 +498,10 @@ import {
     pendingPhoneFlow = null;
     registrationDraft = null;
     await redirectToOwnTree();
+    await loadPrivateMemberDataForCurrentUser();
+    startPrivateActivityListeners();
+    $("#privacyMigrationBtn")?.classList.toggle("hidden", !isAdmin());
+    window.dispatchEvent(new Event("fazara-auth-state"));
   }
 
   function renderVerifiedSessionRetry(message) {
@@ -1295,13 +1299,19 @@ import {
         if (authButton) authButton.textContent = "دخول بالموبايل";
         if (dashboardButton) dashboardButton.classList.add("hidden");
         $("#privacyMigrationBtn")?.classList.add("hidden");
+        stopPrivateActivityListeners();
+        if (typeof window.applyRemoteLogs === "function") window.applyRemoteLogs([]);
+        if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
         if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         window.dispatchEvent(new Event("fazara-auth-state"));
         return;
       }
       if (pendingPhoneFlow && pendingPhoneFlow.mode === "register") {
+        stopPrivateActivityListeners();
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         if (authButton) authButton.textContent = "إكمال إنشاء الحساب";
         if (dashboardButton) dashboardButton.classList.add("hidden");
+        $("#privacyMigrationBtn")?.classList.add("hidden");
         return;
       }
       try {
@@ -1313,6 +1323,7 @@ import {
       if (dashboardButton) dashboardButton.classList.toggle("hidden", !isReviewer());
       $("#privacyMigrationBtn")?.classList.toggle("hidden", !isAdmin());
       await loadPrivateMemberDataForCurrentUser();
+      startPrivateActivityListeners();
       window.dispatchEvent(new Event("fazara-auth-state"));
     });
   }
