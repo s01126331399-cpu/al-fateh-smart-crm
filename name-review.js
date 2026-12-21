@@ -1135,6 +1135,7 @@ import {
       if (!user) {
         if (authButton) authButton.textContent = "دخول بالموبايل";
         if (dashboardButton) dashboardButton.classList.add("hidden");
+        window.dispatchEvent(new Event("fazara-auth-state"));
         return;
       }
       if (pendingPhoneFlow && pendingPhoneFlow.mode === "register") {
@@ -1149,6 +1150,7 @@ import {
       }
       if (authButton) authButton.textContent = state.profile ? (state.profile.displayName || "حسابي") : "إكمال ربط الحساب";
       if (dashboardButton) dashboardButton.classList.toggle("hidden", !isReviewer());
+      window.dispatchEvent(new Event("fazara-auth-state"));
     });
   }
 
