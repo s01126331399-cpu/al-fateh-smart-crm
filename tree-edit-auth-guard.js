@@ -51,8 +51,11 @@
     body:not(.fazara-edit-authenticated) .smart-card-actions:not(:has([data-review-person])),
     body:not(.fazara-edit-authenticated) #fabAddPerson,
     body:not(.fazara-edit-authenticated) #btnAddPersonTop,
+    body:not(.fazara-edit-authenticated) #bulkSeedBtn,
+    body:not(.fazara-edit-authenticated) #btnClearLogs,
     body:not(.fazara-edit-authenticated) #btnExportCsv,
-    body:not(.fazara-edit-authenticated) #privacyMigrationBtn { display:none !important; }
+    body:not(.fazara-edit-authenticated) #privacyMigrationBtn,
+    body:not(.fazara-edit-authenticated) label[for="importJsonInput"] { display:none !important; }
     #fazaraReadOnlyNotice{margin:10px auto;padding:10px 14px;max-width:980px;border:1px solid #f1d28a;border-radius:12px;background:#fff8e7;color:#7b4a09;font-size:13px;font-weight:700;text-align:center}
     body.fazara-edit-authenticated #fazaraReadOnlyNotice{display:none!important}
   `;
