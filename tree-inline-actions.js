@@ -37,6 +37,11 @@ const rootStage = document.getElementById('fluidTreeRoot');
           const newAddr = (document.getElementById('inEditAddr').value || '').trim();
           if (!newName) return;
           mem.name = newName;
+          if (String(mem.phone || '').trim() !== newPhone && newPhone) {
+            const phoneChangeTime = new Date().toISOString();
+            if (!String(mem.phone || '').trim()) mem.phoneAddedAt = phoneChangeTime;
+            mem.phoneUpdatedAt = phoneChangeTime;
+          }
           mem.phone = newPhone;
           mem.address = newAddr;
           saveData();
@@ -53,14 +58,20 @@ const rootStage = document.getElementById('fluidTreeRoot');
           const phone = (document.getElementById('inAddPhone').value || '').trim();
           const addr = (document.getElementById('inAddAddr').value || '').trim();
           if (!name) return;
+          const createdTs = Date.now();
+          const createdAt = new Date(createdTs).toISOString();
           const newObj = {
-            id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            id: 'm_' + createdTs + '_' + Math.floor(Math.random() * 999),
             name,
             parentId: focusId,
             role: 'ابن / فرد جديد',
             phone,
             address: addr,
-            note: ''
+            note: '',
+            createdAt,
+            createdTs,
+            phoneAddedAt: phone ? createdAt : '',
+            phoneUpdatedAt: phone ? createdAt : ''
           };
           members.push(newObj);
           saveData();
