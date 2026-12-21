@@ -1200,6 +1200,10 @@ import {
   // Replace render reference for callers while keeping the original rendering implementation.
   renderPersonReview = renderPersonReviewWithAdmin;
 
+  // Expose a narrow auth gate for tree editing; phone verification + linked profile are required.
+  window.fazaraCanEditTree = () => isVerifiedUser();
+  window.fazaraOpenLogin = () => authScreen("login", "يلزم تسجيل الدخول برقم الهاتف قبل تعديل بيانات الشجرة.");
+
   mountButtons();
   installReviewActionButton();
   installAuthListener();
