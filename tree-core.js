@@ -747,15 +747,15 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function getDirectoryNameTokens(value) {
       return String(value || '')
-        .replace(/\\([^)]*\\)/g, ' ')
+        .replace(/\([^)]*\)/g, ' ')
         .replace(/[A-Za-z0-9_@#.-]+/g, ' ')
-        .replace(/[،,؛:()[\\]{}]/g, ' ')
-        .split(/\\s+/)
+        .replace(/[،,؛:()[\]{}]/g, ' ')
+        .split(/\s+/)
         .map(part => part.trim())
         .filter(part => part && part !== 'بن' && part !== 'ابن');
     }
 
-    // Compose exactly four name parts from the stored name, then verified parent links.
+    // Compose up to four name parts from the stored name, then verified parent links.
     // No names are guessed from similarity or array order.
     function getDirectoryFourPartName(member, byId) {
       const parts = [];
@@ -795,7 +795,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       }
 
       // New UI-created IDs embed Date.now(); this also supports records created before date fields were added.
-      const idTimestamp = String(member.id || '').match(/^(?:p|m)_(\\d{13})(?:_|$)/);
+      const idTimestamp = String(member.id || '').match(/^(?:p|m)_(\d{13})(?:_|$)/);
       if (idTimestamp) return Number(idTimestamp[1]);
 
       // Older change logs can supply the phone-entry date for records that predate timestamps.
@@ -808,7 +808,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       if (loggedTime) return loggedTime;
 
       // Legacy f_ identifiers are sequential source IDs, not calendar dates; use them only as a stable fallback.
-      const legacySequence = String(member.id || '').match(/(?:^|_)(\\d{5,})(?:$|_)/);
+      const legacySequence = String(member.id || '').match(/(?:^|_)(\d{5,})(?:$|_)/);
       return legacySequence ? Number(legacySequence[1]) : 0;
     }
 
