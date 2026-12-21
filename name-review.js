@@ -380,13 +380,20 @@ import {
   async function requestSmsCode(phone, mode, draft) {
     clearRecaptchaVerifier();
     const button = $("#nrAuthForm button[type=submit]");
-    if (button) button.disabled = true;
+    const originalText = button ? button.textContent : "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "جارٍ تجهيز اختبار الحماية وإرسال الرسالة…";
+    }
     try {
       const container = $("#nrRecaptchaContainer");
       if (!container) throw new Error("تعذر تجهيز اختبار الحماية. أغلق النافذة وافتحها مرة أخرى.");
       recaptchaVerifier = new RecaptchaVerifier(auth, container, {
         size: "normal",
-        callback: () => {},
+        callback: () => {
+          const notice = $(".nr-notice");
+          if (notice) notice.textContent = "تم اجتياز اختبار الحماية. جارٍ إرسال رمز SMS…";
+        },
         "expired-callback": () => {
           const notice = $(".nr-notice");
           if (notice) notice.textContent = "انتهت صلاحية اختبار الحماية. أعد إرسال الرمز.";
@@ -399,10 +406,16 @@ import {
       renderPhoneCodeStep();
     } catch (error) {
       clearRecaptchaVerifier();
+      console.error("تعذر إرسال رمز SMS عبر Firebase:", error);
       authScreen(mode, friendlyError(error), phone);
     } finally {
       const submit = $("#nrAuthForm button[type=submit]");
-      if (submit) submit.disabled = false;
+      if (submit) {
+        submit.disabled = false;
+        if (submit.textContent === "جارٍ تجهيز اختبار الحماية وإرسال الرسالة…") {
+          submit.textContent = originalText || (mode === "register" ? "إرسال رمز التأكيد SMS وإنشاء الحساب" : "إرسال رمز الدخول SMS");
+        }
+      }
     }
   }
 
@@ -598,7 +611,7 @@ import {
         '<button type="button" class="' + (createMode ? "active" : "") + '" data-nr-action="auth-mode" data-mode="register">حساب جديد</button>' +
       '</div>' +
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
-      '<form id="nrAuthForm" class="nr-form">' +
+      '<form id="nrAuthForm" class="nr-form" novalidate>' +
         (createMode ?
           '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" value="' + esc(registrationDraft ? registrationDraft.fullName : "") + '" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
           '<div class="nr-name-warning"><b>تأكيد صحة الاسم</b><span>اكتب اسمك من 4 أو 5 أسماء كما تعرفه بدقة. لا تستخدم اسمًا مختصرًا أو اسم شخص آخر.</span></div>' +
@@ -635,6 +648,8 @@ import {
     }
     form.addEventListener("submit", async event => {
       event.preventDefault();
+      const submit = $("button[type=submit]", form);
+      if (submit) submit.disabled = true;
       try {
         const data = new FormData(form);
         const phone = normalizePhoneInput(data.get("phone"));
@@ -645,9 +660,13 @@ import {
         }
         await requestSmsCode(phone, createMode ? "register" : "login", draft);
       } catch (error) {
+        const messageText = friendlyError(error);
         const notice = $(".nr-notice");
-        if (notice) notice.textContent = friendlyError(error);
-        else authScreen(createMode ? "register" : "login", friendlyError(error), form.elements.phone.value);
+        if (notice) notice.textContent = messageText;
+        else authScreen(createMode ? "register" : "login", messageText, form.elements.phone.value);
+      } finally {
+        const currentSubmit = $("#nrAuthForm button[type=submit]");
+        if (currentSubmit) currentSubmit.disabled = false;
       }
     });
   }
