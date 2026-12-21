@@ -648,37 +648,19 @@ import {
   }
 
   async function loadPrivateMemberDataForCurrentUser() {
-    if (!isVerifiedUser()) {
+    if (!isAdmin()) {
       if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
       return;
     }
     try {
-      if (isAdmin()) {
-        const snap = await getDocs(collection(db, "fazara_member_private"));
-        const records = snap.docs.map(item => ({ id: item.id, ...item.data() }));
-        if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
-        return;
-      }
-
-      // A father-linked profile identifies a relative, not the registrant's own contact record.
-      if (state.profile.linkMode !== "self") {
-        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
-        return;
-      }
-      const linkedPersonId = String(state.profile.treePersonId || state.profile.mappedPersonId || "");
-      if (!linkedPersonId) {
-        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
-        return;
-      }
-      const snap = await getDoc(doc(db, "fazara_member_private", linkedPersonId));
-      const records = snap.exists() ? [{ id: snap.id, ...snap.data() }] : [];
+      const snap = await getDocs(collection(db, "fazara_member_private"));
+      const records = snap.docs.map(item => ({ id: item.id, ...item.data() }));
       if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
     } catch (error) {
-      console.warn("تعذر تحميل بيانات الاتصال الخاصة:", error);
+      console.warn("تعذر تحميل دليل الاتصال الخاص:", error);
       if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
     }
   }
-
   async function runPrivacyMigration() {
     if (!isAdmin()) throw new Error("أداة نقل البيانات متاحة للمسؤول المعتمد فقط.");
 
