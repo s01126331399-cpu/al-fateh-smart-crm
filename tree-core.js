@@ -71,6 +71,10 @@ const LINEAGE_77 = window.LINEAGE_77;
         ];
       } catch (e) { logs = []; }
 
+      // Replace any legacy local cache with genealogy-only records and redacted logs.
+      try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(members)); } catch (e) {}
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) {}
+
       try {
         const ed = localStorage.getItem(EDITOR_KEY);
         if (ed) document.getElementById('editorNameInput').value = ed;
@@ -88,18 +92,20 @@ const LINEAGE_77 = window.LINEAGE_77;
     window.getSeedMembers = () => (members && members.length ? members : DEFAULT_MEMBERS);
 // Never infer a person's father from name similarity or array order.
     // Missing-parent records remain visible as separate roots until their lineage is verified.
-    window.applyRemoteData = function(remoteMembers, remoteLogs) {
+    window.applyRemoteData = function(remoteMembers) {
       members = (Array.isArray(remoteMembers) && remoteMembers.length ? remoteMembers : DEFAULT_MEMBERS)
         .map(publicMemberRecord);
       window.members = members;
-      logs = Array.isArray(remoteLogs) ? remoteLogs.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
-      try {
-        localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
-        localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
-      } catch (e) {}
+      try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(members)); } catch (e) {}
       updateStats();
       renderTree();
       renderDirectory();
+    };
+
+    window.applyRemoteLogs = function(remoteLogs) {
+      logs = Array.isArray(remoteLogs) ? remoteLogs.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) {}
+      updateStats();
       renderLogs();
     };
 
@@ -1415,10 +1421,13 @@ const LINEAGE_77 = window.LINEAGE_77;
     document.getElementById('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({ members, logs }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
+      if (typeof window.fazaraCanEditTree === 'function' && window.fazaraCanEditTree()) {
+        backup.privateMembers = Array.from(privateMemberData.values());
+      }
       const a = document.createElement('a');
       a.href = url; a.download = 'fazara_family_hub_backup.json'; a.click();
       URL.revokeObjectURL(url);
-      showToast('تم تنزيل نسخة احتياطية كاملة');
+      showToast(backup.privateMembers ? 'تم تنزيل نسخة احتياطية كاملة تشمل البيانات الخاصة' : 'تم تنزيل نسخة احتياطية لبيانات النسب العامة فقط');
     });
 
     document.getElementById('importJsonInput').addEventListener('change', e => {
