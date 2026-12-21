@@ -24,7 +24,7 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     function redactLogText(value) {
-      return String(value || '').replace(/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g, '[بيانات خاصة]');
+      return String(value || '').replace(/(?:\+?[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s().-]{6,}[0-9٠-٩۰-۹])/g, '[بيانات خاصة]');
     }
 
     function getPrivateMemberFields(personId) {
