@@ -215,7 +215,10 @@ service cloud.firestore {
           && request.resource.data.personId == resource.data.personId
           && request.resource.data.fieldKey == resource.data.fieldKey
           && request.resource.data.status in ['pending', 'withdrawn']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedAtIso'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'personNameSnapshot', 'fieldTitle', 'oldValue', 'proposedValue',
+            'reason', 'proposerName', 'createdAt', 'status', 'updatedAt', 'updatedAtIso'
+          ])
         )
         ||
         (
