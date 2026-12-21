@@ -156,7 +156,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       document.getElementById('statLineage').textContent = LINEAGE_77.length;
       document.getElementById('statLogs').textContent = logs.length;
       const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = members.length;
-      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = members.filter(m => m.phone && m.phone.trim()).length;
+      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
       const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = logs.length;
     }
 
@@ -259,7 +259,8 @@ const LINEAGE_77 = window.LINEAGE_77;
         const kKids = cmap.get(k.id) || [];
         const isExpanded = !!qLow || expandedNodes.has(k.id);
         const sub = (kKids.length && isExpanded) ? renderSubtree(k.id, colorClass, roleClass, q, cmap, nextAncestry) : '';
-        const hay = (k.name + ' ' + (k.role||'') + ' ' + (k.phone||'') + ' ' + (k.address||'') + ' ' + (k.note||'')).toLowerCase();
+        const privateInfo = getPrivateMemberFields(k.id);
+        const hay = (k.name + ' ' + (k.role||'') + ' ' + (privateInfo.phone||'') + ' ' + (privateInfo.address||'') + ' ' + (privateInfo.note||'')).toLowerCase();
         const matches = !qLow || hay.includes(qLow);
         if (!matches && !sub) return '';
         return `
@@ -718,9 +719,10 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const isLongRoot = focus.name.length > 48;
       const focusDisplayName = isLongRoot ? 'سيف' : singleCardName(focus.name);
+      const focusPrivate = getPrivateMemberFields(focus.id);
       const focusSub = isLongRoot
         ? (focus.role || 'الجد الجامع للشجرة')
-        : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
+        : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focusPrivate.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
 
       // Focus card uses the same click-to-reveal quick actions as every main-tree card.
       const heroHtml = `
@@ -729,7 +731,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             <div class="hero-orb" aria-hidden="true">${esc(initials(focusDisplayName))}</div>
             <div class="hero-name p-name" title="${esc(focus.name)}">${esc(focusDisplayName)}</div>
             <div class="hero-subrole">${esc(focusSub)}</div>
-            ${focus.phone ? `<div class="focus-phone">📞 <a href="tel:${esc(focus.phone)}">${esc(focus.phone)}</a></div>` : ''}
+            ${focusPrivate.phone ? `<div class="focus-phone">📞 <a href="tel:${esc(focusPrivate.phone)}">${esc(focusPrivate.phone)}</a></div>` : ''}
             ${renderSmartCardActions(focus.id)}
           </div>
         </div>
@@ -1147,8 +1149,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         const path = buildPathUp(member.id, byId).map(person => person.name).join(' ');
         const fullName = normalizeSearch(member.name);
         const nameTokens = fullName.split(' ').filter(Boolean);
+        const privateInfo = getPrivateMemberFields(member.id);
         const haystack = normalizeSearch([
-          member.name, member.phone, member.address, member.role, member.note, path
+          member.name, privateInfo.phone, privateInfo.address, member.role, privateInfo.note, path
         ].join(' '));
         const corpusTokens = haystack.split(' ').filter(Boolean);
 
@@ -1181,7 +1184,8 @@ const LINEAGE_77 = window.LINEAGE_77;
           (index ? '<span class="tree-search-lineage-arrow" dir="ltr" aria-hidden="true">←</span>' : '') +
           '<bdi class="tree-search-lineage-part" dir="rtl" lang="ar">' + esc(name) + '</bdi>'
         ).join('');
-        const meta = [member.phone, member.address].filter(Boolean).join(' · ');
+        const privateInfo = getPrivateMemberFields(member.id);
+        const meta = [privateInfo.phone, privateInfo.address].filter(Boolean).join(' · ');
         return `<button type="button" dir="rtl" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
           <bdi dir="rtl" lang="ar" class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</bdi>
           <span class="tree-search-lineage" dir="rtl">${lineageMarkup || '<bdi dir="rtl">' + esc(member.role || 'فرد في القبيلة') + '</bdi>'}</span>
