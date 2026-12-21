@@ -1419,30 +1419,76 @@ const LINEAGE_77 = window.LINEAGE_77;
     });
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ members, logs }, null, 2)], { type: 'application/json' });
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        members: members.map(publicMemberRecord),
+        logs: logs.map(item => ({ ...item, detail: redactLogText(item.detail) }))
+      };
+      const isAdmin = typeof window.fazaraCanEditTree === 'function' && window.fazaraCanEditTree();
+      if (isAdmin) backup.privateMembers = Array.from(privateMemberData.values());
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      if (typeof window.fazaraCanEditTree === 'function' && window.fazaraCanEditTree()) {
-        backup.privateMembers = Array.from(privateMemberData.values());
-      }
       const a = document.createElement('a');
       a.href = url; a.download = 'fazara_family_hub_backup.json'; a.click();
       URL.revokeObjectURL(url);
-      showToast(backup.privateMembers ? 'تم تنزيل نسخة احتياطية كاملة تشمل البيانات الخاصة' : 'تم تنزيل نسخة احتياطية لبيانات النسب العامة فقط');
+      showToast(isAdmin ? 'تم تنزيل نسخة احتياطية كاملة تشمل البيانات الخاصة' : 'تم تنزيل نسخة احتياطية لبيانات النسب العامة فقط');
     });
 
     document.getElementById('importJsonInput').addEventListener('change', e => {
       const file = e.target.files[0]; if (!file) return;
+      if (typeof window.fazaraCanEditTree !== 'function' || !window.fazaraCanEditTree()) {
+        showToast('استيراد النسخ الاحتياطية متاح للمسؤول المعتمد فقط');
+        e.target.value = '';
+        return;
+      }
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         try {
           const parsed = JSON.parse(r.result);
-          if (Array.isArray(parsed.members)) members = parsed.members;
-          if (Array.isArray(parsed.logs)) logs = parsed.logs;
-          addLog('edit', 'استيراد بيانات', `تم استيراد نسخة احتياطية (${file.name})`);
+          if (!parsed || !Array.isArray(parsed.members)) throw new Error('صيغة النسخة الاحتياطية غير صحيحة');
+
+          const privateFromBackup = new Map(
+            (Array.isArray(parsed.privateMembers) ? parsed.privateMembers : [])
+              .filter(item => item && item.id)
+              .map(item => [String(item.id), item])
+          );
+          const importedPrivate = new Map(privateMemberData);
+
+          members = parsed.members.map(raw => {
+            const publicRecord = publicMemberRecord(raw);
+            const id = String(publicRecord.id);
+            const existingPrivate = importedPrivate.get(id) || {};
+            const embeddedPrivate = { ...raw };
+            ['id', 'name', 'parentId', 'role'].forEach(key => delete embeddedPrivate[key]);
+            const privateRecord = {
+              ...existingPrivate,
+              ...embeddedPrivate,
+              ...(privateFromBackup.get(id) || {}),
+              id
+            };
+            if (Object.keys(privateRecord).some(key => key !== 'id')) importedPrivate.set(id, privateRecord);
+            return publicRecord;
+          });
+
+          privateMemberData = importedPrivate;
+          if (Array.isArray(parsed.logs)) {
+            logs = parsed.logs.map(item => ({ ...item, detail: redactLogText(item.detail) }));
+          }
+          const cloudWrites = members.map(member => {
+            const privateInfo = getPrivateMemberFields(member.id);
+            return typeof window.cloudSaveMember === 'function'
+              ? window.cloudSaveMember({ ...member, ...privateInfo })
+              : Promise.resolve();
+          });
+          await Promise.all(cloudWrites);
+          addLog('edit', 'استيراد بيانات', `تم استيراد نسخة احتياطية (${file.name}) دون كشف بيانات الاتصال في السجل`);
           refreshAll();
-          showToast('تم استيراد التحديثات بنجاح');
+          showToast('تم استيراد التحديثات وحفظها سحابيًا');
         } catch (err) {
-          showToast('الملف غير صالح');
+          console.error('تعذر استيراد النسخة الاحتياطية:', err);
+          showToast('تعذر استيراد النسخة الاحتياطية. لم تُحذف البيانات السحابية.');
+        } finally {
+          e.target.value = '';
         }
       };
       r.readAsText(file);
