@@ -5587,3 +5587,44 @@ body .children-stack{border-color:#a5c9eb!important}
 .nr-history-vote{padding:3px 7px;border-radius:99px;background:#eaf3fb;color:#2b6190;font-size:9px;font-weight:900}
 .nr-history-item p{margin:5px 0 0;font-size:10px;color:#657a92;line-height:1.7;overflow-wrap:anywhere}
 .nr-history-item small{display:block;margin-top:4px;color:#91a0b2;font-size:8px;direction:ltr;text-align:right}
+
+
+/* Phone OTP registration, map identity check, and post-login integrity notice */
+.nr-name-warning{display:grid;gap:4px;padding:10px 12px;border:1px solid #efd9a8;border-radius:12px;background:#fff9e9;color:#74551e;font-size:10px;line-height:1.8}
+.nr-name-warning b{font-size:11px;color:#805816}
+.nr-name-warning-strong{border-color:#f0c4c4;background:#fff5f5;color:#8d3c3c}
+.nr-name-warning-strong b{color:#a52e2e}
+.nr-confirm-name{display:flex!important;grid-template-columns:auto 1fr;align-items:flex-start;gap:8px!important;padding:10px;border:1px solid #d8e7f5;border-radius:11px;background:#f7fbff;color:#345574!important;line-height:1.7}
+.nr-confirm-name input{margin-top:3px;accent-color:#2878b8}
+.nr-map-results{display:grid;gap:6px;max-height:210px;overflow:auto}
+.nr-map-option{display:grid;gap:3px;width:100%;padding:9px 11px;border:1px solid #dce8f4;border-radius:10px;background:#fbfdff;text-align:right;cursor:pointer}
+.nr-map-option:hover{background:#eef7ff;border-color:#a9cce9}
+.nr-map-option b{color:#234b70;font-size:11px}
+.nr-map-option small{font-size:9px;line-height:1.7;color:#71869e}
+.nr-selected-map{display:grid;gap:3px;padding:9px 11px;border:1px solid #b8ddcb;border-radius:11px;background:#f0fbf5}
+.nr-selected-map span{font-size:9px;color:#397653}
+.nr-selected-map b{font-size:12px;color:#17613e}
+.nr-selected-map small{font-size:9px;line-height:1.6;color:#5d826d}
+.nr-recaptcha{display:flex;justify-content:center;min-height:78px;max-width:100%;overflow:hidden}
+.nr-recaptcha iframe{max-width:100%}
+.nr-sms-explain{display:grid;gap:4px;padding:11px 12px;border:1px solid #d5e7f8;border-radius:12px;background:#f3f9ff;color:#315b7e;font-size:11px;line-height:1.7}
+.nr-sms-explain b{color:#164d7d}
+.nr-sms-explain span{font-size:10px;color:#71869e}
+.nr-integrity-warning{display:grid;gap:4px;padding:10px 12px;border:1px solid #edc6c6;border-radius:12px;background:#fff6f6;color:#8b3b3b;font-size:10px;line-height:1.8}
+.nr-integrity-warning b{font-size:11px;color:#a52f2f}
+.nr-login-banner{position:relative;z-index:20;margin:10px auto 0;width:min(1180px,calc(100% - 24px));padding:0 0 2px}
+.nr-login-banner-content{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 15px;border:1px solid #ecd6a5;border-radius:15px;background:linear-gradient(120deg,#fffaf0,#f4f9ff);box-shadow:0 5px 18px rgba(45,75,110,.08)}
+.nr-login-banner-content>div:first-child{display:grid;gap:4px;min-width:0}
+.nr-login-banner-content b{font-size:12px;color:#174a78}
+.nr-login-banner-content p{margin:0;font-size:11px;line-height:1.7;color:#3f5b78}
+.nr-login-banner-content small{font-size:10px;line-height:1.6;color:#a03d3d}
+.nr-login-banner-actions{display:flex;gap:6px;flex:0 0 auto}
+.nr-login-banner-actions button{padding:8px 11px;border:1px solid #b9d4eb;border-radius:9px;background:#eaf4ff;color:#1d5688;font-size:10px;font-weight:900;cursor:pointer}
+.nr-login-banner-actions .nr-dismiss{background:#fff;color:#647b95;border-color:#d8e4f0}
+@media(max-width:650px){
+  .nr-map-results{max-height:170px}
+  .nr-recaptcha{justify-content:flex-start}
+  .nr-login-banner{width:calc(100% - 12px);margin-top:7px}
+  .nr-login-banner-content{align-items:stretch;flex-direction:column;gap:9px;padding:10px}
+  .nr-login-banner-actions{justify-content:flex-start}
+}
