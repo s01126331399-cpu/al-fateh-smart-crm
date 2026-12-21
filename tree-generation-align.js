@@ -21,7 +21,7 @@ generations.forEach(generation=>{const group=byGeneration.get(generation),positi
 const naturalTarget=Math.max(...positioned.map(item=>item.naturalTop)),target=previousTarget===null?naturalTarget:Math.max(naturalTarget,previousTarget+previousHeight+minimumGap);let rowHeight=0;
 positioned.forEach(item=>{const{entry,inherited,naturalTop}=item,extraScreenPixels=Math.max(0,target-naturalTop),totalMargin=entry.baseMargin.computed+extraScreenPixels/zoom;entry.node.style.setProperty('margin-top',totalMargin.toFixed(2)+'px','important');cumulativeShift.set(entry,inherited+extraScreenPixels);rowHeight=Math.max(rowHeight,entry.height);});
 previousTarget=target;previousHeight=rowHeight;});
-if(root.classList.contains('whole-tree-root')&&typeof window.drawSmartConnectors==='function')requestAnimationFrame(()=>window.drawSmartConnectors());
+// The shared layout scheduler draws connectors once after alignment and collision checks.
 }finally{isAligning=false;}}
 window.alignVisibleGenerationsNow=alignVisibleGenerations;
 window.alignTreeGenerations=()=>{ if(typeof window.scheduleTreeLayout==='function') window.scheduleTreeLayout(120); else alignVisibleGenerations(); };

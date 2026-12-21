@@ -77,11 +77,15 @@
   window.balanceSmartBranches = balanceSmartBranches;
   window.scheduleTreeLayout = scheduleTreeLayout;
   if (root) {
+    const isConnectorNode = node => node && node.nodeType === 1 && (
+      node.classList.contains('smart-connector-svg') ||
+      node.classList.contains('smart-connector-vector') ||
+      !!node.closest?.('.smart-connector-svg, .smart-connector-vector')
+    );
     const observer = new MutationObserver(records => {
       const relevant = records.some(record => {
-        if (record.target.closest && record.target.closest('.smart-connector-svg')) return false;
-        return [...record.addedNodes, ...record.removedNodes].some(node =>
-          !(node.nodeType === 1 && node.classList.contains('smart-connector-svg')));
+        if (record.target.closest?.('.smart-connector-svg, .smart-connector-vector')) return false;
+        return [...record.addedNodes, ...record.removedNodes].some(node => !isConnectorNode(node));
       });
       if (relevant) scheduleTreeLayout(120);
     });

@@ -148,10 +148,7 @@
       moved = moved || passMoved;
     }
 
-    if (moved && root.classList.contains('whole-tree-root') &&
-        typeof window.drawSmartConnectors === 'function') {
-      requestAnimationFrame(() => window.drawSmartConnectors());
-    }
+    // The shared layout scheduler draws connectors once after all collision checks.
   }
 
   window.resolveTreeCellCollisionsNow = resolveCellCollisions;
