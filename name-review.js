@@ -376,15 +376,20 @@ import {
     const evidenceQuery = isReviewer()
       ? query(collection(db, COL.evidence), where("personId", "==", personId))
       : query(collection(db, COL.evidence), where("personId", "==", personId), where("ownerUid", "==", state.user.uid));
-    const correctionRef = doc(db, COL.corrections, correctionDocId(personId, state.field, state.user.uid));
+    const correctionQuery = query(
+      collection(db, COL.corrections),
+      where("personId", "==", personId),
+      where("fieldKey", "==", state.field),
+      where("proposerUid", "==", state.user.uid)
+    );
     const results = await Promise.all([
       getDocs(reviewsQuery),
       getDocs(evidenceQuery),
-      getDoc(correctionRef)
+      getDocs(correctionQuery)
     ]);
     state.reviews = results[0].docs.map(item => ({ id: item.id, ...item.data() }));
     state.evidence = results[1].docs.map(item => ({ id: item.id, ...item.data() }));
-    state.correction = results[2].exists() ? { id: results[2].id, ...results[2].data() } : null;
+    state.correction = results[2].empty ? null : { id: results[2].docs[0].id, ...results[2].docs[0].data() };
   }
 
   function renderPersonReview(message) {
