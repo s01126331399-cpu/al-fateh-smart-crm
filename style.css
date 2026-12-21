@@ -5173,3 +5173,54 @@ body .children-stack{border-color:#a5c9eb!important}
 @media(max-width:640px){
   #directoryGrid .mini-chip-name{font-size:13px!important}
 }
+
+
+/* Clickable phone-directory cards: open the exact member's focused family tree */
+.directory-member-entry{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+  height:100%;
+  cursor:pointer;
+  border-radius:16px;
+  outline:none;
+  transition:transform .16s ease,filter .16s ease;
+}
+.directory-member-entry>.person-card,
+.directory-member-entry>.mini-chip{
+  flex:1 1 auto;
+  min-width:0;
+  height:auto;
+}
+.directory-member-entry:hover{transform:translateY(-2px)}
+.directory-member-entry:focus-visible{
+  outline:3px solid #0f766e;
+  outline-offset:3px;
+}
+.directory-open-tree{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  width:100%;
+  min-height:34px;
+  padding:7px 10px;
+  border:1px solid #b9dfd2;
+  border-radius:10px;
+  background:#effaf5;
+  color:#11634e;
+  font:800 12px/1.5 inherit;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease;
+}
+.directory-open-tree:hover{
+  background:#dcf5ea;
+  border-color:#75bca1;
+}
+.directory-open-tree span{font-size:15px;line-height:1}
+#directoryGrid .directory-member-entry .person-card{cursor:pointer}
+#directoryGrid .directory-member-entry .p-name{overflow-wrap:anywhere}
+@media(max-width:640px){
+  .directory-open-tree{min-height:36px;font-size:12px}
+}
