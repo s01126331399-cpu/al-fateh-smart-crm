@@ -5630,7 +5630,7 @@ body .children-stack{border-color:#a5c9eb!important}
 }
 
 /* First-visit identity gate */
-.fazara-entry-gate{position:fixed;inset:0;z-index:9997;display:grid;place-items:center;overflow:auto;padding:22px 14px;background:radial-gradient(circle at 15% 10%,rgba(216,190,125,.24),transparent 34%),linear-gradient(145deg,#071f37 0%,#123d4a 52%,#102d4b 100%)}
+.fazara-entry-gate{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;overflow:auto;padding:22px 14px;background:radial-gradient(circle at 15% 10%,rgba(216,190,125,.24),transparent 34%),linear-gradient(145deg,#071f37 0%,#123d4a 52%,#102d4b 100%)}
 .fazara-entry-gate.hidden{display:none!important}
 .fazara-entry-card{width:min(100%,620px);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid rgba(226,204,157,.65);border-radius:24px;background:linear-gradient(155deg,#fff,#f7fafc);box-shadow:0 24px 80px rgba(0,0,0,.28);color:#183650}
 .fazara-entry-brand{text-align:center;margin-bottom:18px}.fazara-entry-brand img{width:94px;height:76px;object-fit:contain;background:#fff;border-radius:16px;display:block;margin:0 auto 8px}
