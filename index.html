@@ -149,10 +149,11 @@
       <div class="panel-card">
         <div class="toolbar">
           <div class="search-box">
-            <input id="dirSearch" type="text" placeholder="ابحث في دليل الهاتف والعناوين..." />
+            <input id="dirSearch" type="text" placeholder="ابحث بالاسم الرباعي أو رقم الهاتف أو العنوان..." />
           </div>
-          <button id="btnExportCsv" type="button" class="btn-primary">تصدير Excel (CSV)</button>
+          <button id="btnExportCsv" type="button" class="btn-primary">تصدير دليل الهواتف (CSV)</button>
         </div>
+        <div id="directorySummary" class="directory-summary" role="status" aria-live="polite">يعرض الأعضاء المسجل لهم أرقام هواتف فقط — الأحدث تسجيلًا أولًا</div>
         <div id="directoryGrid" class="dir-grid"></div>
       </div>
     </section>
