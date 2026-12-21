@@ -410,6 +410,15 @@ import {
     const voteRadios = VOTES.map(vote =>
       '<label class="nr-vote-option"><input type="radio" name="nrVote" value="' + vote.id + '" ' + (ownReview && ownReview.vote === vote.id ? "checked" : "") + '><span>' + esc(vote.title) + '</span></label>'
     ).join("");
+    const reviewHistory = isReviewer()
+      ? state.reviews.filter(item => item.fieldKey === state.field).map(item =>
+          '<div class="nr-history-item"><div><b>' + esc(item.reviewerName || "مراجع") + '</b><span class="nr-history-vote">' + esc(voteTitle(item.vote)) + '</span></div>' +
+          (item.comment ? '<p>' + esc(item.comment) + '</p>' : '') +
+          (item.suggestedValue ? '<p>المقترح: <strong>' + esc(item.suggestedValue) + '</strong></p>' : '') +
+          (item.reason ? '<p>السبب: ' + esc(item.reason) + '</p>' : '') +
+          '<small>' + esc(item.updatedAtIso || "") + '</small></div>'
+        ).join("")
+      : "";
     const html =
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
       '<div class="nr-person-heading"><div><b>' + esc(person.name) + '</b><span>معرّف الفرد: ' + esc(person.id) + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
@@ -441,6 +450,7 @@ import {
           '</div>'
         ).join("") : '<p class="nr-muted">لا توجد أدلة ظاهرة لهذا المحور حتى الآن.</p>') + '</div>' +
       '</section>' +
+      (isReviewer() ? '<section class="nr-history-section"><h3>سجل مراجعات هذا المحور</h3>' + (reviewHistory || '<p class="nr-muted">لا توجد مراجعات سابقة.</p>') + '</section>' : '') +
       '<p class="nr-muted">كل حساب يملك تقييمًا واحدًا لكل محور في هذا الفرد، ويمكن لصاحبه تحديث تقييمه. لا تؤدي الأصوات وحدها إلى اعتماد النسب.</p>';
     showModal("ملف تقييم الفرد", "تقييم مستقل لكل جزء من الاسم والنسب.", html);
     const voteForm = $("#nrVoteForm");
@@ -870,7 +880,6 @@ import {
   }
 
   // Replace render reference for callers while keeping the original rendering implementation.
-  const _renderPersonReview = renderPersonReview;
   renderPersonReview = renderPersonReviewWithAdmin;
 
   mountButtons();
