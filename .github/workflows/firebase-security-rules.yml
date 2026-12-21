@@ -9,6 +9,7 @@ on:
       - "firestore.rules.migration"
       - "storage.rules"
       - "firebase.json"
+      - "firebase.migration.json"
       - ".github/tests/firebase-security.test.mjs"
       - ".github/workflows/firebase-security-rules.yml"
   push:
@@ -38,7 +39,7 @@ jobs:
           java-version: "17"
 
       - name: Install pinned test dependencies
-        run: npm install --no-save --no-package-lock firebase@10.12.2 @firebase/rules-unit-testing@3.0.4 firebase-tools@13.35.1
+        run: npm install --no-save --no-package-lock --no-audit --no-fund --legacy-peer-deps firebase@10.12.2 @firebase/rules-unit-testing@3.0.4 firebase-tools@13.35.1
 
       - name: Test final Firestore and Storage rules
         run: ./node_modules/.bin/firebase emulators:exec --project demo-fazara-security --only firestore,storage "node --test .github/tests/firebase-security.test.mjs"
