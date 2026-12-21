@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function phoneVerified() {
+      return request.auth != null && request.auth.token.phone_number != null;
+    }
+    function userDoc(uid) {
+      return /databases/$(database)/documents/fazara_review_users/$(uid);
+    }
+    function hasRole(roles) {
+      return phoneVerified()
+        && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.role in roles;
+    }
+    function reviewer() { return hasRole(['reviewer', 'admin']); }
+    function admin() { return hasRole(['admin']); }
+    function allowedReviewField(field) {
+      return field in ['name', 'father', 'grandfather', 'lineage', 'branch', 'sources'];
+    }
+
+    // Family tree is publicly readable. All cloud writes require verified phone auth.
+    match /fazara_members/{personId} {
+      allow read: if true;
+      allow create, update, delete: if phoneVerified();
+    }
+
+    // Audit and activity logs are readable for public display; only verified accounts may append/change.
+    match /fazara_logs/{logId} {
+      allow read: if true;
+      allow create, update: if phoneVerified();
+      allow delete: if admin();
+    }
+    match /fazara_audit_events/{eventId} {
+      allow read: if true;
+      allow create: if phoneVerified()
+        && request.resource.data.actorUid == request.auth.uid;
+      allow update, delete: if admin();
+    }
+
+    // Public counter only; limit its data shape to prevent unrelated writes.
+    match /fazara_visits/{docId} {
+      allow read: if true;
+      allow create, update: if docId == 'total'
+        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.count is number;
+      allow delete: if admin();
+    }
+
+    match /fazara_review_users/{uid} {
+      allow read: if phoneVerified() && (request.auth.uid == uid || reviewer());
+      allow create: if phoneVerified()
+        && request.auth.uid == uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == 'member'
+        && request.resource.data.phoneVerified == true
+        && request.resource.data.phoneNumber == request.auth.token.phone_number
+        && request.resource.data.nameConfirmed == true
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 7
+        && request.resource.data.fullName.size() <= 150
+        && request.resource.data.nameParts is list
+        && request.resource.data.nameParts.size() in [4, 5]
+        && request.resource.data.linkMode in ['self', 'father']
+        && request.resource.data.treePersonId is string
+        && request.resource.data.mappedPersonId == request.resource.data.treePersonId
+        && request.resource.data.mappedPersonName is string
+        && exists(/databases/$(database)/documents/fazara_members/$(request.resource.data.mappedPersonId))
+        && get(/databases/$(database)/documents/fazara_members/$(request.resource.data.mappedPersonId)).data.name == request.resource.data.mappedPersonName
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'fullName', 'nameParts', 'phoneNumber',
+          'phoneVerified', 'linkMode', 'mappedPersonId', 'mappedPersonName',
+          'treePersonId', 'fatherPersonId', 'nameConfirmed', 'role',
+          'createdAt', 'createdAtIso'
+        ]);
+      allow update: if phoneVerified()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if admin();
+    }
+
+    match /fazara_name_reviews/{reviewId} {
+      allow read: if reviewer() || (phoneVerified() && resource.data.reviewerUid == request.auth.uid);
+      allow create, update: if phoneVerified()
+        && request.resource.data.reviewerUid == request.auth.uid
+        && allowedReviewField(request.resource.data.fieldKey)
+        && request.resource.data.vote in ['correct', 'incorrect', 'unsure', 'no_info']
+        && reviewId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid
+        && ( !exists(/databases/$(database)/documents/fazara_name_reviews/$(reviewId))
+          || (resource.data.reviewerUid == request.auth.uid
+              && request.resource.data.personId == resource.data.personId
+              && request.resource.data.fieldKey == resource.data.fieldKey) );
+      allow delete: if admin();
+    }
+
+    match /fazara_name_evidence/{evidenceId} {
+      allow create: if phoneVerified()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.personId is string
+        && allowedReviewField(request.resource.data.fieldKey)
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160;
+      allow read: if phoneVerified() && (resource.data.ownerUid == request.auth.uid || reviewer());
+      allow update, delete: if admin();
+    }
+
+    match /fazara_name_correction_requests/{requestId} {
+      allow read: if phoneVerified() && (resource.data.proposerUid == request.auth.uid || reviewer());
+      allow create: if phoneVerified()
+        && request.resource.data.proposerUid == request.auth.uid
+        && allowedReviewField(request.resource.data.fieldKey)
+        && request.resource.data.status == 'pending'
+        && requestId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid;
+      allow update: if phoneVerified() && (
+        (resource.data.proposerUid == request.auth.uid
+          && resource.data.status in ['pending', 'rejected']
+          && request.resource.data.proposerUid == request.auth.uid
+          && request.resource.data.status in ['pending', 'withdrawn'])
+        || (admin()
+          && request.resource.data.proposerUid == resource.data.proposerUid
+          && request.resource.data.personId == resource.data.personId
+          && request.resource.data.fieldKey == resource.data.fieldKey
+          && request.resource.data.status in ['accepted', 'rejected'])
+      );
+      allow delete: if admin();
+    }
+
+    match /fazara_name_review_status/{personId} {
+      allow read: if phoneVerified();
+      allow create, update: if admin()
+        && request.resource.data.personId == personId
+        && request.resource.data.status in ['unreviewed', 'in_review', 'likely', 'verified', 'disputed'];
+      allow delete: if admin();
+    }
+
+    match /fazara_name_review_audit/{eventId} {
+      allow create: if phoneVerified() && request.resource.data.actorUid == request.auth.uid;
+      allow read: if reviewer();
+      allow update, delete: if false;
+    }
+
+    // Deny every collection not explicitly listed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
