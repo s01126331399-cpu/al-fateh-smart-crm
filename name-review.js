@@ -261,17 +261,20 @@ import {
   }
 
   function normalizePhoneInput(value) {
-    let phone = String(value || "").replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+    const raw = String(value || "").trim();
+    if (!raw) throw new Error("رقم الموبايل مطلوب. اختر كود الدولة واكتب رقمك.");
+
+    let phone = raw.replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
       .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
       .replace(/[\s().-]/g, "");
     if (phone.startsWith("00")) phone = "+" + phone.slice(2);
     if (/^01[0125]\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
     else if (/^20(10|11|12|15)\d{8}$/.test(phone)) phone = "+" + phone;
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-      throw new Error("اكتب رقم الموبايل بكود الدولة، أو رقم مصر المحلي مثل 01012345678.");
+      throw new Error("رقم الموبايل غير صالح. استخدم كود الدولة الصحيح والرقم كاملًا.");
     }
     if (phone.startsWith("+20") && !/^\+20(10|11|12|15)\d{8}$/.test(phone)) {
-      throw new Error("رقم الموبايل المصري غير مكتمل. راجع الرقم وحاول مرة أخرى.");
+      throw new Error("رقم الموبايل المصري غير صالح. يجب أن يتكون من كود مصر +20 ثم رقم محمول صحيح من 10 أرقام.");
     }
     return phone;
   }
@@ -545,7 +548,7 @@ import {
   function renderVerifiedSessionRetry(message) {
     showModal("تم تأكيد رقم الموبايل", "نجح رمز SMS، لكن لم يكتمل تحميل أو حفظ ملف الحساب.",
       '<div class="nr-notice">' + esc(message) + '</div>' +
-      '<p class="nr-muted">قد تكون قواعد Firestore الخاصة بحسابات الهاتف لم تُفعّل بعد. بعد تطبيق دليل NAME_REVIEW_FIREBASE_SETUP.md اضغط إعادة المحاولة؛ لن تحتاج إلى إدخال الرمز مرة ثانية ما دامت جلسة الهاتف قائمة.</p>' +
+      '<p class="nr-muted">قد تكون صلاحيات قاعدة البيانات غير مكتملة. اطلب من مسؤول الموقع مراجعة إعدادات Firebase؛ لن تحتاج إلى إدخال الرمز مرة ثانية ما دامت جلسة الهاتف قائمة.</p>' +
       '<div class="nr-actions-stack"><button type="button" class="nr-primary" data-nr-action="retry-phone-profile">إعادة المحاولة</button><button type="button" class="nr-secondary" data-nr-action="signout">تسجيل الخروج</button></div>'
     );
   }
@@ -681,7 +684,10 @@ import {
     if (code === "auth/operation-not-allowed") return "تسجيل الدخول برقم الهاتف غير مفعّل في Firebase Authentication بعد.";
     if (code === "auth/missing-phone-number") return "اكتب رقم الموبايل أولًا.";
     if (code === "auth/invalid-app-credential") return "فشل التحقق من الموقع. تأكد من إضافة نطاق الموقع إلى Authorized domains في Firebase.";
-    if (code === "permission-denied" || code === "firestore/permission-denied") return "Firebase رفض العملية. راجع قواعد Firestore في ملف NAME_REVIEW_FIREBASE_SETUP.md.";
+    if (code === "permission-denied" || code === "firestore/permission-denied") return "تعذر تنفيذ العملية بسبب صلاحيات قاعدة البيانات. تواصل مع مسؤول الموقع لمراجعة الصلاحيات.";
+    if (code === "auth/network-request-failed") return "تعذر الاتصال بالإنترنت أو بخدمة التحقق. افحص الاتصال ثم حاول مرة أخرى.";
+    if (code === "auth/app-not-authorized") return "هذا النطاق غير معتمد لتسجيل الدخول. تواصل مع مسؤول الموقع.";
+    if (code === "auth/internal-error") return "حدث خطأ مؤقت أثناء إرسال الرمز. أعد المحاولة بعد قليل.";
     if (code === "storage/unauthorized") return "ليس لديك إذن للوصول إلى هذا الملف. راجع صلاحيات Firebase Storage.";
     return error && error.message ? error.message : "حدث خطأ غير متوقع. حاول مرة أخرى.";
   }
@@ -778,7 +784,7 @@ import {
 
   async function showUserHome() {
     if (!isVerifiedUser()) {
-      authScreen("login", "تحقق من رقم الموبايل لتسجيل الدخول.");
+      authScreen("login", "سجّل الدخول برقم موبايل موثّق أو بحساب Google موثّق ومرتبط بالشجرة.");
       return;
     }
     if (state.profile.linkMode === "father" && state.profile.linkStatus !== "linked") {
@@ -787,8 +793,8 @@ import {
         '<div class="nr-notice">' + (rejected ? "تواصل مع المسؤول لمعرفة سبب عدم اعتماد الطلب." : "اسمك واسم والدك المختار محفوظان في طلب الإضافة، وينتظران مراجعة المسؤول.") + '</div><div class="nr-actions-stack"><button class="nr-secondary" data-nr-action="signout">تسجيل الخروج</button></div>');
       return;
     }
-    showModal("حسابك في شجرة فزارة", "تم التحقق من رقم الموبايل وربط الحساب بسجل في الخريطة.",
-      '<div class="nr-user-card"><div><b>' + esc(state.profile.displayName || "عضو") + '</b><span dir="ltr">' + esc(state.profile.phoneNumber || "") + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
+    showModal("حسابك في شجرة فزارة", "تم التحقق من حسابك وربطه بسجل في الخريطة.",
+      '<div class="nr-user-card"><div><b>' + esc(state.profile.displayName || "عضو") + '</b><span dir="auto">' + esc(state.profile.phoneNumber || state.profile.email || "بيانات الاتصال غير متاحة") + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
       '<div class="nr-actions-stack">' +
         '<button class="nr-primary" data-nr-action="go-own-tree">افتح شجرتي</button>' +
         (isReviewer() ? '<button class="nr-secondary" data-nr-action="dashboard">لوحة المراجعة والإشراف</button>' : '') +
@@ -1295,7 +1301,21 @@ import {
     } else if (action === "map-select") {
       updateMapSelection(button.dataset.person);
     } else if (action === "resend-otp") {
-      if (pendingPhoneFlow) await requestSmsCode(pendingPhoneFlow.phone, pendingPhoneFlow.mode, pendingPhoneFlow.draft);
+      if (pendingPhoneFlow) {
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "جارٍ إعادة إرسال الرمز…";
+        try {
+          await requestSmsCode(pendingPhoneFlow.phone, pendingPhoneFlow.mode, pendingPhoneFlow.draft);
+        } catch (error) {
+          renderPhoneCodeStep(friendlyError(error));
+        } finally {
+          if (button.isConnected) {
+            button.disabled = false;
+            button.textContent = originalText;
+          }
+        }
+      }
     } else if (action === "retry-phone-profile") {
       try {
         await resumeVerifiedPhoneSession();
@@ -1348,6 +1368,29 @@ import {
   }
 
   function mountButtons() {
+    const profileButton = $("#openProfileBtn");
+    if (profileButton && !profileButton.dataset.profileBound) {
+      profileButton.dataset.profileBound = "true";
+      profileButton.addEventListener("click", async () => {
+        profileButton.disabled = true;
+        try {
+          const currentUser = auth.currentUser || state.user;
+          if (currentUser && !state.profile) await loadProfile(currentUser);
+          if (currentUser && state.profile) {
+            await showUserHome();
+          } else {
+            authScreen("login", currentUser
+              ? "هذا الحساب غير مرتبط بملف عضو موثّق. سجّل الدخول بالحساب المرتبط بالشجرة أو ابدأ الربط من بوابة الموقع."
+              : "سجّل الدخول بالموبايل لعرض بيانات حسابك، أو اختر اسمك من بوابة الموقع أولًا إذا كانت هذه أول مرة.");
+          }
+        } catch (error) {
+          authScreen("login", friendlyError(error));
+        } finally {
+          profileButton.disabled = false;
+        }
+      });
+    }
+
     const headerActions = $(".top-actions");
     if (headerActions && !$("#reviewAuthBtn")) {
       const authButton = document.createElement("button");
