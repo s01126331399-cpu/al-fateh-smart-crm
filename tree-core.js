@@ -764,9 +764,14 @@ const LINEAGE_77 = window.LINEAGE_77;
       while (current && parts.length < 4 && !seen.has(String(current.id))) {
         seen.add(String(current.id));
         const tokens = getDirectoryNameTokens(current.name);
-        for (const token of tokens) {
+        let overlap = 0;
+        const overlapLimit = Math.min(parts.length, tokens.length);
+        for (let size = overlapLimit; size > 0; size--) {
+          const suffix = parts.slice(parts.length - size);
+          if (suffix.every((part, index) => part === tokens[index])) { overlap = size; break; }
+        }
+        for (const token of tokens.slice(overlap)) {
           if (parts.length >= 4) break;
-          if (parts.length && token === parts[parts.length - 1] && current !== member) continue;
           parts.push(token);
         }
         current = current.parentId ? byId.get(String(current.parentId)) : null;
