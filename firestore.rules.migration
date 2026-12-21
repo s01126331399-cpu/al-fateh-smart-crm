@@ -133,6 +133,9 @@ service cloud.firestore {
         && request.resource.data.fullName is string
         && request.resource.data.fullName.size() >= 7
         && request.resource.data.fullName.size() <= 150
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName == request.resource.data.fullName
+        && !request.resource.data.fullName.matches('.*[0-9٠-٩۰-۹].*')
         && request.resource.data.nameParts is list
         && request.resource.data.nameParts.size() in [4, 5]
         && request.resource.data.linkMode in ['self', 'father']
@@ -169,6 +172,7 @@ service cloud.firestore {
       allow create: if hasLinkedProfile()
         && validReview(request.resource.data)
         && request.resource.data.reviewerUid == request.auth.uid
+        && request.resource.data.reviewerName == get(reviewUserPath(request.auth.uid)).data.displayName
         && request.resource.data.personNameSnapshot is string
         && request.resource.data.fieldTitle is string
         && request.resource.data.currentValueSnapshot is string
@@ -178,6 +182,7 @@ service cloud.firestore {
         && validReview(request.resource.data)
         && resource.data.reviewerUid == request.auth.uid
         && request.resource.data.reviewerUid == request.auth.uid
+        && request.resource.data.reviewerName == get(reviewUserPath(request.auth.uid)).data.displayName
         && request.resource.data.personId == resource.data.personId
         && request.resource.data.fieldKey == resource.data.fieldKey
         && reviewId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid
@@ -192,6 +197,7 @@ service cloud.firestore {
     match /fazara_name_evidence/{evidenceId} {
       allow create: if hasLinkedProfile()
         && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName == get(reviewUserPath(request.auth.uid)).data.displayName
         && validPerson(request.resource.data.personId)
         && allowedReviewField(request.resource.data.fieldKey)
         && request.resource.data.title is string
@@ -216,6 +222,7 @@ service cloud.firestore {
 
       allow create: if hasLinkedProfile()
         && request.resource.data.proposerUid == request.auth.uid
+        && request.resource.data.proposerName == get(reviewUserPath(request.auth.uid)).data.displayName
         && validPerson(request.resource.data.personId)
         && allowedReviewField(request.resource.data.fieldKey)
         && request.resource.data.status == 'pending'
@@ -228,6 +235,7 @@ service cloud.firestore {
           resource.data.proposerUid == request.auth.uid
           && resource.data.status in ['pending', 'rejected', 'withdrawn']
           && request.resource.data.proposerUid == request.auth.uid
+          && request.resource.data.proposerName == get(reviewUserPath(request.auth.uid)).data.displayName
           && request.resource.data.personId == resource.data.personId
           && request.resource.data.fieldKey == resource.data.fieldKey
           && request.resource.data.status in ['pending', 'withdrawn']
@@ -244,6 +252,7 @@ service cloud.firestore {
           && request.resource.data.fieldKey == resource.data.fieldKey
           && request.resource.data.status in ['accepted', 'rejected']
           && request.resource.data.reviewedByUid == request.auth.uid
+          && request.resource.data.reviewedByName == get(reviewUserPath(request.auth.uid)).data.displayName
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt', 'reviewedAtIso', 'updatedAt', 'updatedAtIso'
           ])
@@ -258,6 +267,8 @@ service cloud.firestore {
       allow create, update: if admin()
         && validPerson(personId)
         && request.resource.data.personId == personId
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedByName == get(reviewUserPath(request.auth.uid)).data.displayName
         && request.resource.data.status in ['unreviewed', 'in_review', 'likely', 'verified', 'disputed'];
       allow delete: if admin();
     }
@@ -265,6 +276,8 @@ service cloud.firestore {
     match /fazara_name_review_audit/{eventId} {
       allow create: if hasLinkedProfile()
         && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && !request.resource.data.keys().hasAny(['actorPhone', 'phoneNumber'])
         && request.resource.data.type is string;
       allow read: if admin();
       allow update, delete: if false;
