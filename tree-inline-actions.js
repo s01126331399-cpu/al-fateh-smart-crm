@@ -36,16 +36,19 @@ const rootStage = document.getElementById('fluidTreeRoot');
           const newPhone = (document.getElementById('inEditPhone').value || '').trim();
           const newAddr = (document.getElementById('inEditAddr').value || '').trim();
           if (!newName) return;
-          mem.name = newName;
-          if (String(mem.phone || '').trim() !== newPhone && newPhone) {
+          const oldPrivate = typeof window.getPrivateMemberFields === 'function' ? window.getPrivateMemberFields(mem.id) : {};
+          const privateMeta = {};
+          if (String(oldPrivate.phone || '').trim() !== newPhone && newPhone) {
             const phoneChangeTime = new Date().toISOString();
-            if (!String(mem.phone || '').trim()) mem.phoneAddedAt = phoneChangeTime;
-            mem.phoneUpdatedAt = phoneChangeTime;
+            if (!String(oldPrivate.phone || '').trim()) privateMeta.phoneAddedAt = phoneChangeTime;
+            privateMeta.phoneUpdatedAt = phoneChangeTime;
           }
-          mem.phone = newPhone;
-          mem.address = newAddr;
+          mem.name = newName;
+          delete mem.phone; delete mem.address; delete mem.note;
+          const nextPrivate = { ...oldPrivate, id: mem.id, phone: newPhone, address: newAddr, ...privateMeta };
+          if (typeof window.upsertPrivateMemberData === 'function') window.upsertPrivateMemberData(nextPrivate);
           saveData();
-          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(mem);
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember({ ...mem, ...nextPrivate });
           addLog('edit', mem.name, 'تعديل سريع من نفس الصفحة');
           inlineMode = '';
           updateStats();
@@ -64,7 +67,10 @@ const rootStage = document.getElementById('fluidTreeRoot');
             id: 'm_' + createdTs + '_' + Math.floor(Math.random() * 999),
             name,
             parentId: focusId,
-            role: 'ابن / فرد جديد',
+            role: 'ابن / فرد جديد'
+          };
+          const privateInfo = {
+            id: newObj.id,
             phone,
             address: addr,
             note: '',
@@ -74,8 +80,9 @@ const rootStage = document.getElementById('fluidTreeRoot');
             phoneUpdatedAt: phone ? createdAt : ''
           };
           members.push(newObj);
+          if (typeof window.upsertPrivateMemberData === 'function') window.upsertPrivateMemberData(privateInfo);
           saveData();
-          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newObj);
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember({ ...newObj, ...privateInfo });
           addLog('add', name, 'إضافة سريعة من نفس الصفحة');
           inlineMode = '';
           updateStats();

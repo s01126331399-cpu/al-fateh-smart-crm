@@ -193,24 +193,28 @@
       id: 'p_' + createdTs + '_' + Math.floor(Math.random() * 999),
       name,
       parentId,
-      role: kind === 'sibling' ? 'أخ / فرد جديد' : 'ابن / فرد جديد',
+      role: kind === 'sibling' ? 'أخ / فرد جديد' : 'ابن / فرد جديد'
+    };
+    const privateInfo = {
+      id: newMember.id,
       phone,
       address,
       note: '',
-      createdAt,
-      createdTs,
       phoneAddedAt: phone ? createdAt : '',
-      phoneUpdatedAt: phone ? createdAt : ''
+      phoneUpdatedAt: phone ? createdAt : '',
+      createdAt,
+      createdTs
     };
 
     members.push(newMember);
+    if (typeof window.upsertPrivateMemberData === 'function') window.upsertPrivateMemberData(privateInfo);
     saveData();
     expandedNodes.add(parentId);
     if (typeof window.cloudSaveMember === 'function') {
-      window.cloudSaveMember(newMember);
+      window.cloudSaveMember({ ...newMember, ...privateInfo });
     }
     const parent = members.find(member => member.id === parentId);
-    addLog('add', name, `أُضيف كـ${kind === 'sibling' ? 'أخ' : 'ابن'} تحت «${parent ? parent.name : 'الجد'}»${phone ? ' · هاتف: ' + phone : ''}`);
+    addLog('add', name, `أُضيف كـ${kind === 'sibling' ? 'أخ' : 'ابن'} تحت «${parent ? parent.name : 'الجد'}»`);
     panel.remove();
     refreshAll();
     showToast('تمت إضافة «' + name + '» بنجاح ✓');

@@ -10,22 +10,70 @@ const LINEAGE_77 = window.LINEAGE_77;
     let members = [];
     let logs = [];
     let auditEvents = [];
+    let privateMemberData = new Map();
     let lineageFilter = 'all';
+
+    // Public tree records intentionally contain genealogy only, never contact data.
+    function publicMemberRecord(member) {
+      return {
+        id: String(member.id || ''),
+        name: String(member.name || ''),
+        parentId: String(member.parentId || ''),
+        role: String(member.role || '')
+      };
+    }
+
+    function redactLogText(value) {
+      return String(value || '').replace(/(?:\+?[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s().-]{6,}[0-9٠-٩۰-۹])/g, '[بيانات خاصة]');
+    }
+
+    function getPrivateMemberFields(personId) {
+      return privateMemberData.get(String(personId)) || {};
+    }
+
+    window.getPrivateMemberFields = getPrivateMemberFields;
+    window.upsertPrivateMemberData = function(record) {
+      if (!record || !record.id) return;
+      privateMemberData.set(String(record.id), { ...record, id: String(record.id) });
+      updateStats();
+      renderDirectory();
+    };
+    window.applyPrivateMemberData = function(records) {
+      privateMemberData = new Map((Array.isArray(records) ? records : []).map(item => {
+        const data = item && item.data ? item.data : item;
+        const id = String((data && (data.id || data.memberId)) || (item && item.id) || '');
+        return [id, { ...data, id }];
+      }).filter(([id]) => !!id));
+      updateStats();
+      renderTree();
+      renderDirectory();
+    };
+    window.clearPrivateMemberData = function() {
+      privateMemberData.clear();
+      updateStats();
+      renderTree();
+      renderDirectory();
+    };
 
     function loadData() {
       try {
         const m = localStorage.getItem(MEMBERS_KEY);
         const storedMembers = m ? JSON.parse(m) : null;
         // Recover from an empty/corrupt local cache: an empty array must not erase the published family tree.
-        members = Array.isArray(storedMembers) && storedMembers.length ? storedMembers : DEFAULT_MEMBERS.slice();
-      } catch (e) { members = DEFAULT_MEMBERS.slice(); }
+        members = (Array.isArray(storedMembers) && storedMembers.length ? storedMembers : DEFAULT_MEMBERS)
+          .map(publicMemberRecord);
+      } catch (e) { members = DEFAULT_MEMBERS.map(publicMemberRecord); }
 
       try {
         const l = localStorage.getItem(LOGS_KEY);
-        logs = l ? JSON.parse(l) : [
+        logs = l ? JSON.parse(l).map(item => ({ ...item, detail: redactLogText(item.detail) })) : [
           { id: 'l0', type: 'add', editor: 'سليمان رمضان', target: 'شجرة العائلة', detail: 'استيراد الشجرة الكاملة من ملفات CSV الرسمية لقبيلة فزارة (505 فردًا مترابطًا + عمود النسب الكامل حتى آدم عليه السلام)', time: new Date().toLocaleString('ar-EG') }
         ];
       } catch (e) { logs = []; }
+
+      // Replace any legacy local cache with genealogy-only records and redacted logs.
+      try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(members)); } catch (e) {}
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) {}
 
       try {
         const ed = localStorage.getItem(EDITOR_KEY);
@@ -44,17 +92,20 @@ const LINEAGE_77 = window.LINEAGE_77;
     window.getSeedMembers = () => (members && members.length ? members : DEFAULT_MEMBERS);
 // Never infer a person's father from name similarity or array order.
     // Missing-parent records remain visible as separate roots until their lineage is verified.
-    window.applyRemoteData = function(remoteMembers, remoteLogs) {
-      members = Array.isArray(remoteMembers) && remoteMembers.length ? remoteMembers : DEFAULT_MEMBERS.slice();
+    window.applyRemoteData = function(remoteMembers) {
+      members = (Array.isArray(remoteMembers) && remoteMembers.length ? remoteMembers : DEFAULT_MEMBERS)
+        .map(publicMemberRecord);
       window.members = members;
-      logs = remoteLogs;
-      try {
-        localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
-        localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
-      } catch (e) {}
+      try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(members)); } catch (e) {}
       updateStats();
       renderTree();
       renderDirectory();
+    };
+
+    window.applyRemoteLogs = function(remoteLogs) {
+      logs = Array.isArray(remoteLogs) ? remoteLogs.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch (e) {}
+      updateStats();
       renderLogs();
     };
 
@@ -74,6 +125,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         ts: Date.now()
       };
       logs.unshift(entry);
+      // Never put phone numbers or contact details into activity logs.
+      const safeDetail = String(detail || '').replace(/(?:\+?[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s().-]{6,}[0-9٠-٩۰-۹])/g, '[بيانات خاصة]');
+      entry.detail = safeDetail;
       const auditEntry = { ...entry, eventType: type, recordedAt: new Date().toISOString(), source: 'tree-ui' };
       auditEvents.unshift(auditEntry);
       try { localStorage.setItem('fazara_audit_events_v1', JSON.stringify(auditEvents)); } catch (e) {}
@@ -104,11 +158,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function updateStats() {
       document.getElementById('statMembers').textContent = members.length;
-      document.getElementById('statPhones').textContent = members.filter(m => m.phone && m.phone.trim()).length;
+      const privatePhoneCount = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
+      document.getElementById('statPhones').textContent = privateMemberData.size ? privatePhoneCount : '—';
       document.getElementById('statLineage').textContent = LINEAGE_77.length;
       document.getElementById('statLogs').textContent = logs.length;
       const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = members.length;
-      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = members.filter(m => m.phone && m.phone.trim()).length;
+      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = privateMemberData.size ? privatePhoneCount : 'خاص';
       const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = logs.length;
     }
 
@@ -131,15 +186,16 @@ const LINEAGE_77 = window.LINEAGE_77;
       const hideTreeAvatar = !!document.getElementById('fluidTreeRoot')?.classList.contains('whole-tree-root');
       const avatarHtml = hideTreeAvatar ? '' : '<div class="avatar ' + colorClass + '">' + esc(initials(m.name)) + '</div>';
 
-      const hasPhone = m.phone && m.phone.trim();
-      const hasAddr = m.address && m.address.trim();
+      const privateInfo = getPrivateMemberFields(m.id);
+      const hasPhone = privateInfo.phone && String(privateInfo.phone).trim();
+      const hasAddr = privateInfo.address && String(privateInfo.address).trim();
       const cardDisplayName = displayNameOverride || getFirstNameOnly(m.name);
       const cardDisplayTitle = displayNameOverride || m.name;
 
       if (compactMode) {
         const metaParts = [];
-        if (hasPhone) metaParts.push('📞 ' + m.phone);
-        if (hasAddr) metaParts.push('📍 ' + m.address);
+        if (hasPhone) metaParts.push('📞 ' + privateInfo.phone);
+        if (hasAddr) metaParts.push('📍 ' + privateInfo.address);
         const displayName = cardDisplayName;
         const clickAttr = directoryMode ? '' : (childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`);
         return `
@@ -157,9 +213,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         `;
       }
 
-      const phoneHtml = hasPhone ? `<span>📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a></span>` : '';
-      const addrHtml = hasAddr ? `<span>📍 ${esc(m.address)}</span>` : '';
-      const showContactRow = hasPhone || hasAddr || (m.note && m.note.trim());
+      const phoneHtml = hasPhone ? `<span>📞 <a href="tel:${esc(privateInfo.phone)}">${esc(privateInfo.phone)}</a></span>` : '';
+      const addrHtml = hasAddr ? `<span>📍 ${esc(privateInfo.address)}</span>` : '';
+      const showContactRow = hasPhone || hasAddr || (privateInfo.note && String(privateInfo.note).trim());
 
       return `
         <div class="person-card ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}">
@@ -174,7 +230,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           ${showContactRow ? `<div class="p-contact" ${isRoot ? 'style="justify-content:center;"' : ''}>
             ${addrHtml}
             ${phoneHtml}
-            ${m.note ? `<span style="color:#0f766e;">📝 ${esc(m.note)}</span>` : ''}
+            ${privateInfo.note ? `<span style="color:#0f766e;">📝 ${esc(privateInfo.note)}</span>` : ''}
           </div>` : ''}
         </div>
       `;
@@ -210,7 +266,8 @@ const LINEAGE_77 = window.LINEAGE_77;
         const kKids = cmap.get(k.id) || [];
         const isExpanded = !!qLow || expandedNodes.has(k.id);
         const sub = (kKids.length && isExpanded) ? renderSubtree(k.id, colorClass, roleClass, q, cmap, nextAncestry) : '';
-        const hay = (k.name + ' ' + (k.role||'') + ' ' + (k.phone||'') + ' ' + (k.address||'') + ' ' + (k.note||'')).toLowerCase();
+        const privateInfo = getPrivateMemberFields(k.id);
+        const hay = (k.name + ' ' + (k.role||'') + ' ' + (privateInfo.phone||'') + ' ' + (privateInfo.address||'') + ' ' + (privateInfo.note||'')).toLowerCase();
         const matches = !qLow || hay.includes(qLow);
         if (!matches && !sub) return '';
         return `
@@ -669,9 +726,10 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const isLongRoot = focus.name.length > 48;
       const focusDisplayName = isLongRoot ? 'سيف' : singleCardName(focus.name);
+      const focusPrivate = getPrivateMemberFields(focus.id);
       const focusSub = isLongRoot
         ? (focus.role || 'الجد الجامع للشجرة')
-        : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
+        : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focusPrivate.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
 
       // Focus card uses the same click-to-reveal quick actions as every main-tree card.
       const heroHtml = `
@@ -680,7 +738,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             <div class="hero-orb" aria-hidden="true">${esc(initials(focusDisplayName))}</div>
             <div class="hero-name p-name" title="${esc(focus.name)}">${esc(focusDisplayName)}</div>
             <div class="hero-subrole">${esc(focusSub)}</div>
-            ${focus.phone ? `<div class="focus-phone">📞 <a href="tel:${esc(focus.phone)}">${esc(focus.phone)}</a></div>` : ''}
+            ${focusPrivate.phone ? `<div class="focus-phone">📞 <a href="tel:${esc(focusPrivate.phone)}">${esc(focusPrivate.phone)}</a></div>` : ''}
             ${renderSmartCardActions(focus.id)}
           </div>
         </div>
@@ -855,6 +913,7 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function getDirectoryPhoneMembers() {
       return members
+        .map(member => ({ ...member, ...getPrivateMemberFields(member.id) }))
         .filter(member => String(member.phone || '').trim().length > 0)
         .slice()
         .sort((a, b) => getDirectoryMemberTimestamp(b) - getDirectoryMemberTimestamp(a));
@@ -926,6 +985,11 @@ const LINEAGE_77 = window.LINEAGE_77;
       const byId = new Map(members.map(member => [String(member.id), member]));
       const phoneMembers = getDirectoryPhoneMembers();
       const displayNames = getDirectoryDisplayNames(phoneMembers, byId);
+      if (!privateMemberData.size) {
+        grid.innerHTML = '';
+        if (summary) summary.textContent = 'دليل الهواتف والعناوين خاص بالمسؤول المعتمد فقط.';
+        return;
+      }
       const list = phoneMembers.filter(member => {
         const fullName = displayNames.get(String(member.id)) || member.name;
         const haystack = [fullName, member.name, member.phone, member.address, member.role].join(' ').toLocaleLowerCase('ar');
@@ -947,10 +1011,13 @@ const LINEAGE_77 = window.LINEAGE_77;
       }).join("");
     }
     function logPhoneFor(target) {
-      const person = members.find(m => m.name === target && m.phone && String(m.phone).trim());
-      return person ? ' · 📞 هاتف: ' + person.phone : '';
+      // Contact data is never appended to activity messages.
+      return '';
     }
-    window.applyAuditEvents = function(events) { auditEvents = Array.isArray(events) ? events : []; renderAuditEvents(); };
+    window.applyAuditEvents = function(events) {
+      auditEvents = Array.isArray(events) ? events.map(item => ({ ...item, detail: redactLogText(item.detail) })) : [];
+      renderAuditEvents();
+    };
     function renderAuditEvents() {
       const box = document.getElementById('auditEventsList'); if (!box) return;
       if (!auditEvents.length) { box.innerHTML = '<div style="padding:16px;color:#64748b;text-align:center">السجل الجديد جاهز، وسيظهر هنا أول تعديل يتم بعد تفعيله.</div>'; return; }
@@ -971,7 +1038,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             <div>
               <span class="log-badge ${cls}">${lbl}</span>
               <strong style="margin:0 6px;">${esc(l.editor)}</strong>
-              <span>← <strong>${esc(l.target)}</strong>${esc(logPhoneFor(l.target))}: ${esc(l.detail)}</span>
+              <span>← <strong>${esc(l.target)}</strong>: ${esc(redactLogText(l.detail))}</span>
             </div>
             <div class="log-time">${esc(l.time)}</div>
           </div>
@@ -999,9 +1066,10 @@ const LINEAGE_77 = window.LINEAGE_77;
         document.getElementById('fName').value = p.name || '';
         document.getElementById('fParent').value = p.parentId || 'p_root';
         document.getElementById('fRole').value = p.role || '';
-        document.getElementById('fPhone').value = p.phone || '';
-        document.getElementById('fAddress').value = p.address || '';
-        document.getElementById('fNote').value = p.note || '';
+        const privateInfo = getPrivateMemberFields(p.id);
+        document.getElementById('fPhone').value = privateInfo.phone || '';
+        document.getElementById('fAddress').value = privateInfo.address || '';
+        document.getElementById('fNote').value = privateInfo.note || '';
       } else {
         document.getElementById('modalTitle').textContent = 'إضافة فرد جديد للشجرة';
         document.getElementById('fParent').value = parentId || 'p_sul';
@@ -1088,8 +1156,9 @@ const LINEAGE_77 = window.LINEAGE_77;
         const path = buildPathUp(member.id, byId).map(person => person.name).join(' ');
         const fullName = normalizeSearch(member.name);
         const nameTokens = fullName.split(' ').filter(Boolean);
+        const privateInfo = getPrivateMemberFields(member.id);
         const haystack = normalizeSearch([
-          member.name, member.phone, member.address, member.role, member.note, path
+          member.name, privateInfo.phone, privateInfo.address, member.role, privateInfo.note, path
         ].join(' '));
         const corpusTokens = haystack.split(' ').filter(Boolean);
 
@@ -1122,7 +1191,8 @@ const LINEAGE_77 = window.LINEAGE_77;
           (index ? '<span class="tree-search-lineage-arrow" dir="ltr" aria-hidden="true">←</span>' : '') +
           '<bdi class="tree-search-lineage-part" dir="rtl" lang="ar">' + esc(name) + '</bdi>'
         ).join('');
-        const meta = [member.phone, member.address].filter(Boolean).join(' · ');
+        const privateInfo = getPrivateMemberFields(member.id);
+        const meta = [privateInfo.phone, privateInfo.address].filter(Boolean).join(' · ');
         return `<button type="button" dir="rtl" class="tree-search-suggestion" data-jump-person="${esc(member.id)}">
           <bdi dir="rtl" lang="ar" class="suggestion-name" title="${esc(member.name)}">${esc(singleCardName(member.name))}</bdi>
           <span class="tree-search-lineage" dir="rtl">${lineageMarkup || '<bdi dir="rtl">' + esc(member.role || 'فرد في القبيلة') + '</bdi>'}</span>
@@ -1265,6 +1335,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           return;
         }
         members = members.filter(m => m.id !== id);
+        privateMemberData.delete(String(id));
         if (typeof window.cloudDeleteMember === 'function') window.cloudDeleteMember(id);
         addLog('del', target.name, 'تم حذفه من الشجرة');
         refreshAll();
@@ -1296,17 +1367,20 @@ const LINEAGE_77 = window.LINEAGE_77;
           const old = members[idx];
           const changes = [];
           if (old.name !== name) changes.push(`الاسم: «${old.name}» ← «${name}»`);
-          if ((old.phone || '') !== phone) changes.push(`الهاتف: «${old.phone || 'فارغ'}» ← «${phone || 'فارغ'}»`);
-          if ((old.address || '') !== address) changes.push(`العنوان: «${old.address || 'فارغ'}» ← «${address || 'فارغ'}»`);
-          if ((old.note || '') !== note) changes.push(`الملاحظة: تم تحديثها`);
-          const phoneChanged = String(old.phone || '').trim() !== phone;
+          const oldPrivate = getPrivateMemberFields(old.id);
+          if (String(oldPrivate.phone || '').trim() !== phone) changes.push('تم تحديث رقم الهاتف');
+          if (String(oldPrivate.address || '').trim() !== address) changes.push('تم تحديث العنوان');
+          if (String(oldPrivate.note || '').trim() !== note) changes.push('تم تحديث الملاحظات');
+          const phoneChanged = String(oldPrivate.phone || '').trim() !== phone;
           const phoneChangeTime = new Date().toISOString();
-          const phoneMeta = phoneChanged && phone ? {
-            phoneAddedAt: String(old.phone || '').trim() ? (old.phoneAddedAt || old.createdAt || phoneChangeTime) : phoneChangeTime,
+          const privateMeta = phoneChanged && phone ? {
+            phoneAddedAt: String(oldPrivate.phone || '').trim() ? (oldPrivate.phoneAddedAt || phoneChangeTime) : phoneChangeTime,
             phoneUpdatedAt: phoneChangeTime
           } : {};
-          members[idx] = { ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role, phone, address, note, ...phoneMeta };
-          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(members[idx]);
+          members[idx] = publicMemberRecord({ ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role });
+          const nextPrivate = { ...oldPrivate, id: old.id, phone, address, note, ...privateMeta };
+          privateMemberData.set(String(old.id), nextPrivate);
+          if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember({ ...members[idx], ...nextPrivate });
           addLog('edit', name, changes.length ? changes.join(' · ') : 'تم حفظ البيانات دون تغيير ظاهر');
         }
         showToast('تم حفظ التعديل وتسجيله في السجل');
@@ -1314,17 +1388,18 @@ const LINEAGE_77 = window.LINEAGE_77;
         const createdTs = Date.now();
         const createdAt = new Date(createdTs).toISOString();
         const newId = 'p_' + createdTs;
-        const newMemberObj = {
-          id: newId, name, parentId, role, phone, address, note,
-          createdAt, createdTs,
+        const newMemberObj = publicMemberRecord({ id: newId, name, parentId, role });
+        const privateInfo = {
+          id: newId, phone, address, note,
           phoneAddedAt: phone ? createdAt : '',
           phoneUpdatedAt: phone ? createdAt : ''
         };
         members.push(newMemberObj);
+        privateMemberData.set(String(newId), privateInfo);
         expandedNodes.add(parentId);
-        if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newMemberObj);
+        if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember({ ...newMemberObj, ...privateInfo });
         const parentObj = members.find(m => m.id === parentId);
-        addLog('add', name, `أُضيف تحت «${parentObj ? parentObj.name : 'الجد'}»${phone ? ` · هاتف: ${phone}` : ''}`);
+        addLog('add', name, `أُضيف تحت «${parentObj ? parentObj.name : 'الجد'}»`);
         showToast('تمت إضافة الفرد وتسجيل العملية في السجل');
       }
       closeModal();
@@ -1345,27 +1420,76 @@ const LINEAGE_77 = window.LINEAGE_77;
     });
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ members, logs }, null, 2)], { type: 'application/json' });
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        members: members.map(publicMemberRecord),
+        logs: logs.map(item => ({ ...item, detail: redactLogText(item.detail) }))
+      };
+      const isAdmin = typeof window.fazaraCanEditTree === 'function' && window.fazaraCanEditTree();
+      if (isAdmin) backup.privateMembers = Array.from(privateMemberData.values());
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = 'fazara_family_hub_backup.json'; a.click();
       URL.revokeObjectURL(url);
-      showToast('تم تنزيل نسخة احتياطية كاملة');
+      showToast(isAdmin ? 'تم تنزيل نسخة احتياطية كاملة تشمل البيانات الخاصة' : 'تم تنزيل نسخة احتياطية لبيانات النسب العامة فقط');
     });
 
     document.getElementById('importJsonInput').addEventListener('change', e => {
       const file = e.target.files[0]; if (!file) return;
+      if (typeof window.fazaraCanEditTree !== 'function' || !window.fazaraCanEditTree()) {
+        showToast('استيراد النسخ الاحتياطية متاح للمسؤول المعتمد فقط');
+        e.target.value = '';
+        return;
+      }
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         try {
           const parsed = JSON.parse(r.result);
-          if (Array.isArray(parsed.members)) members = parsed.members;
-          if (Array.isArray(parsed.logs)) logs = parsed.logs;
-          addLog('edit', 'استيراد بيانات', `تم استيراد نسخة احتياطية (${file.name})`);
+          if (!parsed || !Array.isArray(parsed.members)) throw new Error('صيغة النسخة الاحتياطية غير صحيحة');
+
+          const privateFromBackup = new Map(
+            (Array.isArray(parsed.privateMembers) ? parsed.privateMembers : [])
+              .filter(item => item && item.id)
+              .map(item => [String(item.id), item])
+          );
+          const importedPrivate = new Map(privateMemberData);
+
+          members = parsed.members.map(raw => {
+            const publicRecord = publicMemberRecord(raw);
+            const id = String(publicRecord.id);
+            const existingPrivate = importedPrivate.get(id) || {};
+            const embeddedPrivate = { ...raw };
+            ['id', 'name', 'parentId', 'role'].forEach(key => delete embeddedPrivate[key]);
+            const privateRecord = {
+              ...existingPrivate,
+              ...embeddedPrivate,
+              ...(privateFromBackup.get(id) || {}),
+              id
+            };
+            if (Object.keys(privateRecord).some(key => key !== 'id')) importedPrivate.set(id, privateRecord);
+            return publicRecord;
+          });
+
+          privateMemberData = importedPrivate;
+          if (Array.isArray(parsed.logs)) {
+            logs = parsed.logs.map(item => ({ ...item, detail: redactLogText(item.detail) }));
+          }
+          const cloudWrites = members.map(member => {
+            const privateInfo = getPrivateMemberFields(member.id);
+            return typeof window.cloudSaveMember === 'function'
+              ? window.cloudSaveMember({ ...member, ...privateInfo })
+              : Promise.resolve();
+          });
+          await Promise.all(cloudWrites);
+          addLog('edit', 'استيراد بيانات', `تم استيراد نسخة احتياطية (${file.name}) دون كشف بيانات الاتصال في السجل`);
           refreshAll();
-          showToast('تم استيراد التحديثات بنجاح');
+          showToast('تم استيراد التحديثات وحفظها سحابيًا');
         } catch (err) {
-          showToast('الملف غير صالح');
+          console.error('تعذر استيراد النسخة الاحتياطية:', err);
+          showToast('تعذر استيراد النسخة الاحتياطية. لم تُحذف البيانات السحابية.');
+        } finally {
+          e.target.value = '';
         }
       };
       r.readAsText(file);

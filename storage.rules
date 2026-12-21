@@ -1,0 +1,50 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function phoneVerified() {
+      return signedIn() && request.auth.token.phone_number is string;
+    }
+
+    function profilePath(uid) {
+      return /databases/(default)/documents/fazara_review_users/$(uid);
+    }
+
+    function hasLinkedProfile() {
+      return phoneVerified()
+        && firestore.exists(profilePath(request.auth.uid))
+        && firestore.get(profilePath(request.auth.uid)).data.phoneVerified == true
+        && firestore.get(profilePath(request.auth.uid)).data.phoneNumber == request.auth.token.phone_number
+        && firestore.get(profilePath(request.auth.uid)).data.nameConfirmed == true;
+    }
+
+    function reviewer() {
+      return hasLinkedProfile()
+        && firestore.get(profilePath(request.auth.uid)).data.role in ['reviewer', 'admin'];
+    }
+
+    match /fazara-review-evidence/{uid}/{personId}/{fieldKey}/{fileName} {
+      allow read: if hasLinkedProfile()
+        && (request.auth.uid == uid || reviewer());
+
+      allow create: if hasLinkedProfile()
+        && request.auth.uid == uid
+        && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png|image/webp')
+        && request.resource.metadata.ownerUid == request.auth.uid
+        && request.resource.metadata.personId == personId
+        && request.resource.metadata.fieldKey == fieldKey;
+
+      allow update: if false;
+      allow delete: if hasLinkedProfile() && request.auth.uid == uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

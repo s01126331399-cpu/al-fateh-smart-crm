@@ -2,7 +2,8 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc,
-  query, where, serverTimestamp
+  query, where, serverTimestamp, writeBatch, deleteField,
+  onSnapshot, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut
@@ -61,6 +62,43 @@ import {
     { id: "verified", title: "موثّق" },
     { id: "disputed", title: "مختلف عليه" }
   ];
+
+  let stopLogsListener = null;
+  let stopAuditListener = null;
+
+  function stopPrivateActivityListeners() {
+    if (stopLogsListener) stopLogsListener();
+    if (stopAuditListener) stopAuditListener();
+    stopLogsListener = null;
+    stopAuditListener = null;
+  }
+
+  function startPrivateActivityListeners() {
+    stopPrivateActivityListeners();
+    if (!isAdmin()) {
+      if (typeof window.applyRemoteLogs === "function") window.applyRemoteLogs([]);
+      if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
+      return;
+    }
+    stopLogsListener = onSnapshot(
+      query(collection(db, "fazara_logs"), orderBy("ts", "desc"), limit(200)),
+      snap => {
+        if (typeof window.applyRemoteLogs === "function") {
+          window.applyRemoteLogs(snap.docs.map(item => ({ id: item.id, ...item.data() })));
+        }
+      },
+      error => console.warn("تعذر تحميل سجل التعديلات للمراجعين:", error)
+    );
+    stopAuditListener = onSnapshot(
+      query(collection(db, "fazara_audit_events"), orderBy("ts", "desc"), limit(500)),
+      snap => {
+        if (typeof window.applyAuditEvents === "function") {
+          window.applyAuditEvents(snap.docs.map(item => ({ id: item.id, ...item.data() })));
+        }
+      },
+      error => console.warn("تعذر تحميل سجل التدقيق للمراجعين:", error)
+    );
+  }
 
   let recaptchaVerifier = null;
   let phoneConfirmation = null;
@@ -157,8 +195,7 @@ import {
       personId: state.person ? state.person.id : "",
       personName: state.person ? state.person.name : "",
       actorUid: state.user.uid,
-      actorName: state.profile.displayName || state.user.displayName || state.user.email || "",
-      actorPhone: state.user.phoneNumber || "",
+      actorName: state.profile.displayName,
       ts: serverTimestamp(),
       createdAt: new Date().toISOString()
     });
@@ -460,6 +497,10 @@ import {
     pendingPhoneFlow = null;
     registrationDraft = null;
     await redirectToOwnTree();
+    await loadPrivateMemberDataForCurrentUser();
+    startPrivateActivityListeners();
+    $("#privacyMigrationBtn")?.classList.toggle("hidden", !isAdmin());
+    window.dispatchEvent(new Event("fazara-auth-state"));
   }
 
   function renderVerifiedSessionRetry(message) {
@@ -604,6 +645,83 @@ import {
         state.profile = profile;
       }
     }
+  }
+
+  async function loadPrivateMemberDataForCurrentUser() {
+    if (!isAdmin()) {
+      if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+      return;
+    }
+    try {
+      const snap = await getDocs(collection(db, "fazara_member_private"));
+      const records = snap.docs.map(item => ({ id: item.id, ...item.data() }));
+      if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
+    } catch (error) {
+      console.warn("تعذر تحميل دليل الاتصال الخاص:", error);
+      if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+    }
+  }
+  async function runPrivacyMigration() {
+    if (!isAdmin()) throw new Error("أداة نقل البيانات متاحة للمسؤول المعتمد فقط.");
+
+    const snap = await getDocs(collection(db, "fazara_members"));
+    const docs = snap.docs;
+    const publicKeys = ["id", "name", "parentId", "role"];
+
+    // Download a local backup before moving or removing any fields.
+    const backup = {
+      projectId: FIREBASE_CONFIG.projectId,
+      createdAt: new Date().toISOString(),
+      collection: "fazara_members",
+      records: docs.map(item => ({ id: item.id, ...item.data() }))
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "fazara-private-migration-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+    let migrated = 0;
+    for (let offset = 0; offset < docs.length; offset += 200) {
+      const batch = writeBatch(db);
+      const portion = docs.slice(offset, offset + 200);
+
+      portion.forEach(item => {
+        const data = item.data();
+        const privateRecord = { id: item.id };
+        const fieldsToRemove = {};
+
+        Object.entries(data).forEach(([key, value]) => {
+          if (!publicKeys.includes(key)) {
+            privateRecord[key] = value;
+            fieldsToRemove[key] = deleteField();
+          }
+        });
+
+        batch.set(doc(db, "fazara_member_private", item.id), privateRecord, { merge: true });
+        if (Object.keys(fieldsToRemove).length) batch.update(item.ref, fieldsToRemove);
+      });
+
+      await batch.commit();
+      migrated += portion.length;
+    }
+
+    const verify = await getDocs(collection(db, "fazara_members"));
+    const unsafe = verify.docs.filter(item =>
+      Object.keys(item.data()).some(key => !publicKeys.includes(key))
+    );
+    if (unsafe.length) {
+      throw new Error("تم نقل البيانات، لكن بقيت حقول إضافية في " + unsafe.length + " سجلًا. لم نعتبر النقل مكتملًا.");
+    }
+
+    const privateSnap = await getDocs(collection(db, "fazara_member_private"));
+    const records = privateSnap.docs.map(item => ({ id: item.id, ...item.data() }));
+    if (typeof window.applyPrivateMemberData === "function") window.applyPrivateMemberData(records);
+    return { migrated, privateCount: records.length };
   }
 
   async function showUserHome() {
@@ -782,7 +900,7 @@ import {
       fieldTitle: fieldTitle(state.field),
       currentValueSnapshot: getPersonContext(state.person.id).values[state.field],
       reviewerUid: state.user.uid,
-      reviewerName: state.profile.displayName || state.user.phoneNumber,
+      reviewerName: state.profile.displayName,
             vote: vote.value,
       comment,
       suggestedValue: vote.value === "incorrect" ? suggestedValue : "",
@@ -870,7 +988,7 @@ import {
         title,
         description,
         ownerUid: state.user.uid,
-        ownerName: state.profile.displayName || state.user.phoneNumber,
+        ownerName: state.profile.displayName,
         storagePath: path,
         fileName: file && file.size ? file.name : "",
         contentType: file && file.size ? file.type : "",
@@ -1004,7 +1122,7 @@ import {
       personId: String(personId),
       status,
       reviewedByUid: state.user.uid,
-      reviewedByName: state.profile.displayName || state.user.email,
+      reviewedByName: state.profile.displayName,
       reviewedAt: serverTimestamp(),
       updatedAtIso: new Date().toISOString()
     }, { merge: true });
@@ -1030,7 +1148,7 @@ import {
     await updateDoc(doc(db, COL.corrections, correctionId), {
       status: decision,
       reviewedByUid: state.user.uid,
-      reviewedByName: state.profile.displayName || state.user.email,
+      reviewedByName: state.profile.displayName,
       reviewedAt: serverTimestamp(),
       reviewedAtIso: new Date().toISOString()
     });
@@ -1114,6 +1232,37 @@ import {
       headerActions.insertBefore(dashboardButton, $("#reviewAuthBtn").nextSibling);
       dashboardButton.addEventListener("click", openDashboard);
     }
+    const migrationButton = $("#privacyMigrationBtn");
+    if (migrationButton && !migrationButton.dataset.bound) {
+      migrationButton.dataset.bound = "true";
+      migrationButton.addEventListener("click", async () => {
+        if (!isAdmin()) {
+          showModal("لا توجد صلاحية", "", '<div class="nr-notice">أداة نقل البيانات متاحة للمسؤول المعتمد فقط.</div>');
+          return;
+        }
+        const approved = confirm(
+          "سيتم تنزيل نسخة احتياطية محلية أولًا، ثم نقل كل الحقول غير الخاصة بالنسب إلى مجموعة خاصة وحذفها من سجلات الشجرة العامة. لا تغلق الصفحة حتى تظهر رسالة اكتمال النقل. هل تبدأ؟"
+        );
+        if (!approved) return;
+        migrationButton.disabled = true;
+        const oldText = migrationButton.textContent;
+        migrationButton.textContent = "جارٍ فصل البيانات…";
+        try {
+          const result = await runPrivacyMigration();
+          showModal(
+            "اكتمل فصل البيانات",
+            "",
+            '<div class="nr-notice">تمت معالجة ' + result.migrated + ' سجلًا. بيانات الاتصال والملاحظات أصبحت في مجموعة خاصة، وتم التحقق من أن سجلات الشجرة العامة تحتوي على بيانات النسب فقط.</div><p class="nr-muted">احتفظ بملف النسخة الاحتياطية الذي تم تنزيله. بعد ذلك يجب نشر قواعد Firestore الجديدة حتى لا تظل المجموعة الخاصة متاحة بالقواعد القديمة.</p>'
+          );
+        } catch (error) {
+          showModal("تعذر إكمال النقل", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div><p class="nr-muted">احتفظ بالنسخة الاحتياطية التي نزلت قبل بدء النقل، وأعد المحاولة بعد معالجة الخطأ.</p>');
+        } finally {
+          migrationButton.disabled = false;
+          migrationButton.textContent = oldText;
+        }
+      });
+    }
+
     document.addEventListener("click", event => {
       const target = event.target.closest("[data-review-person]");
       if (target) {
@@ -1135,12 +1284,20 @@ import {
       if (!user) {
         if (authButton) authButton.textContent = "دخول بالموبايل";
         if (dashboardButton) dashboardButton.classList.add("hidden");
+        $("#privacyMigrationBtn")?.classList.add("hidden");
+        stopPrivateActivityListeners();
+        if (typeof window.applyRemoteLogs === "function") window.applyRemoteLogs([]);
+        if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         window.dispatchEvent(new Event("fazara-auth-state"));
         return;
       }
       if (pendingPhoneFlow && pendingPhoneFlow.mode === "register") {
+        stopPrivateActivityListeners();
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         if (authButton) authButton.textContent = "إكمال إنشاء الحساب";
         if (dashboardButton) dashboardButton.classList.add("hidden");
+        $("#privacyMigrationBtn")?.classList.add("hidden");
         return;
       }
       try {
@@ -1150,6 +1307,9 @@ import {
       }
       if (authButton) authButton.textContent = state.profile ? (state.profile.displayName || "حسابي") : "إكمال ربط الحساب";
       if (dashboardButton) dashboardButton.classList.toggle("hidden", !isReviewer());
+      $("#privacyMigrationBtn")?.classList.toggle("hidden", !isAdmin());
+      await loadPrivateMemberDataForCurrentUser();
+      startPrivateActivityListeners();
       window.dispatchEvent(new Event("fazara-auth-state"));
     });
   }
@@ -1202,9 +1362,20 @@ import {
   // Replace render reference for callers while keeping the original rendering implementation.
   renderPersonReview = renderPersonReviewWithAdmin;
 
-  // Expose a narrow auth gate for tree editing; phone verification + linked profile are required.
-  window.fazaraCanEditTree = () => isVerifiedUser();
-  window.fazaraOpenLogin = () => authScreen("login", "يلزم تسجيل الدخول برقم الهاتف قبل تعديل بيانات الشجرة.");
+  // Direct edits to the canonical family tree are administrator-only.
+  // Regular linked members can still evaluate names and submit correction requests.
+  window.fazaraCanEditTree = () => isAdmin();
+  window.fazaraOpenLogin = () => {
+    if (state.user && state.profile && !isAdmin()) {
+      showModal(
+        "التعديل تحت إشراف المسؤول",
+        "",
+        '<div class="nr-notice">حسابك موثّق ويمكنك تقييم الأسماء وتقديم طلبات التصحيح. تعديل بيانات شجرة النسب نفسها متاح للمسؤول المعتمد فقط.</div>'
+      );
+      return;
+    }
+    authScreen("login", "يلزم تسجيل الدخول بحساب المسؤول المعتمد لتعديل بيانات الشجرة.");
+  };
 
   mountButtons();
   installReviewActionButton();

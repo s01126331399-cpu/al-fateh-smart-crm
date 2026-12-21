@@ -1,53 +1,129 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function phoneVerified() {
-      return request.auth != null && request.auth.token.phone_number != null;
+
+    function signedIn() {
+      return request.auth != null;
     }
-    function userDoc(uid) {
+
+    function phoneVerified() {
+      return signedIn()
+        && request.auth.token.phone_number is string;
+    }
+
+    function reviewUserPath(uid) {
       return /databases/$(database)/documents/fazara_review_users/$(uid);
     }
-    function hasRole(roles) {
-      return phoneVerified()
-        && exists(userDoc(request.auth.uid))
-        && get(userDoc(request.auth.uid)).data.role in roles;
+
+    function memberPath(personId) {
+      return /databases/$(database)/documents/fazara_members/$(personId);
     }
-    function reviewer() { return hasRole(['reviewer', 'admin']); }
-    function admin() { return hasRole(['admin']); }
+
+    function hasLinkedProfile() {
+      return phoneVerified()
+        && exists(reviewUserPath(request.auth.uid))
+        && get(reviewUserPath(request.auth.uid)).data.uid == request.auth.uid
+        && get(reviewUserPath(request.auth.uid)).data.phoneVerified == true
+        && get(reviewUserPath(request.auth.uid)).data.phoneNumber == request.auth.token.phone_number
+        && get(reviewUserPath(request.auth.uid)).data.nameConfirmed == true
+        && get(reviewUserPath(request.auth.uid)).data.treePersonId is string
+        && get(reviewUserPath(request.auth.uid)).data.mappedPersonId == get(reviewUserPath(request.auth.uid)).data.treePersonId;
+    }
+
+    function hasRole(roles) {
+      return hasLinkedProfile()
+        && get(reviewUserPath(request.auth.uid)).data.role in roles;
+    }
+
+    function reviewer() {
+      return hasRole(['reviewer', 'admin']);
+    }
+
+    function admin() {
+      return hasRole(['admin']);
+    }
+
     function allowedReviewField(field) {
       return field in ['name', 'father', 'grandfather', 'lineage', 'branch', 'sources'];
     }
 
-    // Family tree is publicly readable. All cloud writes require verified phone auth.
+    function validPerson(personId) {
+      return personId is string
+        && exists(memberPath(personId));
+    }
+
+    function validReview(data) {
+      return data.personId is string
+        && validPerson(data.personId)
+        && data.fieldKey is string
+        && allowedReviewField(data.fieldKey)
+        && data.vote in ['correct', 'incorrect', 'unsure', 'no_info']
+        && data.comment is string
+        && data.suggestedValue is string
+        && data.reason is string;
+    }
+
+    // Public tree reads are retained so the family tree remains viewable.
+    // Canonical family-tree writes are restricted to the manually appointed admin.
     match /fazara_members/{personId} {
-      allow read: if true;
-      allow create, update, delete: if phoneVerified();
+      // Public queries succeed only after the migration has removed every private field.
+      // The admin can still read the legacy records to run the migration.
+      allow read: if admin()
+        || resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role'])
+        && request.resource.data.id == personId
+        && request.resource.data.name is string
+        && request.resource.data.parentId is string
+        && request.resource.data.role is string;
+      allow delete: if admin();
     }
 
-    // Audit and activity logs are readable for public display; only verified accounts may append/change.
+    // Contact fields, notes, and other non-genealogy fields live here.
+    // Members may read only the record linked to their own verified tree profile.
+    match /fazara_member_private/{personId} {
+      // Contact directory and personal notes are admin-only.
+      allow get, list, create, update, delete: if admin();
+    }
+
+    // These historical collections may contain contact details in older records.
+    // Reads are limited to linked reviewers and admins.
     match /fazara_logs/{logId} {
-      allow read: if true;
-      allow create, update: if phoneVerified();
-      allow delete: if admin();
+      allow read: if admin();
+      allow create, update, delete: if admin();
     }
+
     match /fazara_audit_events/{eventId} {
-      allow read: if true;
-      allow create: if phoneVerified()
-        && request.resource.data.actorUid == request.auth.uid;
-      allow update, delete: if admin();
+      allow read: if admin();
+      allow create, update, delete: if admin();
     }
 
-    // Public counter only; limit its data shape to prevent unrelated writes.
+    // A public counter may be incremented by exactly one per update.
     match /fazara_visits/{docId} {
-      allow read: if true;
-      allow create, update: if docId == 'total'
-        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
-        && request.resource.data.count is number;
+      function validVisitShape() {
+        return request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['count', 'updatedAt'])
+          && request.resource.data.count is int
+          && request.resource.data.count >= 0
+          && request.resource.data.count <= 1000000000
+          && request.resource.data.updatedAt is string;
+      }
+
+      allow get, list: if docId == 'total';
+      allow create: if docId == 'total'
+        && validVisitShape()
+        && request.resource.data.count == 2001;
+      allow update: if docId == 'total'
+        && validVisitShape()
+        && request.resource.data.count == resource.data.count + 1;
       allow delete: if admin();
     }
 
+    // Phone-verified self-registration, linked to a real person in the public tree.
+    // Role is always "member" at signup; admin/reviewer roles must be granted manually.
     match /fazara_review_users/{uid} {
-      allow read: if phoneVerified() && (request.auth.uid == uid || reviewer());
+      allow read: if (signedIn() && request.auth.uid == uid) || admin();
+
       allow create: if phoneVerified()
         && request.auth.uid == uid
         && request.resource.data.uid == request.auth.uid
@@ -58,89 +134,158 @@ service cloud.firestore {
         && request.resource.data.fullName is string
         && request.resource.data.fullName.size() >= 7
         && request.resource.data.fullName.size() <= 150
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName == request.resource.data.fullName
+        && !request.resource.data.fullName.matches('.*[0-9٠-٩۰-۹].*')
         && request.resource.data.nameParts is list
         && request.resource.data.nameParts.size() in [4, 5]
         && request.resource.data.linkMode in ['self', 'father']
-        && request.resource.data.treePersonId is string
-        && request.resource.data.mappedPersonId == request.resource.data.treePersonId
+        && request.resource.data.mappedPersonId is string
+        && request.resource.data.treePersonId == request.resource.data.mappedPersonId
         && request.resource.data.mappedPersonName is string
-        && exists(/databases/$(database)/documents/fazara_members/$(request.resource.data.mappedPersonId))
-        && get(/databases/$(database)/documents/fazara_members/$(request.resource.data.mappedPersonId)).data.name == request.resource.data.mappedPersonName
+        && validPerson(request.resource.data.mappedPersonId)
+        && get(memberPath(request.resource.data.mappedPersonId)).data.name == request.resource.data.mappedPersonName
+        && request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'fullName', 'nameParts', 'phoneNumber',
+          'phoneVerified', 'linkMode', 'mappedPersonId', 'mappedPersonName',
+          'treePersonId', 'fatherPersonId', 'nameConfirmed', 'role',
+          'createdAt', 'createdAtIso'
+        ])
         && request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'fullName', 'nameParts', 'phoneNumber',
           'phoneVerified', 'linkMode', 'mappedPersonId', 'mappedPersonName',
           'treePersonId', 'fatherPersonId', 'nameConfirmed', 'role',
           'createdAt', 'createdAtIso'
         ]);
-      allow update: if phoneVerified()
+
+      allow update: if hasLinkedProfile()
         && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
+        && request.resource.data.displayName == resource.data.fullName
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
       allow delete: if admin();
     }
 
     match /fazara_name_reviews/{reviewId} {
-      allow read: if reviewer() || (phoneVerified() && resource.data.reviewerUid == request.auth.uid);
-      allow create, update: if phoneVerified()
+      allow read: if reviewer()
+        || (hasLinkedProfile() && resource.data.reviewerUid == request.auth.uid);
+
+      allow create: if hasLinkedProfile()
+        && validReview(request.resource.data)
         && request.resource.data.reviewerUid == request.auth.uid
-        && allowedReviewField(request.resource.data.fieldKey)
-        && request.resource.data.vote in ['correct', 'incorrect', 'unsure', 'no_info']
+        && request.resource.data.reviewerName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && request.resource.data.personNameSnapshot is string
+        && request.resource.data.fieldTitle is string
+        && request.resource.data.currentValueSnapshot is string
+        && reviewId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid;
+
+      allow update: if hasLinkedProfile()
+        && validReview(request.resource.data)
+        && resource.data.reviewerUid == request.auth.uid
+        && request.resource.data.reviewerUid == request.auth.uid
+        && request.resource.data.reviewerName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && request.resource.data.personId == resource.data.personId
+        && request.resource.data.fieldKey == resource.data.fieldKey
         && reviewId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid
-        && ( !exists(/databases/$(database)/documents/fazara_name_reviews/$(reviewId))
-          || (resource.data.reviewerUid == request.auth.uid
-              && request.resource.data.personId == resource.data.personId
-              && request.resource.data.fieldKey == resource.data.fieldKey) );
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'personNameSnapshot', 'fieldTitle', 'currentValueSnapshot', 'reviewerName',
+          'vote', 'comment', 'suggestedValue', 'reason', 'updatedAt', 'updatedAtIso'
+        ]);
+
       allow delete: if admin();
     }
 
     match /fazara_name_evidence/{evidenceId} {
-      allow create: if phoneVerified()
+      allow create: if hasLinkedProfile()
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.personId is string
+        && request.resource.data.ownerName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && validPerson(request.resource.data.personId)
         && allowedReviewField(request.resource.data.fieldKey)
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 160;
-      allow read: if phoneVerified() && (resource.data.ownerUid == request.auth.uid || reviewer());
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.storagePath is string
+        && request.resource.data.keys().hasOnly([
+          'id', 'personId', 'personNameSnapshot', 'fieldKey', 'fieldTitle',
+          'sourceType', 'title', 'description', 'ownerUid', 'ownerName',
+          'storagePath', 'fileName', 'contentType', 'size', 'createdAt', 'createdAtIso'
+        ]);
+
+      allow read: if hasLinkedProfile()
+        && (resource.data.ownerUid == request.auth.uid || reviewer());
+
       allow update, delete: if admin();
     }
 
     match /fazara_name_correction_requests/{requestId} {
-      allow read: if phoneVerified() && (resource.data.proposerUid == request.auth.uid || reviewer());
-      allow create: if phoneVerified()
+      allow read: if hasLinkedProfile()
+        && (resource.data.proposerUid == request.auth.uid || reviewer());
+
+      allow create: if hasLinkedProfile()
         && request.resource.data.proposerUid == request.auth.uid
+        && request.resource.data.proposerName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && validPerson(request.resource.data.personId)
         && allowedReviewField(request.resource.data.fieldKey)
         && request.resource.data.status == 'pending'
+        && request.resource.data.proposedValue is string
+        && request.resource.data.reason is string
         && requestId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid;
-      allow update: if phoneVerified() && (
-        (resource.data.proposerUid == request.auth.uid
-          && resource.data.status in ['pending', 'rejected']
+
+      allow update: if hasLinkedProfile() && (
+        (
+          resource.data.proposerUid == request.auth.uid
+          && resource.data.status in ['pending', 'rejected', 'withdrawn']
           && request.resource.data.proposerUid == request.auth.uid
-          && request.resource.data.status in ['pending', 'withdrawn'])
-        || (admin()
+          && request.resource.data.proposerName == get(reviewUserPath(request.auth.uid)).data.displayName
+          && request.resource.data.personId == resource.data.personId
+          && request.resource.data.fieldKey == resource.data.fieldKey
+          && request.resource.data.status in ['pending', 'withdrawn']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'personNameSnapshot', 'fieldTitle', 'oldValue', 'proposedValue',
+            'reason', 'proposerName', 'createdAt', 'status', 'updatedAt', 'updatedAtIso'
+          ])
+        )
+        ||
+        (
+          admin()
           && request.resource.data.proposerUid == resource.data.proposerUid
           && request.resource.data.personId == resource.data.personId
           && request.resource.data.fieldKey == resource.data.fieldKey
-          && request.resource.data.status in ['accepted', 'rejected'])
+          && request.resource.data.status in ['accepted', 'rejected']
+          && request.resource.data.reviewedByUid == request.auth.uid
+          && request.resource.data.reviewedByName == get(reviewUserPath(request.auth.uid)).data.displayName
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt', 'reviewedAtIso', 'updatedAt', 'updatedAtIso'
+          ])
+        )
       );
+
       allow delete: if admin();
     }
 
     match /fazara_name_review_status/{personId} {
-      allow read: if phoneVerified();
+      allow read: if reviewer() && validPerson(personId);
       allow create, update: if admin()
+        && validPerson(personId)
         && request.resource.data.personId == personId
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedByName == get(reviewUserPath(request.auth.uid)).data.displayName
         && request.resource.data.status in ['unreviewed', 'in_review', 'likely', 'verified', 'disputed'];
       allow delete: if admin();
     }
 
     match /fazara_name_review_audit/{eventId} {
-      allow create: if phoneVerified() && request.resource.data.actorUid == request.auth.uid;
-      allow read: if reviewer();
+      allow create: if hasLinkedProfile()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && !request.resource.data.keys().hasAny(['actorPhone', 'phoneNumber'])
+        && request.resource.data.type is string;
+      allow read: if admin();
       allow update, delete: if false;
     }
 
-    // Deny every collection not explicitly listed above.
+    // Default deny for every collection not explicitly covered above.
     match /{document=**} {
       allow read, write: if false;
     }
