@@ -65,6 +65,7 @@ import {
   let recaptchaVerifier = null;
   let phoneConfirmation = null;
   let pendingPhoneFlow = null;
+  let pendingVerifiedUser = null;
   let registrationDraft = null;
 
   const state = {
@@ -385,64 +386,88 @@ import {
         const user = result.user;
         await user.reload();
         if (!user.phoneNumber) throw new Error("لم يتم تأكيد رقم الهاتف. أعد المحاولة.");
-        if (pendingPhoneFlow.mode === "register") {
-          const profileRef = doc(db, COL.users, user.uid);
-          const existing = await getDoc(profileRef);
-          if (existing.exists()) {
-            await signOut(auth);
-            state.user = null;
-            state.profile = null;
-            phoneConfirmation = null;
-            pendingPhoneFlow = null;
-            registrationDraft = null;
-            authScreen("login", "هذا الرقم مسجل بالفعل. استخدم تسجيل الدخول بدل إنشاء حساب جديد.", user.phoneNumber);
-            return;
-          }
-          const draft = pendingPhoneFlow.draft;
-          const profile = {
-            uid: user.uid,
-            displayName: draft.displayName,
-            fullName: draft.fullName,
-            nameParts: draft.nameParts,
-            phoneNumber: user.phoneNumber,
-            phoneVerified: true,
-            linkMode: draft.linkMode,
-            mappedPersonId: draft.mappedPersonId,
-            mappedPersonName: draft.mappedPersonName,
-            treePersonId: draft.treePersonId,
-            fatherPersonId: draft.fatherPersonId,
-            nameConfirmed: true,
-            role: "member",
-            createdAt: serverTimestamp(),
-            createdAtIso: new Date().toISOString()
-          };
-          await setDoc(profileRef, profile);
-          state.user = user;
-          state.profile = { ...profile, createdAt: new Date().toISOString() };
-          await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.").catch(error => console.warn("تعذر تسجيل حدث إنشاء الحساب:", error));
-        } else {
-          await loadProfile(user);
-          if (!state.profile || !state.profile.phoneVerified || state.profile.phoneNumber !== user.phoneNumber) {
-            await signOut(auth);
-            state.user = null;
-            state.profile = null;
-            phoneConfirmation = null;
-            pendingPhoneFlow = null;
-            authScreen("register", "هذا الرقم لم يُربط بحساب في شجرة فزارة بعد. أنشئ حسابًا جديدًا واربطه باسمك أو اسم والدك.", user.phoneNumber);
-            return;
-          }
-        }
-        phoneConfirmation = null;
-        pendingPhoneFlow = null;
-        registrationDraft = null;
-        await redirectToOwnTree();
+        pendingVerifiedUser = user;
+        await resumeVerifiedPhoneSession();
+
       } catch (error) {
-        renderPhoneCodeStep(friendlyError(error));
+        if (pendingVerifiedUser && pendingPhoneFlow) renderVerifiedSessionRetry(friendlyError(error));
+        else renderPhoneCodeStep(friendlyError(error));
       } finally {
         const button = $("#nrOtpForm button[type=submit]");
         if (button) button.disabled = false;
       }
     });
+  }
+
+  async function resumeVerifiedPhoneSession() {
+    const user = pendingVerifiedUser;
+    if (!user || !pendingPhoneFlow) throw new Error("انتهت جلسة التحقق. سجّل الدخول واطلب رمزًا جديدًا.");
+
+    if (pendingPhoneFlow.mode === "register") {
+      const profileRef = doc(db, COL.users, user.uid);
+      const existing = await getDoc(profileRef);
+      if (existing.exists()) {
+        await signOut(auth);
+        state.user = null;
+        state.profile = null;
+        pendingVerifiedUser = null;
+        phoneConfirmation = null;
+        pendingPhoneFlow = null;
+        registrationDraft = null;
+        authScreen("login", "هذا الرقم مسجل بالفعل. استخدم تسجيل الدخول بدل إنشاء حساب جديد.", user.phoneNumber);
+        return;
+      }
+      const draft = pendingPhoneFlow.draft;
+      if (!draft) throw new Error("بيانات التسجيل غير مكتملة. ابدأ التسجيل من جديد.");
+      const profile = {
+        uid: user.uid,
+        displayName: draft.displayName,
+        fullName: draft.fullName,
+        nameParts: draft.nameParts,
+        phoneNumber: user.phoneNumber,
+        phoneVerified: true,
+        linkMode: draft.linkMode,
+        mappedPersonId: draft.mappedPersonId,
+        mappedPersonName: draft.mappedPersonName,
+        treePersonId: draft.treePersonId,
+        fatherPersonId: draft.fatherPersonId,
+        nameConfirmed: true,
+        role: "member",
+        createdAt: serverTimestamp(),
+        createdAtIso: new Date().toISOString()
+      };
+      await setDoc(profileRef, profile);
+      state.user = user;
+      state.profile = { ...profile, createdAt: new Date().toISOString() };
+      await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.")
+        .catch(error => console.warn("تعذر تسجيل حدث إنشاء الحساب:", error));
+    } else {
+      await loadProfile(user);
+      if (!state.profile || !state.profile.phoneVerified || state.profile.phoneNumber !== user.phoneNumber) {
+        await signOut(auth);
+        state.user = null;
+        state.profile = null;
+        pendingVerifiedUser = null;
+        phoneConfirmation = null;
+        pendingPhoneFlow = null;
+        authScreen("register", "هذا الرقم لم يُربط بحساب في شجرة فزارة بعد. أنشئ حسابًا جديدًا واربطه باسمك أو اسم والدك.", user.phoneNumber);
+        return;
+      }
+    }
+
+    phoneConfirmation = null;
+    pendingVerifiedUser = null;
+    pendingPhoneFlow = null;
+    registrationDraft = null;
+    await redirectToOwnTree();
+  }
+
+  function renderVerifiedSessionRetry(message) {
+    showModal("تم تأكيد رقم الموبايل", "نجح رمز SMS، لكن لم يكتمل تحميل أو حفظ ملف الحساب.",
+      '<div class="nr-notice">' + esc(message) + '</div>' +
+      '<p class="nr-muted">قد تكون قواعد Firestore الخاصة بحسابات الهاتف لم تُفعّل بعد. بعد تطبيق دليل NAME_REVIEW_FIREBASE_SETUP.md اضغط إعادة المحاولة؛ لن تحتاج إلى إدخال الرمز مرة ثانية ما دامت جلسة الهاتف قائمة.</p>' +
+      '<div class="nr-actions-stack"><button type="button" class="nr-primary" data-nr-action="retry-phone-profile">إعادة المحاولة</button><button type="button" class="nr-secondary" data-nr-action="signout">تسجيل الخروج</button></div>'
+    );
   }
 
   function showPostLoginNotice() {
@@ -1017,6 +1042,12 @@ import {
       updateMapSelection(button.dataset.person);
     } else if (action === "resend-otp") {
       if (pendingPhoneFlow) await requestSmsCode(pendingPhoneFlow.phone, pendingPhoneFlow.mode, pendingPhoneFlow.draft);
+    } else if (action === "retry-phone-profile") {
+      try {
+        await resumeVerifiedPhoneSession();
+      } catch (error) {
+        renderVerifiedSessionRetry(friendlyError(error));
+      }
     } else if (action === "go-own-tree") {
       await redirectToOwnTree();
     } else if (action === "start-linked-review") {
@@ -1047,6 +1078,10 @@ import {
       await signOut(auth);
       state.profile = null;
       state.user = null;
+      pendingVerifiedUser = null;
+      pendingPhoneFlow = null;
+      phoneConfirmation = null;
+      registrationDraft = null;
       $("#nrPostLoginNotice")?.classList.add("hidden");
       authScreen("login", "تم تسجيل الخروج.");
     }
