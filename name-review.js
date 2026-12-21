@@ -2,7 +2,8 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc,
-  query, where, serverTimestamp, writeBatch, deleteField
+  query, where, serverTimestamp, writeBatch, deleteField,
+  onSnapshot, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut
@@ -61,6 +62,43 @@ import {
     { id: "verified", title: "موثّق" },
     { id: "disputed", title: "مختلف عليه" }
   ];
+
+  let stopLogsListener = null;
+  let stopAuditListener = null;
+
+  function stopPrivateActivityListeners() {
+    if (stopLogsListener) stopLogsListener();
+    if (stopAuditListener) stopAuditListener();
+    stopLogsListener = null;
+    stopAuditListener = null;
+  }
+
+  function startPrivateActivityListeners() {
+    stopPrivateActivityListeners();
+    if (!isReviewer()) {
+      if (typeof window.applyRemoteLogs === "function") window.applyRemoteLogs([]);
+      if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
+      return;
+    }
+    stopLogsListener = onSnapshot(
+      query(collection(db, "fazara_logs"), orderBy("ts", "desc"), limit(200)),
+      snap => {
+        if (typeof window.applyRemoteLogs === "function") {
+          window.applyRemoteLogs(snap.docs.map(item => ({ id: item.id, ...item.data() })));
+        }
+      },
+      error => console.warn("تعذر تحميل سجل التعديلات للمراجعين:", error)
+    );
+    stopAuditListener = onSnapshot(
+      query(collection(db, "fazara_audit_events"), orderBy("ts", "desc"), limit(500)),
+      snap => {
+        if (typeof window.applyAuditEvents === "function") {
+          window.applyAuditEvents(snap.docs.map(item => ({ id: item.id, ...item.data() })));
+        }
+      },
+      error => console.warn("تعذر تحميل سجل التدقيق للمراجعين:", error)
+    );
+  }
 
   let recaptchaVerifier = null;
   let phoneConfirmation = null;
