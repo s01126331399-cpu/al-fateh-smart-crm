@@ -5,6 +5,11 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         const targetPanel = document.getElementById('panel-' + t);
         if (targetPanel) targetPanel.classList.remove('hidden');
+        if (t === 'lineage') {
+          requestAnimationFrame(() => {
+            if (typeof window.refreshLineagePanel === 'function') window.refreshLineagePanel();
+          });
+        }
         document.querySelectorAll('.bnav-btn').forEach(b => b.classList.toggle('active', b === btn));
         const fab = document.getElementById('fabAddPerson');
         if (fab) fab.classList.toggle('hidden', t !== 'tree');
