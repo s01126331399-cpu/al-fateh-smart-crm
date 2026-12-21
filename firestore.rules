@@ -82,12 +82,8 @@ service cloud.firestore {
     // Contact fields, notes, and other non-genealogy fields live here.
     // Members may read only the record linked to their own verified tree profile.
     match /fazara_member_private/{personId} {
-      allow get: if admin()
-        || (hasLinkedProfile()
-          && get(reviewUserPath(request.auth.uid)).data.linkMode == 'self'
-          && get(reviewUserPath(request.auth.uid)).data.treePersonId == personId);
-      allow list: if admin();
-      allow create, update, delete: if admin();
+      // Contact directory and personal notes are admin-only.
+      allow get, list, create, update, delete: if admin();
     }
 
     // These historical collections may contain contact details in older records.
