@@ -75,7 +75,7 @@ import {
 
   function startPrivateActivityListeners() {
     stopPrivateActivityListeners();
-    if (!isReviewer()) {
+    if (!isAdmin()) {
       if (typeof window.applyRemoteLogs === "function") window.applyRemoteLogs([]);
       if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
       return;
@@ -196,7 +196,6 @@ import {
       personName: state.person ? state.person.name : "",
       actorUid: state.user.uid,
       actorName: state.profile.displayName || state.user.displayName || state.user.email || "",
-      actorPhone: state.user.phoneNumber || "",
       ts: serverTimestamp(),
       createdAt: new Date().toISOString()
     });
