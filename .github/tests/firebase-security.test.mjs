@@ -32,7 +32,8 @@ const PHONE = {
   admin1: "+201000000004"
 };
 
-const firestoreRules = readFileSync("firestore.rules", "utf8");
+const firestoreRulesFile = process.env.FIRESTORE_RULES_FILE || "firestore.rules";
+const firestoreRules = readFileSync(firestoreRulesFile, "utf8");
 const storageRules = readFileSync("storage.rules", "utf8");
 
 let testEnv;
