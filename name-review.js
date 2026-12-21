@@ -259,9 +259,18 @@ import {
         }
       } catch (error) {
         const messageText = friendlyError(error);
-        const notice = $(".nr-notice");
-        if (notice) notice.textContent = messageText;
-        else authScreen(createMode ? "register" : "login", messageText);
+        if (createMode && auth.currentUser) {
+          showModal("الحساب اتعمل — التفعيل لم يكتمل", "", 
+            '<div class="nr-notice">' + esc(messageText) + '</div>' +
+            '<div class="nr-code-box"><small>معرّف الحساب الذي تم إنشاؤه</small><code>' + esc(auth.currentUser.uid) + '</code></div>' +
+            '<p class="nr-muted">لا تنشئ حسابًا ثانيًا بنفس البريد. طبّق قواعد Firestore من دليل NAME_REVIEW_FIREBASE_SETUP.md، ثم سجّل الدخول بهذا البريد؛ سيُنشأ ملف العضوية بصلاحية عضو تلقائيًا عند السماح بذلك.</p>' +
+            '<button type="button" class="nr-primary" data-nr-action="auth-mode" data-mode="login">الانتقال لتسجيل الدخول</button>'
+          );
+        } else {
+          const notice = $(".nr-notice");
+          if (notice) notice.textContent = messageText;
+          else authScreen(createMode ? "register" : "login", messageText);
+        }
       } finally {
         const submit = $("#nrAuthForm button[type=submit]");
         if (submit) submit.disabled = false;
@@ -316,13 +325,26 @@ import {
       return false;
     }
     if (!state.profile) {
-      try { await loadProfile(state.user); } catch (error) {
-        showModal("ملف الحساب غير جاهز", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div><p class="nr-muted">قد تكون قواعد Firebase الخاصة بالنظام لم تُفعّل بعد.</p>');
+      try {
+        await loadProfile(state.user);
+        if (!state.profile) {
+          await setDoc(doc(db, COL.users, state.user.uid), {
+            uid: state.user.uid,
+            displayName: state.user.displayName || (state.user.email || "عضو"),
+            email: state.user.email || "",
+            role: "member",
+            createdAt: serverTimestamp(),
+            createdAtIso: new Date().toISOString()
+          });
+          await loadProfile(state.user);
+        }
+      } catch (error) {
+        showModal("ملف الحساب غير جاهز", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div><div class="nr-code-box"><small>معرّف الحساب</small><code>' + esc(state.user.uid) + '</code></div><p class="nr-muted">تأكد من تفعيل قواعد Firebase الموجودة في NAME_REVIEW_FIREBASE_SETUP.md، ثم أعد المحاولة. إنشاء الملف بهذه الطريقة لا يمنح الحساب إلا صلاحية عضو.</p>');
         return false;
       }
     }
     if (!state.profile) {
-      showModal("ملف العضوية غير موجود", "", '<div class="nr-notice">الحساب موجود، لكن سجل الصلاحيات غير موجود أو غير متاح.</div><p class="nr-muted">أنشئ الملف بصلاحية member حسب دليل التفعيل، أو أعد إنشاء الحساب بعد تفعيل قواعد Firestore.</p>');
+      showModal("ملف العضوية غير موجود", "", '<div class="nr-notice">تعذر تجهيز ملف العضوية.</div>');
       return false;
     }
     return true;
@@ -340,6 +362,10 @@ import {
     state.field = FIELDS.some(field => field.id === fieldId) ? fieldId : "name";
     state.dashboardMode = false;
     await loadPersonData();
+    if (isAdmin()) {
+      const statusSnap = await getDoc(doc(db, COL.statuses, String(personId)));
+      state.dashboardStatuses.set(String(personId), statusSnap.exists() ? statusSnap.data() : { status: "unreviewed" });
+    }
     renderPersonReview();
   }
 
