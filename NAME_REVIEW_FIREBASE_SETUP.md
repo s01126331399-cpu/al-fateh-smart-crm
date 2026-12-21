@@ -98,7 +98,7 @@ match /fazara_name_correction_requests/{requestId} {
   allow update: if nrSignedIn() && (
     (
       resource.data.proposerUid == request.auth.uid
-      && resource.data.status == 'pending'
+      && resource.data.status in ['pending', 'rejected']
       && request.resource.data.proposerUid == request.auth.uid
       && request.resource.data.status in ['pending', 'withdrawn']
     )
@@ -181,6 +181,8 @@ match /fazara-review-evidence/{uid}/{allPaths=**} {
 
 ## تنبيهات مهمة
 
+- تأكيد البريد يثبت أن المستخدم يسيطر على صندوق البريد فقط؛ ولا يثبت أنه من القبيلة أو أن لديه معرفة بالنسب. ترقية الحساب إلى مراجع أو مسؤول يجب أن تتم بعد التحقق الإداري من صاحبه.
+- إذا رُفض طلب تصحيح، يستطيع صاحبه تقديم الطلب مرة أخرى بعد استكمال الدليل؛ أما الطلب المقبول فلا يُعاد فتحه من العضو.
 - لا تغيّر هذه المجموعات أي سجل في `fazara_members` بمجرد التصويت.
 - اعتماد اقتراح الاسم أو الأب قد يطبّق التغيير على سجل الشجرة إذا كان الربط واضحًا وفريدًا. أما المحاور التي لا يقابلها حقل مستقل في بنية الشجرة فتُعتمد كمقترح للمراجعة اليدوية.
 - يجب فحص قواعد Firestore وStorage الحالية قبل نشر القواعد المدمجة. هذا الملف يضيف قواعد للمجموعات الجديدة فقط ولا يحتوي على بديل كامل لقواعد الموقع الحالية.
