@@ -445,7 +445,10 @@ import {
         return;
       }
       const submit = $('button[type="submit"]', form);
-      if (submit) submit.disabled = true;
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = "جارٍ التحقق من الرمز…";
+      }
       try {
         if (!phoneConfirmation || !pendingPhoneFlow) throw new Error("انتهت جلسة التحقق. اطلب رمزًا جديدًا.");
         const result = await phoneConfirmation.confirm(code);
@@ -460,7 +463,10 @@ import {
         else renderPhoneCodeStep(friendlyError(error));
       } finally {
         const button = $("#nrOtpForm button[type=submit]");
-        if (button) button.disabled = false;
+        if (button) {
+          button.disabled = false;
+          button.textContent = "تأكيد الرقم والمتابعة";
+        }
       }
     });
   }
@@ -689,6 +695,7 @@ import {
     if (code === "auth/app-not-authorized") return "هذا النطاق غير معتمد لتسجيل الدخول. تواصل مع مسؤول الموقع.";
     if (code === "auth/internal-error") return "حدث خطأ مؤقت أثناء إرسال الرمز. أعد المحاولة بعد قليل.";
     if (code === "storage/unauthorized") return "ليس لديك إذن للوصول إلى هذا الملف. راجع صلاحيات Firebase Storage.";
+    if (code) return "تعذر إكمال التحقق بسبب خطأ من خدمة Firebase. حدّث الصفحة أو أعد المحاولة، وإذا تكرر الخطأ تواصل مع مسؤول الموقع.";
     return error && error.message ? error.message : "حدث خطأ غير متوقع. حاول مرة أخرى.";
   }
 
