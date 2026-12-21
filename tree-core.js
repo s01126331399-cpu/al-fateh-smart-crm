@@ -157,14 +157,16 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     function updateStats() {
-      document.getElementById('statMembers').textContent = members.length;
+      const formatCount = value => Number(value || 0).toLocaleString('ar-EG');
       const privatePhoneCount = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
-      document.getElementById('statPhones').textContent = privateMemberData.size ? privatePhoneCount : '—';
-      document.getElementById('statLineage').textContent = LINEAGE_77.length;
-      document.getElementById('statLogs').textContent = logs.length;
-      const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = members.length;
-      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = privateMemberData.size ? privatePhoneCount : 'خاص';
-      const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = logs.length;
+      document.getElementById('statMembers').textContent = formatCount(members.length);
+      document.getElementById('statPhones').textContent = privateMemberData.size ? formatCount(privatePhoneCount) : '—';
+      document.getElementById('statLineage').textContent = formatCount(Array.isArray(LINEAGE_77) ? LINEAGE_77.length : 0);
+      document.getElementById('statLogs').textContent = formatCount(logs.length);
+      const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = formatCount(members.length);
+      const pg = document.getElementById('pillLineage'); if (pg) pg.textContent = formatCount(Array.isArray(LINEAGE_77) ? LINEAGE_77.length : 0);
+      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = 'للمسؤول فقط';
+      const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = formatCount(logs.length);
     }
 
     const MY_LINEAGE_PATH = ["f_412339", "f_412338", "f_412337", "f_412336", "f_412312", "f_412315", "f_412308", "f_412307", "f_412304", "f_412303", "f_412219", "f_412217", "f_412215", "f_412211", "f_412161", "f_412154", "f_412148", "f_412146"];
@@ -753,27 +755,56 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     function renderLineage() {
-      const q = document.getElementById('lineageSearch').value.trim();
+      const input = document.getElementById('lineageSearch');
       const grid = document.getElementById('lineageGrid');
-      if (grid) grid.setAttribute('dir', 'rtl');
-      const list = LINEAGE_77.filter(x => {
-        if (lineageFilter !== 'all' && x.tier !== lineageFilter) return false;
-        return !q || x.name.includes(q) || x.note.includes(q);
+      if (!grid) return;
+
+      const normalizeText = value => String(value || '')
+        .normalize('NFKC')
+        .replace(/[\\u064B-\\u065F\\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/[ـ]/g, '')
+        .replace(/\\s+/g, ' ')
+        .trim()
+        .toLocaleLowerCase('ar');
+
+      const q = normalizeText(input ? input.value : '');
+      const source = Array.isArray(LINEAGE_77) ? LINEAGE_77 : [];
+      const activeFilter = ['all', 'family', 'tribe', 'heritage'].includes(lineageFilter)
+        ? lineageFilter
+        : 'all';
+
+      const list = source.filter(item => {
+        const tier = String(item && item.tier || '');
+        if (activeFilter !== 'all' && tier !== activeFilter) return false;
+        if (!q) return true;
+        return normalizeText(item && item.name).includes(q) ||
+          normalizeText(item && item.note).includes(q);
       });
-      grid.innerHTML = list.map(x => {
-        const badge = x.tier === 'family' ? 'النسب العائلي' : x.tier === 'tribe' ? 'فزارة وعدنان' : 'تسلسل تراثي';
+
+      grid.setAttribute('dir', 'rtl');
+      grid.dataset.activeFilter = activeFilter;
+      grid.dataset.renderedCount = String(list.length);
+      grid.innerHTML = list.length ? list.map(item => {
+        const tier = String(item.tier || 'heritage');
+        const badge = tier === 'family' ? 'النسب العائلي' : tier === 'tribe' ? 'فزارة وعدنان' : 'تسلسل تراثي';
         return `
-          <div class="lin-card t-${x.tier}">
+          <div class="lin-card t-${esc(tier)}">
             <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b; margin-bottom:3px;">
               <span>${badge}</span>
-              <strong>الجيل ${x.g}</strong>
+              <strong>الجيل ${esc(item.g)}</strong>
             </div>
-            <div style="font-size:16px; font-weight:800;">${esc(x.name)}</div>
-            <div style="font-size:12px; color:#475569; margin-top:2px;">${esc(x.note)}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(item.name)}</div>
+            <div style="font-size:12px; color:#475569; margin-top:2px;">${esc(item.note || '')}</div>
           </div>
         `;
-      }).join('');
+      }).join('') : '<div class="lineage-empty" role="status">لا توجد عناصر مطابقة لهذا البحث أو التصنيف.</div>';
     }
+
+    // Re-render on demand when the tab becomes visible, as well as on every filter/search change.
+    window.refreshLineagePanel = renderLineage;
 
     function getDirectoryNameTokens(value) {
       return String(value || '')
