@@ -95,8 +95,6 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
         if (saved && saved.name) {
           (saved.name || '').split(/\s+/).slice(0,5).forEach((part, i) => { const field = document.getElementById(i ? 'obName' + (i + 1) : 'obName'); if (field) field.value = part; });
-          document.getElementById('obPhone').value = saved.phone || '';
-          document.getElementById('obAddr').value = saved.address || '';
         }
       } catch (e) {}
       ov.classList.remove('hidden');
@@ -198,8 +196,6 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         obSelectedMemberId = mem.id;
         const parts = String(mem.name || '').trim().split(/\s+/).slice(0, 5);
         obNameFields.forEach((field, index) => { field.value = parts[index] || ''; });
-        if (mem.phone) document.getElementById('obPhone').value = mem.phone;
-        if (mem.address) document.getElementById('obAddr').value = mem.address;
         obSelTxt.innerHTML = onboardingSelectedMarkup('✓ تم تحديد:', mem);
         obSelWrap.classList.remove('hidden');
         obMatches.classList.add('hidden');
