@@ -488,6 +488,10 @@ import {
       '<small>التقييم الخاطئ أو المتعمد قد يضلل أنساب الأسر ويُسجّل باسم حسابك. عند الشك اختر «غير متأكد» ولا تخمّن.</small></div>' +
       '<div class="nr-login-banner-actions"><button type="button" data-nr-action="start-linked-review">ابدأ التقييم</button><button type="button" class="nr-dismiss" data-nr-action="hide-login-notice">إخفاء</button></div></div>';
     banner.classList.remove("hidden");
+    const reviewButton = banner.querySelector('[data-nr-action="start-linked-review"]');
+    const dismissButton = banner.querySelector('[data-nr-action="hide-login-notice"]');
+    if (reviewButton) reviewButton.addEventListener("click", () => handleAction(reviewButton));
+    if (dismissButton) dismissButton.addEventListener("click", () => handleAction(dismissButton));
   }
 
   async function redirectToOwnTree() {
