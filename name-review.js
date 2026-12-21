@@ -360,7 +360,7 @@ import {
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
       '<div class="nr-sms-explain"><b>لا تشارك رمز التأكيد مع أي شخص.</b><span>فريق إدارة الشجرة لن يطلب منك الرمز عبر الهاتف أو واتساب.</span></div>' +
       '<form id="nrOtpForm" class="nr-form">' +
-        '<label>رمز التأكيد المكوّن من 6 أرقام<input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required dir="ltr" placeholder="••••••"></label>' +
+        '<label>رمز التأكيد المكوّن من 6 أرقام<input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required dir="ltr" placeholder="••••••"></label>' +
         '<button type="submit" class="nr-primary">تأكيد الرقم والمتابعة</button>' +
         '<button type="button" class="nr-secondary" data-nr-action="resend-otp">إعادة إرسال الرمز</button>' +
       '</form>' +
@@ -369,7 +369,10 @@ import {
     const form = $("#nrOtpForm");
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+      const code = String(new FormData(form).get("code") || "")
+        .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+        .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+        .replace(/\D/g, "");
       if (!/^\d{6}$/.test(code)) {
         renderPhoneCodeStep("اكتب رمز التأكيد المكوّن من 6 أرقام.");
         return;
@@ -1092,6 +1095,11 @@ import {
       const dashboardButton = $("#reviewDashboardBtn");
       if (!user) {
         if (authButton) authButton.textContent = "دخول بالموبايل";
+        if (dashboardButton) dashboardButton.classList.add("hidden");
+        return;
+      }
+      if (pendingPhoneFlow && pendingPhoneFlow.mode === "register") {
+        if (authButton) authButton.textContent = "إكمال إنشاء الحساب";
         if (dashboardButton) dashboardButton.classList.add("hidden");
         return;
       }
