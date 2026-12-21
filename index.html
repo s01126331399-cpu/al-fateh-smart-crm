@@ -4,10 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>شجرة قبيلة فزارة</title>
+  <meta name="description" content="شجرة قبيلة فزارة: استكشف فروع العائلة وتسلسل النسب، وابحث عن الأسماء والأجيال، وتعرّف على أدوات التصفح والتوثيق." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="شجرة قبيلة فزارة" />
+  <meta property="og:description" content="استكشف شجرة قبيلة فزارة وفروعها وتسلسل الأجيال، وابحث عن الأسماء وصلات القرابة." />
+  <meta property="og:url" content="https://s01126331399-cpu.github.io/al-fateh-smart-crm/" />
+  <meta property="og:image" content="https://s01126331399-cpu.github.io/al-fateh-smart-crm/assets/fazara-logo.webp" />
   <meta name="theme-color" content="#0b2e57" />
   <link rel="icon" type="image/webp" href="assets/fazara-logo.webp" />
 
-  <link rel="stylesheet" href="style.css?v=20261221-login-fix2" />
+  <link rel="stylesheet" href="style.css?v=20261221-fazara-ui-fix1" />
 </head>
 <body>
 
@@ -103,7 +109,7 @@
         <span class="dot-sep">•</span>
         <span><strong id="pillLineage">77</strong> جيلًا</span>
         <span class="dot-sep">•</span>
-        <span><strong id="pillPhones">0</strong> هاتف</span>
+        <span>الهواتف: <strong id="pillPhones">للمسؤول فقط</strong></span>
         <span class="dot-sep">•</span>
         <span><strong id="pillLogs">0</strong> تعديل</span>
       </div>
@@ -208,30 +214,30 @@
     <!-- TAB 5: FREE HOSTING GUIDE -->
     <section id="panel-guide" class="tab-panel hidden">
       <div class="panel-card">
-        <h2 style="font-size:20px; font-weight:800; color:#0f766e;">خطوات تفعيل المزامنة اللحظية بين كل موبايلات العائلة (مجانًا)</h2>
-        <p style="font-size:13px; color:#475569; margin-top:6px;">
-          هذا الملف جاهز ومربوط تلقائيًا بـ <strong>Firebase Firestore</strong>. بمجرد لصق مفاتيح مشروعك المجاني بداخله ورفعه على Netlify، أي إضافة أو تعديل أو رقم هاتف أو حركة في <strong>سجل التعديلات</strong> هتظهر عند جميع أفراد العائلة في نفس اللحظة!
+        <h2 style="font-size:20px;font-weight:800;color:#0f766e;">الإعدادات والمساعدة</h2>
+        <p style="font-size:13px;color:#475569;margin-top:6px;">
+          هذه الصفحة مخصصة لمساعدة الزائر على استخدام شجرة قبيلة فزارة. إعدادات الخادم وقاعدة البيانات وأدوات الإدارة غير معروضة للعامة.
         </p>
         <div class="guide-grid">
           <div class="step-card">
-            <div class="step-num">1</div>
-            <h3 style="font-size:15px; font-weight:800;">إنشاء مشروع مجاني</h3>
-            <p style="font-size:13px; color:#475569; margin-top:4px;">ادخل بحساب جوجل على <strong>console.firebase.google.com</strong> ← اضغط <strong>Add project</strong> ← اختر اسمًا مثل <code>fazara-tree</code>.</p>
+            <div class="step-num">١</div>
+            <h3 style="font-size:15px;font-weight:800;">حالة الاتصال</h3>
+            <p style="font-size:13px;color:#475569;margin-top:4px;">حالة المزامنة تظهر في الشريط العلوي. عند ظهور رسالة انقطاع، تصفّح البيانات المتاحة ولا تفترض أن أي تعديل تم حفظه سحابيًا.</p>
           </div>
           <div class="step-card">
-            <div class="step-num">2</div>
-            <h3 style="font-size:15px; font-weight:800;">تشغيل قاعدة البيانات Firestore</h3>
-            <p style="font-size:13px; color:#475569; margin-top:4px;">من القائمة الجانبية: <strong>Build → Firestore Database → Create database</strong> ← اختر وضعًا آمنًا أو اضبط قواعد Firestore فورًا. <strong>لا تترك Test mode أو قواعد تسمح بالقراءة والكتابة العامة</strong>؛ بيانات الأنساب والتليفونات قد تكون حساسة.</p>
+            <div class="step-num">٢</div>
+            <h3 style="font-size:15px;font-weight:800;">حماية بيانات العائلة</h3>
+            <p style="font-size:13px;color:#475569;margin-top:4px;">أرقام الهواتف والعناوين بيانات خاصة، ولا تظهر للزوار. لا تشارك بيانات الاتصال أو النسخ الاحتياطية خارج العائلة دون إذن أصحابها.</p>
           </div>
           <div class="step-card">
-            <div class="step-num">3</div>
-            <h3 style="font-size:15px; font-weight:800;">نسخ مفاتيح الربط</h3>
-            <p style="font-size:13px; color:#475569; margin-top:4px;">اضغط أيقونة الترس ⚙️ <strong>Project settings</strong> ← أضف تطبيق ويب (أيقونة <code>&lt;/&gt;</code>) ← انسخ قيم <code>firebaseConfig</code> وضعها داخل ملف <code>fazara_family_hub_firebase.html</code> مكان النصوص الإنجليزية.</p>
+            <div class="step-num">٣</div>
+            <h3 style="font-size:15px;font-weight:800;">حسابي وتسجيل الدخول</h3>
+            <p style="font-size:13px;color:#475569;margin-top:4px;">استخدم زر «حسابي» لفتح تسجيل الدخول أو عرض بيانات الحساب المرتبط بالشجرة. تأكيد الهاتف يثبت السيطرة على الرقم فقط، ولا يثبت صحة النسب.</p>
           </div>
           <div class="step-card">
-            <div class="step-num">4</div>
-            <h3 style="font-size:15px; font-weight:800;">الرفع على رابط مجاني</h3>
-            <p style="font-size:13px; color:#475569; margin-top:4px;">افتح <strong>app.netlify.com/drop</strong> واسحب الملف بعد تعديل المفاتيح، وانسخ الرابط المجاني وابعته في جروب العائلة على واتساب!</p>
+            <div class="step-num">٤</div>
+            <h3 style="font-size:15px;font-weight:800;">طلب المساعدة</h3>
+            <p style="font-size:13px;color:#475569;margin-top:4px;">عند ظهور مشكلة في الدخول أو عرض البيانات، أرسل وصف المشكلة لمسؤول الموقع دون إرسال رمز التحقق السري أو بيانات خاصة.</p>
           </div>
         </div>
       </div>
@@ -575,7 +581,7 @@
           <div>
             <span class="site-guide-num">١٢</span>
             <h3>الإعدادات والاتصال اللحظي</h3>
-            <p>قسم «الإعدادات» يحتوي على الإرشادات الفنية المرتبطة بالمزامنة وقاعدة البيانات. ظهور عبارة «متصل لحظيًا» يعني أن الموقع يعرض حالة اتصال نشطة وقت الفحص؛ إذا ظهرت حالة انقطاع أو تأخر، لا تفترض أن التعديلات وصلت إلى بقية الأجهزة. راجع حالة الاتصال قبل إنهاء العمل المهم.</p>
+            <p>قسم «الإعدادات» يوضح إرشادات الاستخدام وحالة الاتصال العامة. ظهور عبارة «متصل لحظيًا» يشير إلى وجود اتصال نشط وقت الفحص، أما عند ظهور رسالة انقطاع فلا تفترض أن التعديلات وصلت إلى بقية الأجهزة.</p>
           </div>
         </article>
 
@@ -595,7 +601,7 @@
 
   <script src="phone-country-code.js?v=20261220-searchable-countries6"></script>
   <script src="tree-data.js?v=20261221-security-final2"></script>
-  <script src="tree-core.js?v=20261221-entry-gate1"></script>
+  <script src="tree-core.js?v=20261221-fazara-lineage-fix1"></script>
   <script src="tree-interactions.js?v=20261221-security-final2"></script>
 
   <!-- Firebase Firestore Real-Time Sync — public genealogy + private contact data -->
@@ -734,7 +740,7 @@
     }
   </script>
 
-  <a class="donation-fab  <a class="donation-fab no-print" href="https://wa.me/201011050361?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AF%D8%B9%D9%85%20%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B4%D8%AC%D8%B1%D8%A9%20%D9%82%D8%A8%D9%8A%D9%84%D8%A9%20%D9%81%D8%B2%D8%A7%D8%B1%D8%A9" target="_blank" rel="noopener" aria-label="تبرع لدعم تصميم الموقع">💚 دعم وتبرع لتطوير الموقع<br><small>إنستاباي أو محفظة · 01011050361</small></a>
+  <a class="donation-fab no-print" href="https://wa.me/201011050361?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AF%D8%B9%D9%85%20%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B4%D8%AC%D8%B1%D8%A9%20%D9%82%D8%A8%D9%8A%D9%84%D8%A9%20%D9%81%D8%B2%D8%A7%D8%B1%D8%A9" target="_blank" rel="noopener" aria-label="تبرع لدعم تصميم الموقع">💚 دعم وتبرع لتطوير الموقع<br><small>إنستاباي أو محفظة · 01011050361</small></a>
   <style>.donation-fab{position:fixed;right:14px;bottom:88px;z-index:37;display:block;text-align:center;text-decoration:none;color:#123b2e;background:linear-gradient(135deg,#d1fae5,#6ee7b7);border:1px solid #34d399;border-radius:16px;padding:9px 13px;font-weight:800;font-size:12px;box-shadow:0 6px 20px #0004}.donation-fab small{font-size:10px;font-weight:700}.donation-fab:hover{filter:brightness(1.05)}@media(max-width:600px){.donation-fab{right:8px;bottom:82px;padding:7px 9px;font-size:11px}}</style>
 
   <button type="button" id="fabAddPerson" class="fab-gold no-print">
@@ -765,7 +771,7 @@
     </button>
   </nav>
 
-  <script src="tree-navigation.js"></script>
+  <script src="tree-navigation.js?v=20261221-fazara-lineage-fix1"></script>
 
 <script src="tree-render-controls.js?v=20261220-performance-batch1"></script>
 
@@ -874,7 +880,7 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-google-login1"></script>
+  <script type="module" src="name-review.js?v=20261221-account-otp-fix1"></script>
   <script src="tree-edit-auth-guard.js?v=20261221-security-final2"></script>
 </body>
 </html>
