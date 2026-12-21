@@ -123,7 +123,9 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
     function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded, displayNameOverride = '', directoryMode = false) {
       const changeClass = recentChangeClass(m.name); 
-      const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
+      function renderSmartCardActions(id) {
+        return '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
+      }
 
       // Main whole-tree cards omit avatar markup entirely; other views retain their icons.
       const hideTreeAvatar = !!document.getElementById('fluidTreeRoot')?.classList.contains('whole-tree-root');
@@ -150,7 +152,7 @@ const LINEAGE_77 = window.LINEAGE_77;
               </div>
               ${childCount > 0 ? `<span class="mini-chip-count ${isExpanded ? 'open' : ''}">${isExpanded ? '▾' : '▸'} ${childCount}</span>` : ''}
             </div>
-            ${quickActions(m.id)}
+            ${renderSmartCardActions(m.id)}
           </div>
         `;
       }
@@ -165,7 +167,7 @@ const LINEAGE_77 = window.LINEAGE_77;
             ${hideTreeAvatar ? "" : avatarHtml}
             <div style="text-align:right; min-width:0;">
               <div class="p-name" title="${esc(cardDisplayTitle)}">${esc(cardDisplayName)}</div>
-          ${quickActions(m.id)}
+          ${renderSmartCardActions(m.id)}
               <span class="p-role ${roleClass}">${esc(m.role || 'فرد في العائلة')}</span>
             </div>
           </div>
@@ -355,13 +357,14 @@ const LINEAGE_77 = window.LINEAGE_77;
     function renderKinshipCard(person, context, relation, hasChildren, isOpen, isRoot = false) {
       const selectedClass = person.id === context.focus.id ? ' kinship-selected-card' : '';
       const card = `
-        <div class="person-card kinship-tree-card${selectedClass}">
+        <div class="person-card kinship-tree-card${selectedClass}" data-tree-member="${esc(person.id)}">
           <div class="person-head" style="justify-content:center;">
             <div style="min-width:0;text-align:center;">
               <div class="p-name" data-focus="${esc(person.id)}" title="${esc(person.name)}">${esc(singleCardName(person.name))}</div>
               <div class="kinship-relation-label">${esc(relation || (isRoot ? 'الأصل المشترك' : 'من العائلة'))}</div>
             </div>
           </div>
+          ${renderSmartCardActions(person.id)}
         </div>`;
       const toggle = hasChildren && !isRoot ? `
         <button type="button" class="kinship-toggle" data-kin-toggle aria-expanded="${isOpen?'true':'false'}" title="${isOpen?'طي الأبناء':'فتح الأبناء'}">
@@ -670,52 +673,21 @@ const LINEAGE_77 = window.LINEAGE_77;
         ? (focus.role || 'الجد الجامع للشجرة')
         : (focus.role && !focus.role.startsWith('فرد في القبيلة') ? focus.role : (focus.address || (kids.length ? kids.length + ' من الأبناء' : 'اضغط + لإضافة ابن / ابنة')));
 
-      // Inline Edit Form right inside the Focus Card!
-      const inlineEditHtml = inlineMode === 'edit' ? `
-        <form id="inlineEditForm" class="inline-form-box no-print">
-          <input id="inEditName" type="text" placeholder="الاسم" value="${esc(focus.name)}" required />
-          <input id="inEditPhone" type="tel" placeholder="أدخل الرقم المحلي" value="${esc(focus.phone || '')}" />
-          <input id="inEditAddr" type="text" placeholder="العنوان / القرية (اختياري)" value="${esc(focus.address || '')}" />
-          <div class="inline-row-btns">
-            <button type="submit" class="btn-primary btn-sm">حفظ ✓</button>
-            <button type="button" class="btn-light btn-sm" data-inline-cancel="1">إلغاء</button>
-          </div>
-        </form>
-      ` : '';
-
+      // Focus card uses the same click-to-reveal quick actions as every main-tree card.
       const heroHtml = `
         <div class="focus-band">
-          <div class="focus-hero-card ${focus.isMe ? 'is-me' : ''}">
-            <div class="hero-orb" data-inline-edit="1" title="تعديل بيانات ${esc(focus.name)}">${esc(initials(focusDisplayName))}</div>
-            <div class="hero-name">${esc(focusDisplayName)}</div>
+          <div class="focus-hero-card person-card ${focus.isMe ? 'is-me' : ''}" data-tree-member="${esc(focus.id)}">
+            <div class="hero-orb" aria-hidden="true">${esc(initials(focusDisplayName))}</div>
+            <div class="hero-name p-name" title="${esc(focus.name)}">${esc(focusDisplayName)}</div>
             <div class="hero-subrole">${esc(focusSub)}</div>
-            ${focus.phone && inlineMode !== 'edit' ? `<div style="font-size:11.5px;color:#0f766e;margin-bottom:7px;font-weight:700;">📞 <a href="tel:${esc(focus.phone)}" style="color:#0f766e;text-decoration:none;">${esc(focus.phone)}</a></div>` : ''}
-            ${inlineMode !== 'edit' ? `<div class="hero-actions no-print">
-              <button type="button" class="hero-mini-btn add-gold" data-inline-add="1" title="إضافة ابن مباشرة">+</button>
-              <button type="button" class="hero-mini-btn" data-inline-edit="1" title="تعديل في نفس الصفحة">✎</button>
-              ${focus.parentId ? `<button type="button" class="hero-mini-btn del-soft" data-del="${focus.id}" title="حذف">×</button>` : ''}
-            </div>` : ''}
-            ${inlineEditHtml}
+            ${focus.phone ? `<div class="focus-phone">📞 <a href="tel:${esc(focus.phone)}">${esc(focus.phone)}</a></div>` : ''}
+            ${renderSmartCardActions(focus.id)}
           </div>
         </div>
       `;
 
-      // Inline Quick-Add Card right beneath the Focus Card (no popup modal!)
-      const inlineAddHtml = inlineMode === 'add' ? `
-        <form id="inlineAddForm" class="inline-add-panel no-print">
-          <div class="inline-add-title">+ إضافة ابن / فرد تحت «${esc(focusDisplayName)}»</div>
-          <input id="inAddName" type="text" placeholder="اكتب اسم الابن الجديد..." required />
-          <input id="inAddPhone" type="tel" placeholder="أدخل الرقم المحلي" />
-          <input id="inAddAddr" type="text" placeholder="العنوان / القرية (اختياري)" />
-          <div class="inline-row-btns">
-            <button type="submit" class="btn-primary btn-sm">إضافة وحفظ ✓</button>
-            <button type="button" class="btn-light btn-sm" data-inline-cancel="1">إلغاء</button>
-          </div>
-        </form>
-      ` : '';
-
       rootEl.classList.add('whole-tree-root','kinship-focus-root');
-      rootEl.innerHTML = heroHtml + kinshipPanelHtml + inlineAddHtml;
+      rootEl.innerHTML = heroHtml + kinshipPanelHtml;
       bindKinshipTreeControls(rootEl);
       if (typeof window.applyTreeViewMode === 'function') window.applyTreeViewMode();
       if (typeof window.scheduleTreeLayout === 'function') window.scheduleTreeLayout(120);
