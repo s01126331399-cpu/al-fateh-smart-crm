@@ -195,7 +195,7 @@ import {
       personId: state.person ? state.person.id : "",
       personName: state.person ? state.person.name : "",
       actorUid: state.user.uid,
-      actorName: state.profile.displayName || state.user.displayName || state.user.email || "",
+      actorName: state.profile.displayName,
       ts: serverTimestamp(),
       createdAt: new Date().toISOString()
     });
@@ -900,7 +900,7 @@ import {
       fieldTitle: fieldTitle(state.field),
       currentValueSnapshot: getPersonContext(state.person.id).values[state.field],
       reviewerUid: state.user.uid,
-      reviewerName: state.profile.displayName || state.user.phoneNumber,
+      reviewerName: state.profile.displayName,
             vote: vote.value,
       comment,
       suggestedValue: vote.value === "incorrect" ? suggestedValue : "",
@@ -988,7 +988,7 @@ import {
         title,
         description,
         ownerUid: state.user.uid,
-        ownerName: state.profile.displayName || state.user.phoneNumber,
+        ownerName: state.profile.displayName,
         storagePath: path,
         fileName: file && file.size ? file.name : "",
         contentType: file && file.size ? file.type : "",
@@ -1122,7 +1122,7 @@ import {
       personId: String(personId),
       status,
       reviewedByUid: state.user.uid,
-      reviewedByName: state.profile.displayName || state.user.email,
+      reviewedByName: state.profile.displayName,
       reviewedAt: serverTimestamp(),
       updatedAtIso: new Date().toISOString()
     }, { merge: true });
@@ -1148,7 +1148,7 @@ import {
     await updateDoc(doc(db, COL.corrections, correctionId), {
       status: decision,
       reviewedByUid: state.user.uid,
-      reviewedByName: state.profile.displayName || state.user.email,
+      reviewedByName: state.profile.displayName,
       reviewedAt: serverTimestamp(),
       reviewedAtIso: new Date().toISOString()
     });
