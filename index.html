@@ -565,7 +565,7 @@
   <script src="tree-core.js?v=20261221-phone-tree-redirect1"></script>
   <script src="tree-interactions.js?v=20261219-details1"></script>
 
-  <!-- Firebase Firestore Real-Time Sync (Scalable Per-Document Collections) -->
+  <!-- Firebase Firestore Real-Time Sync — public genealogy + private contact data -->
   <script type="module">
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDbZy6RoSObeTrGQcqzRYtirY52AaqcIMI",
@@ -584,7 +584,8 @@
       try {
         const { initializeApp, getApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const {
-          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit, increment, getDoc
+          getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc,
+          writeBatch, query, orderBy, limit, increment, getDoc
         } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
         const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
@@ -592,14 +593,43 @@
         const membersCol = collection(db, 'fazara_members');
         const logsCol = collection(db, 'fazara_logs');
         const auditCol = collection(db, 'fazara_audit_events');
-        onSnapshot(query(auditCol, orderBy('ts', 'desc'), limit(500)), snap => { const events = snap.docs.map(d => d.data()); if (typeof window.applyAuditEvents === 'function') window.applyAuditEvents(events); }, err => console.warn('سجل التدقيق الجديد غير متاح:', err));
+        const privateCol = collection(db, 'fazara_member_private');
 
-        // Lightweight visit counter stored separately; does not touch family member data.
+        const PUBLIC_KEYS = ['id', 'name', 'parentId', 'role'];
+        const toPublicMember = member => ({
+          id: String(member.id || ''),
+          name: String(member.name || ''),
+          parentId: String(member.parentId || ''),
+          role: String(member.role || '')
+        });
+        const toPrivateMember = member => {
+          const output = { id: String(member.id || '') };
+          Object.entries(member || {}).forEach(([key, value]) => {
+            if (!PUBLIC_KEYS.includes(key) && value !== undefined) output[key] = value;
+          });
+          return output;
+        };
+
+        let latestMembers = window.members || [];
+        let latestLogs = window.logs || [];
+
+        // The legacy activity collections can contain historical phone details.
+        // Their reads are now reserved for linked reviewers/admins by Firestore rules.
+        onSnapshot(query(auditCol, orderBy('ts', 'desc'), limit(500)),
+          snap => {
+            const events = snap.docs.map(d => d.data());
+            if (typeof window.applyAuditEvents === 'function') window.applyAuditEvents(events);
+          },
+          err => console.warn('سجل التدقيق متاح للمراجعين والمسؤولين فقط:', err)
+        );
+
+        // Public visit counter — only the total count is exposed.
         const visitsRef = doc(db, 'fazara_visits', 'total');
         const totalVisitsEl = document.getElementById('totalVisits');
-        onSnapshot(visitsRef, (snap) => {
+        onSnapshot(visitsRef, snap => {
           if (snap.exists() && totalVisitsEl) totalVisitsEl.textContent = Number(snap.data().count || 0).toLocaleString('ar-EG');
-        }, (err) => { console.warn('عداد الزيارات غير متاح:', err); });
+        }, err => console.warn('عداد الزيارات غير متاح:', err));
+
         try {
           const visitKey = 'fazara_visit_counted_' + new Date().toISOString().slice(0, 10);
           if (!localStorage.getItem(visitKey)) {
@@ -613,79 +643,78 @@
           }
         } catch (err) { console.warn('تعذر تسجيل الزيارة:', err); }
 
-        let latestMembers = window.members || [];
-        let latestLogs = window.logs || [];
-        let seeded = false;
-
-        // Real-time listener on per-person collection (no 1 MB limit!)
-        onSnapshot(membersCol, async (snap) => {
-          if (snap.empty && !seeded) {
-            seeded = true;
-            try {
-              const list = (typeof window.getSeedMembers === 'function') ? window.getSeedMembers() : [];
-              for (let i = 0; i < list.length; i += 400) {
-                const batch = writeBatch(db);
-                list.slice(i, i + 400).forEach(m => {
-                  batch.set(doc(db, 'fazara_members', m.id), m);
-                });
-                await batch.commit();
-              }
-            } catch (err) {}
-            return;
-          }
-          latestMembers = snap.docs.map(d => d.data());
+        // Public tree snapshots contain names and parent links only.
+        onSnapshot(membersCol, snap => {
+          latestMembers = snap.docs.map(d => toPublicMember(d.data()));
           if (typeof window.applyRemoteData === 'function') {
             window.applyRemoteData(latestMembers, latestLogs);
           }
           if (statusPill) {
-            statusPill.textContent = 'متصل لحظيًا (وضع البيانات الكبيرة فعّال)';
-            statusPill.style.background = 'rgba(16,185,129,0.35)';
-            statusPill.style.borderColor = 'rgba(110,231,183,0.75)';
+            statusPill.textContent = snap.empty
+              ? 'قاعدة الأفراد فارغة — اعرض البيانات المحلية أو ارفع النسخة المعتمدة'
+              : 'متصل لحظيًا — بيانات النسب فقط';
+            statusPill.style.background = 'rgba(16,185,129,0.25)';
           }
-        }, () => {
-          if (statusPill) statusPill.textContent = 'تعذّر الاتصال بـ Firestore — يعمل محليًا';
+        }, err => {
+          console.warn('تعذر تحميل شجرة Firestore:', err);
+          if (statusPill) statusPill.textContent = 'تعذر تحميل الشجرة السحابية — البيانات المحلية فقط';
         });
 
-        // Real-time listener on latest 200 audit log entries
-        const logsQ = query(logsCol, orderBy('ts', 'desc'), limit(200));
-        onSnapshot(logsQ, (snap) => {
-          if (!snap.empty) {
-            latestLogs = snap.docs.map(d => d.data());
-            if (typeof window.applyRemoteData === 'function') {
-              window.applyRemoteData(latestMembers, latestLogs);
-            }
+        // Private contact data is written separately from public genealogy.
+        window.cloudSaveMember = memberObj => {
+          const batch = writeBatch(db);
+          const publicData = toPublicMember(memberObj);
+          const privateData = toPrivateMember(memberObj);
+          batch.set(doc(db, 'fazara_members', publicData.id), publicData, { merge: true });
+          if (Object.keys(privateData).length > 1) {
+            batch.set(doc(db, 'fazara_member_private', publicData.id), privateData, { merge: true });
           }
-        }, (err) => { console.error('فشل تحميل سجل التعديلات:', err); if (statusPill) statusPill.textContent = 'تعذّر تحميل سجل التعديلات'; });
+          return batch.commit().catch(err => {
+            console.error('فشل حفظ بيانات الفرد:', err);
+            if (statusPill) statusPill.textContent = 'فشل حفظ البيانات السحابية';
+            throw err;
+          });
+        };
 
-        // Per-document write helpers (zero conflicts & unlimited scale!)
-        window.cloudSaveMember = (memberObj) => {
-          return setDoc(doc(db, 'fazara_members', memberObj.id), memberObj).catch((err) => { console.error('فشل حفظ العضو على Firestore:', err); if (statusPill) statusPill.textContent = 'فشل حفظ التعديل سحابيًا — البيانات المحلية محفوظة'; throw err; });
+        window.cloudDeleteMember = id => {
+          const batch = writeBatch(db);
+          batch.delete(doc(db, 'fazara_members', String(id)));
+          batch.delete(doc(db, 'fazara_member_private', String(id)));
+          return batch.commit().catch(err => {
+            console.error('فشل حذف الفرد:', err);
+            throw err;
+          });
         };
-        window.cloudDeleteMember = (id) => {
-          return deleteDoc(doc(db, 'fazara_members', id)).catch((err) => { console.error('فشل حذف العضو من Firestore:', err); if (statusPill) statusPill.textContent = 'فشل الحذف السحابي'; throw err; });
-        };
-        window.cloudSaveAuditEvent = (eventObj) => setDoc(doc(db, 'fazara_audit_events', eventObj.id), eventObj).catch(err => { console.error('فشل حفظ سجل التدقيق الجديد:', err); if (statusPill) statusPill.textContent = 'تعذّر حفظ سجل التدقيق الجديد'; throw err; });
-        window.cloudSaveLog = (logObj) => {
-          return setDoc(doc(db, 'fazara_logs', logObj.id), logObj).catch((err) => { console.error('فشل حفظ سجل التعديل:', err); if (statusPill) statusPill.textContent = 'فشل حفظ سجل التعديل سحابيًا'; throw err; });
-        };
+
+        window.cloudSaveAuditEvent = eventObj =>
+          setDoc(doc(db, 'fazara_audit_events', eventObj.id), eventObj);
+        window.cloudSaveLog = logObj =>
+          setDoc(doc(db, 'fazara_logs', logObj.id), logObj);
+
         window.cloudBulkSeedDefault = async () => {
           const list = (typeof window.getSeedMembers === 'function') ? window.getSeedMembers() : [];
-          for (let i = 0; i < list.length; i += 400) {
+          for (let i = 0; i < list.length; i += 200) {
             const batch = writeBatch(db);
-            list.slice(i, i + 400).forEach(m => {
-              batch.set(doc(db, 'fazara_members', m.id), m);
+            list.slice(i, i + 200).forEach(member => {
+              const publicData = toPublicMember(member);
+              const privateData = toPrivateMember(member);
+              batch.set(doc(db, 'fazara_members', publicData.id), publicData, { merge: true });
+              if (Object.keys(privateData).length > 1) {
+                batch.set(doc(db, 'fazara_member_private', publicData.id), privateData, { merge: true });
+              }
             });
             await batch.commit();
           }
-          if (statusPill) statusPill.textContent = 'تم رفع ' + list.length + ' فردًا إلى السحابة ✓';
+          if (statusPill) statusPill.textContent = 'تم رفع بيانات النسب العامة فقط ✓';
         };
       } catch (e) {
+        console.error('خطأ في إعداد Firebase:', e);
         if (statusPill) statusPill.textContent = 'خطأ في إعداد Firebase — يعمل محليًا';
       }
     }
   </script>
 
-  <a class="donation-fab no-print" href="https://wa.me/201011050361?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AF%D8%B9%D9%85%20%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B4%D8%AC%D8%B1%D8%A9%20%D9%82%D8%A8%D9%8A%D9%84%D8%A9%20%D9%81%D8%B2%D8%A7%D8%B1%D8%A9" target="_blank" rel="noopener" aria-label="تبرع لدعم تصميم الموقع">💚 دعم وتبرع لتطوير الموقع<br><small>إنستاباي أو محفظة · 01011050361</small></a>
+  <a class="donation-fab  <a class="donation-fab no-print" href="https://wa.me/201011050361?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AF%D8%B9%D9%85%20%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B4%D8%AC%D8%B1%D8%A9%20%D9%82%D8%A8%D9%8A%D9%84%D8%A9%20%D9%81%D8%B2%D8%A7%D8%B1%D8%A9" target="_blank" rel="noopener" aria-label="تبرع لدعم تصميم الموقع">💚 دعم وتبرع لتطوير الموقع<br><small>إنستاباي أو محفظة · 01011050361</small></a>
   <style>.donation-fab{position:fixed;right:14px;bottom:88px;z-index:37;display:block;text-align:center;text-decoration:none;color:#123b2e;background:linear-gradient(135deg,#d1fae5,#6ee7b7);border:1px solid #34d399;border-radius:16px;padding:9px 13px;font-weight:800;font-size:12px;box-shadow:0 6px 20px #0004}.donation-fab small{font-size:10px;font-weight:700}.donation-fab:hover{filter:brightness(1.05)}@media(max-width:600px){.donation-fab{right:8px;bottom:82px;padding:7px 9px;font-size:11px}}</style>
 
   <button type="button" id="fabAddPerson" class="fab-gold no-print">
