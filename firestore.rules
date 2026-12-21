@@ -71,7 +71,11 @@ service cloud.firestore {
       allow read: if admin()
         || resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
       allow create, update: if admin()
-        && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
+        && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role'])
+        && request.resource.data.id == personId
+        && request.resource.data.name is string
+        && request.resource.data.parentId is string
+        && request.resource.data.role is string;
       allow delete: if admin();
     }
 
