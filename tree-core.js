@@ -1399,8 +1399,10 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     document.getElementById('btnExportCsv').addEventListener('click', () => {
       const byId = new Map(members.map(member => [String(member.id), member]));
-      const rows = [['الاسم الرباعي','صلة القرابة','رقم التليفون','العنوان','ملاحظات']];
-      getDirectoryPhoneMembers().forEach(m => rows.push([getDirectoryFourPartName(m, byId), m.role, m.phone, m.address, m.note]));
+      const phoneMembers = getDirectoryPhoneMembers();
+      const displayNames = getDirectoryDisplayNames(phoneMembers, byId);
+      const rows = [['الاسم الرباعي / الاسم المميز','صلة القرابة','رقم التليفون','العنوان','ملاحظات']];
+      phoneMembers.forEach(m => rows.push([displayNames.get(String(m.id)) || m.name, m.role, m.phone, m.address, m.note]));
       const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
