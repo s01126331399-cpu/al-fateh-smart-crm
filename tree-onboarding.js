@@ -115,10 +115,10 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
           renderTree();
         } else {
           // First time opening -> show onboarding!
-          setTimeout(showOnboarding, 180);
+          if (!document.getElementById('fazaraEntryGate')) setTimeout(showOnboarding, 180);
         }
       } catch (e) {
-        setTimeout(showOnboarding, 180);
+        if (!document.getElementById('fazaraEntryGate')) setTimeout(showOnboarding, 180);
       }
     })();
 

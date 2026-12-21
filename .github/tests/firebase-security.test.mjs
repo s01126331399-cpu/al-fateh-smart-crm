@@ -28,6 +28,7 @@ const FULL_NAME = "محمد أحمد سليمان رمضان";
 const PHONE = {
   member1: "+201000000001",
   member2: "+201000000002",
+  pendingMember: "+201000000005",
   reviewer1: "+201000000003",
   admin1: "+201000000004"
 };
@@ -54,6 +55,7 @@ function userProfile(uid, role) {
     phoneVerified: true,
     nameConfirmed: true,
     linkMode: "self",
+    linkStatus: "linked",
     mappedPersonId: "root",
     mappedPersonName: "سليمان",
     treePersonId: "root",
@@ -93,6 +95,13 @@ async function seedDatabase() {
     ]) {
       await setDoc(doc(db, "fazara_review_users", uid), userProfile(uid, role));
     }
+
+    await setDoc(doc(db, "fazara_review_users", "pendingMember"), {
+      ...userProfile("pendingMember", "member"),
+      linkMode: "father",
+      linkStatus: "pending_parent_review",
+      fatherPersonId: "root"
+    });
 
     await setDoc(doc(db, "fazara_member_private", "root"), {
       id: "root",
@@ -345,6 +354,42 @@ describe("Fazara Firebase security rules", () => {
       status: "verified",
       reviewedByUid: "admin1",
       reviewedByName: FULL_NAME
+    }));
+  });
+
+  it("keeps father-linked pending accounts from reviewing a parent's record", async () => {
+    const pendingDb = auth("pendingMember").firestore();
+
+    await assertSucceeds(setDoc(doc(pendingDb, "fazara_member_add_requests", "pendingMember"), {
+      id: "pendingMember",
+      requestType: "add_child",
+      proposerUid: "pendingMember",
+      proposerName: FULL_NAME,
+      fatherId: "root",
+      fatherName: "سليمان",
+      fullName: FULL_NAME,
+      childName: FULL_NAME,
+      status: "pending",
+      createdAt: "2026-12-21T00:00:00.000Z",
+      createdAtIso: "2026-12-21T00:00:00.000Z"
+    }));
+
+    await assertFails(setDoc(doc(pendingDb, "fazara_name_reviews", "root__name__pendingMember"), {
+      id: "root__name__pendingMember",
+      personId: "root",
+      personNameSnapshot: "سليمان",
+      fieldKey: "name",
+      fieldTitle: "صحة الاسم",
+      currentValueSnapshot: "سليمان",
+      reviewerUid: "pendingMember",
+      reviewerName: FULL_NAME,
+      vote: "correct",
+      comment: "",
+      suggestedValue: "",
+      reason: "",
+      createdAt: "2026-12-21T00:00:00.000Z",
+      updatedAt: "2026-12-21T00:00:00.000Z",
+      updatedAtIso: "2026-12-21T00:00:00.000Z"
     }));
   });
 

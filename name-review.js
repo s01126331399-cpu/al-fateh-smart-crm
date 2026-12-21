@@ -35,6 +35,7 @@ import {
     reviews: "fazara_name_reviews",
     evidence: "fazara_name_evidence",
     corrections: "fazara_name_correction_requests",
+    memberAddRequests: "fazara_member_add_requests",
     statuses: "fazara_name_review_status",
     audit: "fazara_name_review_audit"
   };
@@ -105,6 +106,7 @@ import {
   let pendingPhoneFlow = null;
   let pendingVerifiedUser = null;
   let registrationDraft = null;
+  let entrySelection = null;
 
   const state = {
     user: null,
@@ -116,6 +118,7 @@ import {
     correction: null,
     dashboardRows: [],
     dashboardCorrections: [],
+    dashboardAddRequests: [],
     dashboardStatuses: new Map(),
     dashboardFilter: "",
     dashboardMode: false,
@@ -311,6 +314,16 @@ import {
       : '<div class="nr-muted">لم يظهر تطابق. جرّب اسمًا آخر كما هو مكتوب في الخريطة.</div>';
   }
 
+  function makeEntryRegistrationDraft(selection, phone = "") {
+    if (!selection || !selection.personId) return null;
+    const target = getPerson(selection.personId);
+    if (!target) return null;
+    const linkMode = selection.linkMode === "father" ? "father" : "self";
+    return { phone, fullName: String(selection.fullName || ""), linkMode,
+      mappedPersonId: String(target.id), mappedPersonName: String(target.name || ""),
+      treePersonId: String(target.id), fatherPersonId: linkMode === "father" ? String(target.id) : "" };
+  }
+
   function updateMapSelection(personId) {
     const target = getPerson(personId);
     const form = $("#nrAuthForm");
@@ -468,6 +481,7 @@ import {
         mappedPersonName: draft.mappedPersonName,
         treePersonId: draft.treePersonId,
         fatherPersonId: draft.fatherPersonId,
+        linkStatus: draft.linkMode === "father" ? "pending_parent_review" : "linked",
         nameConfirmed: true,
         role: "member",
         createdAt: serverTimestamp(),
@@ -476,7 +490,18 @@ import {
       await setDoc(profileRef, profile);
       state.user = user;
       state.profile = { ...profile, createdAt: new Date().toISOString() };
-      await auditEvent("phone_account_registered", "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.")
+      if (draft.linkMode === "father") {
+        await setDoc(doc(db, COL.memberAddRequests, user.uid), {
+          id: user.uid, requestType: "add_child", proposerUid: user.uid,
+          proposerName: draft.displayName, fatherId: draft.fatherPersonId,
+          fatherName: draft.mappedPersonName, fullName: draft.fullName,
+          childName: draft.fullName, status: "pending",
+          createdAt: serverTimestamp(), createdAtIso: new Date().toISOString()
+        });
+      }
+      await auditEvent("phone_account_registered", draft.linkMode === "father"
+        ? "تم إنشاء حساب موثق وإرسال طلب إضافة ابن للمراجعة."
+        : "تم إنشاء حساب موثق برقم الهاتف وربطه بسجل في الخريطة.")
         .catch(error => console.warn("تعذر تسجيل حدث إنشاء الحساب:", error));
     } else {
       await loadProfile(user);
@@ -487,7 +512,8 @@ import {
         pendingVerifiedUser = null;
         phoneConfirmation = null;
         pendingPhoneFlow = null;
-        authScreen("register", "هذا الرقم لم يُربط بحساب في شجرة فزارة بعد. أنشئ حسابًا جديدًا واربطه باسمك أو اسم والدك.", user.phoneNumber);
+        registrationDraft = makeEntryRegistrationDraft(entrySelection, user.phoneNumber);
+        authScreen("register", "هذا الرقم غير مسجل بعد. أكمل اسمك الرباعي أو الخماسي؛ احتفظنا بالسجل الذي اخترته في البداية.", user.phoneNumber);
         return;
       }
     }
@@ -538,6 +564,12 @@ import {
   async function redirectToOwnTree() {
     if (!isVerifiedUser()) {
       authScreen("login", "تحقق من رقم الموبايل أولًا.");
+      return;
+    }
+    if (state.profile.linkMode === "father" && state.profile.linkStatus !== "linked") {
+      const rejected = state.profile.linkStatus === "rejected";
+      showModal(rejected ? "طلب الإضافة لم يُعتمد" : "طلب إضافة اسمك قيد المراجعة", "تم التحقق من رقم الموبايل وربط طلبك باسم والدك.",
+        '<div class="nr-notice">' + (rejected ? "لم يُعتمد طلب الإضافة. تواصل مع مسؤول الشجرة لمعرفة المطلوب." : "استلمنا طلب إضافة «" + esc(state.profile.fullName || state.profile.displayName) + "» ابنًا لـ «" + esc(state.profile.mappedPersonName || "الأب المختار") + "». لن يظهر الاسم في الشجرة إلا بعد مراجعة المسؤول واعتماده.") + '</div>');
       return;
     }
     const personId = state.profile.treePersonId;
@@ -729,6 +761,12 @@ import {
       authScreen("login", "تحقق من رقم الموبايل لتسجيل الدخول.");
       return;
     }
+    if (state.profile.linkMode === "father" && state.profile.linkStatus !== "linked") {
+      const rejected = state.profile.linkStatus === "rejected";
+      showModal(rejected ? "طلب الإضافة لم يُعتمد" : "طلبك قيد المراجعة", "رقم الموبايل موثق، ولكن الاسم لم يُضف للشجرة بعد.",
+        '<div class="nr-notice">' + (rejected ? "تواصل مع المسؤول لمعرفة سبب عدم اعتماد الطلب." : "اسمك واسم والدك المختار محفوظان في طلب الإضافة، وينتظران مراجعة المسؤول.") + '</div><div class="nr-actions-stack"><button class="nr-secondary" data-nr-action="signout">تسجيل الخروج</button></div>');
+      return;
+    }
     showModal("حسابك في شجرة فزارة", "تم التحقق من رقم الموبايل وربط الحساب بسجل في الخريطة.",
       '<div class="nr-user-card"><div><b>' + esc(state.profile.displayName || "عضو") + '</b><span dir="ltr">' + esc(state.profile.phoneNumber || "") + '</span></div><span class="nr-role">' + esc(roleTitle(state.profile.role)) + '</span></div>' +
       '<div class="nr-actions-stack">' +
@@ -753,6 +791,10 @@ import {
     if (!state.profile) await loadProfile(state.user);
     if (!isVerifiedUser()) {
       authScreen("login", "الحساب غير مربوط بسجل موثّق في الشجرة. استخدم التسجيل واربط اسمك أو اسم والدك.");
+      return false;
+    }
+    if (state.profile.linkMode === "father" && state.profile.linkStatus !== "linked") {
+      showModal("انتظر اعتماد طلب الإضافة", "", '<div class="nr-notice">طلب إضافة اسمك كابن للأب المختار لم يُعتمد بعد. لن تتمكن من تقييم بيانات شخص آخر قبل إنشاء سجلك الخاص واعتماده.</div>');
       return false;
     }
     return true;
@@ -1032,14 +1074,16 @@ import {
     state.loading = true;
     showModal("لوحة مراجعة الأسماء", "متابعة جميع الأفراد والتقييمات وطلبات التصحيح.", '<div class="nr-loading">جارٍ تحميل بيانات المراجعة…</div>');
     try {
-      const [reviewsSnap, correctionsSnap, statusesSnap] = await Promise.all([
+      const [reviewsSnap, correctionsSnap, statusesSnap, addRequestsSnap] = await Promise.all([
         getDocs(collection(db, COL.reviews)),
         getDocs(collection(db, COL.corrections)),
-        getDocs(collection(db, COL.statuses))
+        getDocs(collection(db, COL.statuses)),
+        getDocs(collection(db, COL.memberAddRequests))
       ]);
       const reviews = reviewsSnap.docs.map(item => item.data());
       const corrections = correctionsSnap.docs.map(item => ({ id: item.id, ...item.data() }));
       state.dashboardCorrections = corrections;
+      state.dashboardAddRequests = addRequestsSnap.docs.map(item => ({ id: item.id, ...item.data() }));
       state.dashboardStatuses = new Map(statusesSnap.docs.map(item => [item.id, item.data()]));
       const counts = new Map();
       reviews.forEach(review => {
@@ -1071,11 +1115,12 @@ import {
       return !q || String(row.person.name || "").toLowerCase().includes(q) || String(row.person.id).includes(q);
     });
     const pending = state.dashboardCorrections.filter(item => item.status === "pending");
+    const pendingAddRequests = state.dashboardAddRequests.filter(item => item.status === "pending");
     const stats = {
       people: state.dashboardRows.length,
       evaluated: state.dashboardRows.filter(row => row.counts.total > 0).length,
       disputed: state.dashboardRows.filter(row => row.counts.incorrect > 0).length,
-      pending: pending.length
+      pending: pending.length + pendingAddRequests.length
     };
     const list = rows.map(row => {
       const status = STATUS.find(item => item.id === row.status.status) || STATUS[0];
@@ -1091,6 +1136,10 @@ import {
       (isAdmin() ? '<div class="nr-correction-actions"><button data-nr-action="correction-accept" data-correction="' + esc(item.id) + '" class="nr-approve">اعتماد</button><button data-nr-action="correction-reject" data-correction="' + esc(item.id) + '" class="nr-reject">رفض</button></div>' : '<span class="nr-muted">بانتظار المسؤول</span>') +
       '</div>'
     ).join("");
+    const addRequestList = pendingAddRequests.map(item =>
+      '<div class="nr-correction-row"><div><b>طلب إضافة ابن: ' + esc(item.fullName || item.childName || "اسم جديد") + '</b><small>الأب المختار: ' + esc(item.fatherName || item.fatherId) + '</small><p>مقدم الطلب: <strong>' + esc(item.proposerName || "عضو") + '</strong></p></div>' +
+      (isAdmin() ? '<div class="nr-correction-actions"><button data-nr-action="member-add-accept" data-request="' + esc(item.id) + '" class="nr-approve">إضافة واعتماد</button><button data-nr-action="member-add-reject" data-request="' + esc(item.id) + '" class="nr-reject">رفض</button></div>' : '<span class="nr-muted">بانتظار المسؤول</span>') + '</div>'
+    ).join("");
     const html =
       '<div class="nr-dashboard-stats">' +
         '<div><small>إجمالي الأفراد</small><b>' + stats.people + '</b></div>' +
@@ -1100,6 +1149,7 @@ import {
       '</div>' +
       '<label class="nr-search-label">ابحث عن فرد<input id="nrDashSearch" value="' + esc(state.dashboardFilter) + '" placeholder="الاسم أو معرّف الفرد"></label>' +
       '<div class="nr-dashboard-list">' + (list || '<p class="nr-muted">لا توجد نتائج.</p>') + '</div>' +
+      '<section class="nr-pending-section"><h3>طلبات إضافة الأبناء</h3>' + (addRequestList || '<p class="nr-muted">لا توجد طلبات إضافة أبناء معلقة.</p>') + '</section>' +
       '<section class="nr-pending-section"><h3>طلبات التصحيح المعلقة</h3>' + (correctionList || '<p class="nr-muted">لا توجد طلبات تصحيح معلقة.</p>') + '</section>' +
       '<p class="nr-muted">عدد الموافقات أو الاعتراضات مؤشر مراجعة فقط، وليس إثباتًا قاطعًا للنسب. اعتماد «موثّق» يظل قرارًا للمسؤول بعد فحص الأدلة.</p>';
     showModal("لوحة مراجعة الأسماء", "حسابك: " + roleTitle(state.profile.role), html);
@@ -1156,9 +1206,42 @@ import {
     await openDashboard();
   }
 
+  async function handleMemberAddRequest(requestId, decision) {
+    if (!isAdmin()) return;
+    const item = state.dashboardAddRequests.find(request => request.id === requestId);
+    if (!item) return;
+    if (decision === "approved") {
+      if (typeof window.addApprovedTreeChild !== "function") throw new Error("أداة إضافة الابن غير جاهزة.");
+      const added = await window.addApprovedTreeChild(item.fatherId, item.fullName || item.childName);
+      if (!added || !added.added || !added.id) throw new Error((added && added.message) || "تعذر إضافة الابن.");
+      await updateDoc(doc(db, COL.users, item.proposerUid), {
+        treePersonId: String(added.id), mappedPersonId: String(added.id),
+        mappedPersonName: String(item.fullName || item.childName), linkMode: "self",
+        linkStatus: "linked", fatherPersonId: String(item.fatherId),
+        linkedMemberId: String(added.id), updatedAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, COL.memberAddRequests, requestId), {
+        status: "approved", approvedMemberId: String(added.id),
+        reviewedByUid: state.user.uid, reviewedByName: state.profile.displayName,
+        reviewedAt: serverTimestamp(), reviewedAtIso: new Date().toISOString()
+      });
+      await auditEvent("member_add_approved", "تم اعتماد إضافة ابن وربط الحساب بسجله الجديد.");
+    } else {
+      await updateDoc(doc(db, COL.memberAddRequests, requestId), {
+        status: "rejected", reviewedByUid: state.user.uid,
+        reviewedByName: state.profile.displayName, reviewedAt: serverTimestamp(),
+        reviewedAtIso: new Date().toISOString()
+      });
+      await updateDoc(doc(db, COL.users, item.proposerUid), { linkStatus: "rejected", updatedAt: serverTimestamp() });
+      await auditEvent("member_add_rejected", "تم رفض طلب إضافة ابن إلى الشجرة.");
+    }
+    await openDashboard();
+  }
+
   async function handleAction(button) {
     const action = button.dataset.nrAction;
     if (action === "auth-mode") {
+      if (button.dataset.mode === "register" && entrySelection) registrationDraft = makeEntryRegistrationDraft(entrySelection);
       authScreen(button.dataset.mode === "register" ? "register" : "login");
     } else if (action === "map-select") {
       updateMapSelection(button.dataset.person);
@@ -1192,6 +1275,12 @@ import {
     } else if (action === "correction-reject") {
       try { await handleCorrection(button.dataset.correction, "rejected"); }
       catch (error) { showModal("تعذر رفض الطلب", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
+    } else if (action === "member-add-accept") {
+      try { await handleMemberAddRequest(button.dataset.request, "approved"); }
+      catch (error) { showModal("تعذر اعتماد إضافة الابن", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
+    } else if (action === "member-add-reject") {
+      try { await handleMemberAddRequest(button.dataset.request, "rejected"); }
+      catch (error) { showModal("تعذر رفض طلب الإضافة", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
     } else if (action === "status-save") {
       try { await changePersonStatus(button.dataset.person); }
       catch (error) { showModal("تعذر حفظ الحالة", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
@@ -1290,6 +1379,7 @@ import {
         if (typeof window.applyAuditEvents === "function") window.applyAuditEvents([]);
         if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
         window.dispatchEvent(new Event("fazara-auth-state"));
+        window.dispatchEvent(new Event("fazara-show-entry-gate"));
         return;
       }
       if (pendingPhoneFlow && pendingPhoneFlow.mode === "register") {
@@ -1311,6 +1401,8 @@ import {
       await loadPrivateMemberDataForCurrentUser();
       startPrivateActivityListeners();
       window.dispatchEvent(new Event("fazara-auth-state"));
+      if (state.profile && state.profile.linkMode === "father" && state.profile.linkStatus !== "linked") showUserHome();
+      else if (state.profile && state.profile.phoneVerified) await redirectToOwnTree();
     });
   }
 
@@ -1365,6 +1457,18 @@ import {
   // Direct edits to the canonical family tree are administrator-only.
   // Regular linked members can still evaluate names and submit correction requests.
   window.fazaraCanEditTree = () => isAdmin();
+  window.fazaraIsVerifiedUser = () => isVerifiedUser();
+  window.fazaraOpenPhoneLogin = selection => {
+    entrySelection = selection && selection.personId ? { ...selection, linkMode: "self" } : null;
+    registrationDraft = null;
+    authScreen("login", "سجّل رقم الموبايل. لو لم يكن لديك حساب، سنكمل إنشاءه ونحتفظ بالاسم الذي اخترته.");
+  };
+  window.fazaraStartRegistration = selection => {
+    entrySelection = selection && selection.personId ? { ...selection } : null;
+    registrationDraft = makeEntryRegistrationDraft(entrySelection);
+    if (!registrationDraft) { showModal("اختر اسم الأب أولًا", "", '<div class="nr-notice">ابحث عن اسم الأب وحدد السجل الصحيح أولًا.</div>'); return; }
+    authScreen("register", "أكمل اسمك الرباعي أو الخماسي ثم أكّد رقم الموبايل برسالة SMS.");
+  };
   window.fazaraOpenLogin = () => {
     if (state.user && state.profile && !isAdmin()) {
       showModal(

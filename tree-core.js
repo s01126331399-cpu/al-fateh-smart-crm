@@ -1657,6 +1657,24 @@ window.applyApprovedTreeCorrection = async (personId, fieldKey, proposedValue) =
 };
 
 
+
+/* Approved registrations become tree records only after an admin decision. */
+window.addApprovedTreeChild = async function(parentId, fullName) {
+ if(typeof window.fazaraCanEditTree!=="function"||!window.fazaraCanEditTree())return{added:false,message:"هذه العملية للمسؤول المعتمد فقط."};
+ const parent=members.find(x=>String(x.id)===String(parentId)),name=String(fullName||"").trim().replace(/\s+/g," ");
+ if(!parent||!name)return{added:false,message:"اسم الأب أو الابن غير صالح."};
+ const norm=v=>String(v||"").normalize("NFKC").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
+ const duplicate=members.find(x=>String(x.parentId)===String(parentId)&&norm(x.name)===norm(name));
+ if(duplicate)return{added:true,id:String(duplicate.id),alreadyExists:true};
+ if(typeof window.cloudSaveMember!=="function")return{added:false,message:"مزامنة Firebase غير جاهزة."};
+ const id="p_"+Date.now()+"_"+Math.floor(Math.random()*100000),record=publicMemberRecord({id,name,parentId:String(parentId),role:"ابن"});
+ try{await window.cloudSaveMember(record);}catch(e){return{added:false,message:"فشل حفظ الابن في Firestore؛ لم يتم اعتماده."};}
+ members.push(record);window.members=members;expandedNodes.add(String(parentId));
+ addLog("add",name,"تم اعتماد طلب إضافة ابن تحت «"+parent.name+"» بعد مراجعة المسؤول.");
+ refreshAll();showToast("تم اعتماد إضافة الابن وربطه بالأب ✓");
+ return{added:true,id};
+};
+
 /* Navigate directly to the verified member/father branch linked to a phone account. */
 window.openTreeAtPerson = function(personId) {
   const target = members.find(member => String(member.id) === String(personId));
