@@ -214,75 +214,32 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
 
     // Enter Tree button -> update existing OR create new under chosen father -> focus directly on user!
     document.getElementById('obEnterBtn')?.addEventListener('click', () => {
-      const name = Array.from(document.querySelectorAll('#obName, #obName2, #obName3, #obName4, #obName5')).map(el => el.value.trim()).filter(Boolean).join(' ');
-      const phone = (document.getElementById('obPhone').value || '').trim();
-      const addr = (document.getElementById('obAddr').value || '').trim();
-      if (!name) {
-        showToast('اكتب اسمك أولًا');
-        document.getElementById('obName').focus();
+      if (!obSelectedMemberId) {
+        showToast('اختر اسمًا موجودًا في الشجرة أولًا. إنشاء حساب جديد وتأكيد الهاتف يتم من زر «دخول بالموبايل».');
+        document.getElementById('reviewAuthBtn')?.click();
         return;
       }
 
-      const edInp = document.getElementById('editorNameInput');
-      if (edInp) edInp.value = name;
-      try { localStorage.setItem(EDITOR_KEY, name); } catch (e) {}
-
-      let targetMember = null;
-      if (obSelectedMemberId) {
-        targetMember = members.find(m => m.id === obSelectedMemberId);
-        if (targetMember) {
-          let changed = false;
-          if (phone && targetMember.phone !== phone) {
-            const phoneChangeTime = new Date().toISOString();
-            if (!String(targetMember.phone || '').trim()) targetMember.phoneAddedAt = phoneChangeTime;
-            targetMember.phone = phone;
-            targetMember.phoneUpdatedAt = phoneChangeTime;
-            changed = true;
-          }
-          if (addr && targetMember.address !== addr) { targetMember.address = addr; changed = true; }
-          if (changed) {
-            saveData();
-            if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(targetMember);
-            addLog('edit', targetMember.name, 'تحديث بيانات الهاتف / العنوان عند الدخول');
-          }
-        }
-      } else {
-        // Not found -> add the new member under the currently focused person.
-        const parentId = focusId || 'f_412339';
-        const createdTs = Date.now();
-        const createdAt = new Date(createdTs).toISOString();
-        const newObj = {
-          id: 'm_' + createdTs + '_' + Math.floor(Math.random() * 999),
-          name,
-          parentId,
-          role: 'عضو مسجّل',
-          phone,
-          address: addr,
-          note: 'أضاف بياناته عند الدخول للموقع',
-          createdAt,
-          createdTs,
-          phoneAddedAt: phone ? createdAt : '',
-          phoneUpdatedAt: phone ? createdAt : ''
-        };
-        members.push(newObj);
-        saveData();
-        if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newObj);
-        addLog('add', name, 'تسجيل عضو جديد عند الدخول');
-        targetMember = newObj;
+      const targetMember = members.find(member => String(member.id) === String(obSelectedMemberId));
+      if (!targetMember) {
+        showToast('تعذر العثور على الاسم المختار. ابحث عنه مرة أخرى.');
+        return;
       }
 
-      if (targetMember) {
-        focusId = targetMember.id;
-        try {
-          localStorage.setItem(PROFILE_KEY, JSON.stringify({ memberId: targetMember.id, name: targetMember.name, phone, address: addr }));
-        } catch (e) {}
-      }
+      // This legacy form is now navigation-only. It must never create or update cloud records.
+      focusId = targetMember.id;
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          memberId: targetMember.id,
+          name: targetMember.name
+        }));
+      } catch (e) {}
 
       hideOnboarding();
       updateStats();
       renderTree();
       renderDirectory();
-      showToast('أهلًا بك يا ' + name + ' — الشجرة مفتوحة على اسمك!');
+      showToast('أهلًا بك يا ' + targetMember.name + ' — تم فتح الشجرة على اسمك. لتقييم الأسماء استخدم دخول الموبايل.');
     });
 
     document.getElementById('obSkipBtn')?.addEventListener('click', () => {
