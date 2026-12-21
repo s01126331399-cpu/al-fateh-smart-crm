@@ -105,7 +105,7 @@ service cloud.firestore {
     // Phone-verified self-registration, linked to a real person in the public tree.
     // Role is always "member" at signup; admin/reviewer roles must be granted manually.
     match /fazara_review_users/{uid} {
-      allow read: if (hasLinkedProfile() && request.auth.uid == uid) || reviewer();
+      allow read: if (signedIn() && request.auth.uid == uid) || reviewer();
 
       allow create: if phoneVerified()
         && request.auth.uid == uid
@@ -166,6 +166,7 @@ service cloud.firestore {
         && request.resource.data.fieldKey == resource.data.fieldKey
         && reviewId == request.resource.data.personId + '__' + request.resource.data.fieldKey + '__' + request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'personNameSnapshot', 'fieldTitle', 'currentValueSnapshot', 'reviewerName',
           'vote', 'comment', 'suggestedValue', 'reason', 'updatedAt', 'updatedAtIso'
         ]);
 
