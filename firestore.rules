@@ -161,6 +161,7 @@ service cloud.firestore {
       allow update: if hasLinkedProfile()
         && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
+        && request.resource.data.displayName == resource.data.fullName
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt']);
 
       allow delete: if admin();
