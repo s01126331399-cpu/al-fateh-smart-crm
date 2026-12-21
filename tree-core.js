@@ -28,6 +28,12 @@ const LINEAGE_77 = window.LINEAGE_77;
     }
 
     window.getPrivateMemberFields = getPrivateMemberFields;
+    window.upsertPrivateMemberData = function(record) {
+      if (!record || !record.id) return;
+      privateMemberData.set(String(record.id), { ...record, id: String(record.id) });
+      updateStats();
+      renderDirectory();
+    };
     window.applyPrivateMemberData = function(records) {
       privateMemberData = new Map((Array.isArray(records) ? records : []).map(item => {
         const data = item && item.data ? item.data : item;
