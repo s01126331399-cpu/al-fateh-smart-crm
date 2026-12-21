@@ -725,7 +725,7 @@
     <div class="onboard-card">
       <div class="onboard-logo" style="width:112px;height:82px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;overflow:hidden;"><img src="assets/fazara-logo.webp" alt="شعار فزارة" style="width:100%;height:100%;object-fit:contain;" /></div>
       <div class="onboard-title">أهلًا بك في شجرة قبيلة فزارة</div>
-      <div class="onboard-sub">اكتب بياناتك لنفتح الشجرة مباشرة على اسمك ويسهل تعديلها</div>
+      <div class="onboard-sub">اختر اسمك الموجود في الشجرة لفتح فرعك. إنشاء الحساب وتأكيد رقم الهاتف يتم من زر «دخول بالموبايل».</div>
 
       <div class="form-group">
         <label>اسمك الخماسي (كل خانة اسم واحد — ويمكنك اختيار اسم موجود من الاقتراحات)</label>
@@ -743,16 +743,7 @@
         </div>
       </div>
 
-      <div class="ob-grid2">
-        <div class="form-group">
-          <label>رقم الهاتف</label>
-          <input id="obPhone" type="tel" placeholder="أدخل الرقم المحلي" />
-        </div>
-        <div class="form-group">
-          <label>العنوان / القرية</label>
-          <input id="obAddr" type="text" placeholder="مثال: طامية - الفيوم" />
-        </div>
-      </div>
+      <div class="nr-notice" style="margin:8px 0">لن تُحفظ أرقام الهاتف أو العناوين من هذه النافذة. استخدم تسجيل الموبايل الموثّق لإدارة حسابك وتقييم الأسماء.</div>
 
       <button type="button" id="obEnterBtn" class="btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:14px; margin-top:4px;">
         ادخل إلى شجرتي الآن
@@ -761,7 +752,7 @@
     </div>
   </div>
 
-  <script src="tree-onboarding.js?v=20261221-directory-timestamps1"></script>
+  <script src="tree-onboarding.js?v=20261221-security-gate1"></script>
 
 
   <script src="tree-inline-actions.js?v=20261221-person-main-actions1"></script>
@@ -833,7 +824,7 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-phone-auth2"></script>
-  <script src="tree-edit-auth-guard.js?v=20261221-login-required1"></script>
+  <script type="module" src="name-review.js?v=20261221-security-gate1"></script>
+  <script src="tree-edit-auth-guard.js?v=20261221-admin-only1"></script>
 </body>
 </html>
