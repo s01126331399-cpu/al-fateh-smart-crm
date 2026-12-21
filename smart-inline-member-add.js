@@ -187,14 +187,20 @@
 
     const kind = panel.dataset.kind || 'child';
     const parentId = kind === 'sibling' ? (target.parentId || 'p_sul') : target.id;
+    const createdTs = Date.now();
+    const createdAt = new Date(createdTs).toISOString();
     const newMember = {
-      id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+      id: 'p_' + createdTs + '_' + Math.floor(Math.random() * 999),
       name,
       parentId,
       role: kind === 'sibling' ? 'أخ / فرد جديد' : 'ابن / فرد جديد',
       phone,
       address,
-      note: ''
+      note: '',
+      createdAt,
+      createdTs,
+      phoneAddedAt: phone ? createdAt : '',
+      phoneUpdatedAt: phone ? createdAt : ''
     };
 
     members.push(newMember);
