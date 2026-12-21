@@ -126,7 +126,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       };
       logs.unshift(entry);
       // Never put phone numbers or contact details into activity logs.
-      const safeDetail = String(detail || '').replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[بيانات خاصة]');
+      const safeDetail = String(detail || '').replace(/(?:\+?[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s().-]{6,}[0-9٠-٩۰-۹])/g, '[بيانات خاصة]');
       entry.detail = safeDetail;
       const auditEntry = { ...entry, eventType: type, recordedAt: new Date().toISOString(), source: 'tree-ui' };
       auditEvents.unshift(auditEntry);
