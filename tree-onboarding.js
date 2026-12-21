@@ -232,7 +232,13 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
         targetMember = members.find(m => m.id === obSelectedMemberId);
         if (targetMember) {
           let changed = false;
-          if (phone && targetMember.phone !== phone) { targetMember.phone = phone; changed = true; }
+          if (phone && targetMember.phone !== phone) {
+            const phoneChangeTime = new Date().toISOString();
+            if (!String(targetMember.phone || '').trim()) targetMember.phoneAddedAt = phoneChangeTime;
+            targetMember.phone = phone;
+            targetMember.phoneUpdatedAt = phoneChangeTime;
+            changed = true;
+          }
           if (addr && targetMember.address !== addr) { targetMember.address = addr; changed = true; }
           if (changed) {
             saveData();
@@ -243,14 +249,20 @@ const PROFILE_KEY = 'fazara_user_profile_v1';
       } else {
         // Not found -> add the new member under the currently focused person.
         const parentId = focusId || 'f_412339';
+        const createdTs = Date.now();
+        const createdAt = new Date(createdTs).toISOString();
         const newObj = {
-          id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          id: 'm_' + createdTs + '_' + Math.floor(Math.random() * 999),
           name,
           parentId,
           role: 'عضو مسجّل',
           phone,
           address: addr,
-          note: 'أضاف بياناته عند الدخول للموقع'
+          note: 'أضاف بياناته عند الدخول للموقع',
+          createdAt,
+          createdTs,
+          phoneAddedAt: phone ? createdAt : '',
+          phoneUpdatedAt: phone ? createdAt : ''
         };
         members.push(newObj);
         saveData();
