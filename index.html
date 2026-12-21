@@ -582,12 +582,12 @@
 
     if (isConfigured) {
       try {
-        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const { initializeApp, getApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const {
           getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, query, orderBy, limit, increment, getDoc
         } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
-        const app = initializeApp(FIREBASE_CONFIG);
+        const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
         const db = getFirestore(app);
         const membersCol = collection(db, 'fazara_members');
         const logsCol = collection(db, 'fazara_logs');
@@ -833,6 +833,6 @@
  });
 })();
 </script>
-  <script type="module" src="name-review.js?v=20261221-review-system3"></script>
+  <script type="module" src="name-review.js?v=20261221-review-system4"></script>
 </body>
 </html>
