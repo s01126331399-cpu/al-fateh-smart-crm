@@ -1202,9 +1202,20 @@ import {
   // Replace render reference for callers while keeping the original rendering implementation.
   renderPersonReview = renderPersonReviewWithAdmin;
 
-  // Expose a narrow auth gate for tree editing; phone verification + linked profile are required.
-  window.fazaraCanEditTree = () => isVerifiedUser();
-  window.fazaraOpenLogin = () => authScreen("login", "يلزم تسجيل الدخول برقم الهاتف قبل تعديل بيانات الشجرة.");
+  // Direct edits to the canonical family tree are administrator-only.
+  // Regular linked members can still evaluate names and submit correction requests.
+  window.fazaraCanEditTree = () => isAdmin();
+  window.fazaraOpenLogin = () => {
+    if (state.user && state.profile && !isAdmin()) {
+      showModal(
+        "التعديل تحت إشراف المسؤول",
+        "",
+        '<div class="nr-notice">حسابك موثّق ويمكنك تقييم الأسماء وتقديم طلبات التصحيح. تعديل بيانات شجرة النسب نفسها متاح للمسؤول المعتمد فقط.</div>'
+      );
+      return;
+    }
+    authScreen("login", "يلزم تسجيل الدخول بحساب المسؤول المعتمد لتعديل بيانات الشجرة.");
+  };
 
   mountButtons();
   installReviewActionButton();
