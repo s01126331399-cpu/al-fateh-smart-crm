@@ -19,7 +19,7 @@ service cloud.firestore {
       return /databases/$(database)/documents/fazara_members/$(personId);
     }
 
-    function hasLinkedProfile() {
+    function hasPhoneProfile() {
       return phoneVerified()
         && exists(reviewUserPath(request.auth.uid))
         && get(reviewUserPath(request.auth.uid)).data.uid == request.auth.uid
@@ -28,6 +28,16 @@ service cloud.firestore {
         && get(reviewUserPath(request.auth.uid)).data.nameConfirmed == true
         && get(reviewUserPath(request.auth.uid)).data.treePersonId is string
         && get(reviewUserPath(request.auth.uid)).data.mappedPersonId == get(reviewUserPath(request.auth.uid)).data.treePersonId;
+    }
+
+    // Father-linked requests cannot evaluate or edit tree data until an admin creates their own member record.
+    function hasLinkedProfile() {
+      return hasPhoneProfile()
+        && (
+          get(reviewUserPath(request.auth.uid)).data.linkStatus == 'linked'
+          || (!get(reviewUserPath(request.auth.uid)).data.keys().hasAny(['linkStatus'])
+            && get(reviewUserPath(request.auth.uid)).data.linkMode == 'self')
+        );
     }
 
     function hasRole(roles) {
@@ -140,6 +150,10 @@ service cloud.firestore {
         && request.resource.data.nameParts is list
         && request.resource.data.nameParts.size() in [4, 5]
         && request.resource.data.linkMode in ['self', 'father']
+        && request.resource.data.linkStatus in ['linked', 'pending_parent_review']
+        && ((request.resource.data.linkMode == 'self' && request.resource.data.linkStatus == 'linked')
+          || (request.resource.data.linkMode == 'father' && request.resource.data.linkStatus == 'pending_parent_review'
+            && request.resource.data.fatherPersonId == request.resource.data.mappedPersonId))
         && request.resource.data.mappedPersonId is string
         && request.resource.data.treePersonId == request.resource.data.mappedPersonId
         && request.resource.data.mappedPersonName is string
@@ -148,7 +162,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'uid', 'displayName', 'fullName', 'nameParts', 'phoneNumber',
           'phoneVerified', 'linkMode', 'mappedPersonId', 'mappedPersonName',
-          'treePersonId', 'fatherPersonId', 'nameConfirmed', 'role',
+          'treePersonId', 'fatherPersonId', 'linkStatus', 'nameConfirmed', 'role',
           'createdAt', 'createdAtIso'
         ])
         && request.resource.data.keys().hasOnly([
@@ -158,12 +172,76 @@ service cloud.firestore {
           'createdAt', 'createdAtIso'
         ]);
 
-      allow update: if hasLinkedProfile()
-        && request.auth.uid == uid
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.displayName == resource.data.fullName
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow update: if (
+        (
+          hasLinkedProfile()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.displayName == resource.data.fullName
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        )
+        ||
+        (
+          admin()
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && (
+            (
+              request.resource.data.linkMode == 'self'
+              && request.resource.data.linkStatus == 'linked'
+              && request.resource.data.treePersonId == request.resource.data.mappedPersonId
+              && validPerson(request.resource.data.mappedPersonId)
+              && request.resource.data.mappedPersonName == get(memberPath(request.resource.data.mappedPersonId)).data.name
+            )
+            ||
+            (
+              request.resource.data.linkMode == 'father'
+              && request.resource.data.linkStatus == 'rejected'
+              && request.resource.data.treePersonId == resource.data.treePersonId
+              && request.resource.data.mappedPersonId == resource.data.mappedPersonId
+            )
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'treePersonId', 'mappedPersonId', 'mappedPersonName', 'linkMode', 'linkStatus',
+            'fatherPersonId', 'linkedMemberId', 'updatedAt'
+          ])
+        )
+      );
 
+      allow delete: if admin();
+    }
+
+
+    match /fazara_member_add_requests/{requestId} {
+      allow read: if reviewer() || (hasPhoneProfile() && resource.data.proposerUid == request.auth.uid);
+      allow create: if hasPhoneProfile()
+        && requestId == request.auth.uid
+        && get(reviewUserPath(request.auth.uid)).data.linkMode == 'father'
+        && get(reviewUserPath(request.auth.uid)).data.linkStatus == 'pending_parent_review'
+        && request.resource.data.id == requestId
+        && request.resource.data.requestType == 'add_child'
+        && request.resource.data.proposerUid == request.auth.uid
+        && request.resource.data.proposerName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && request.resource.data.fatherId == get(reviewUserPath(request.auth.uid)).data.fatherPersonId
+        && validPerson(request.resource.data.fatherId)
+        && request.resource.data.fatherName == get(memberPath(request.resource.data.fatherId)).data.name
+        && request.resource.data.fullName is string
+        && request.resource.data.childName == request.resource.data.fullName
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'id', 'requestType', 'proposerUid', 'proposerName', 'fatherId',
+          'fatherName', 'fullName', 'childName', 'status', 'createdAt', 'createdAtIso'
+        ]);
+      allow update: if admin()
+        && request.resource.data.proposerUid == resource.data.proposerUid
+        && request.resource.data.fatherId == resource.data.fatherId
+        && request.resource.data.fullName == resource.data.fullName
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedByName == get(reviewUserPath(request.auth.uid)).data.displayName
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'approvedMemberId', 'reviewedByUid', 'reviewedByName', 'reviewedAt', 'reviewedAtIso'
+        ]);
       allow delete: if admin();
     }
 
