@@ -121,7 +121,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const latest = logs.find(l => (l.type === 'add' || l.type === 'edit') && l.target === name);
       return latest ? (latest.type === 'add' ? ' recent-added' : ' recent-edited') : '';
     }
-    function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded) {
+    function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded, displayNameOverride = '') {
       const changeClass = recentChangeClass(m.name); 
       const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
 
@@ -131,12 +131,14 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const hasPhone = m.phone && m.phone.trim();
       const hasAddr = m.address && m.address.trim();
+      const cardDisplayName = displayNameOverride || getFirstNameOnly(m.name);
+      const cardDisplayTitle = displayNameOverride || m.name;
 
       if (compactMode) {
         const metaParts = [];
         if (hasPhone) metaParts.push('📞 ' + m.phone);
         if (hasAddr) metaParts.push('📍 ' + m.address);
-        const displayName = getFirstNameOnly(m.name);
+        const displayName = cardDisplayName;
         const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
         return `
           <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}${changeClass}">
@@ -162,7 +164,7 @@ const LINEAGE_77 = window.LINEAGE_77;
           <div class="person-head" ${isRoot ? 'style="justify-content:center;"' : ''}>
             ${hideTreeAvatar ? "" : avatarHtml}
             <div style="text-align:right; min-width:0;">
-              <div class="p-name" title="${esc(m.name)}">${esc(getFirstNameOnly(m.name))}</div>
+              <div class="p-name" title="${esc(cardDisplayTitle)}">${esc(cardDisplayName)}</div>
           ${quickActions(m.id)}
               <span class="p-role ${roleClass}">${esc(m.role || 'فرد في العائلة')}</span>
             </div>
@@ -743,15 +745,100 @@ const LINEAGE_77 = window.LINEAGE_77;
       }).join('');
     }
 
+    function getDirectoryNameTokens(value) {
+      return String(value || '')
+        .replace(/\\([^)]*\\)/g, ' ')
+        .replace(/[A-Za-z0-9_@#.-]+/g, ' ')
+        .replace(/[،,؛:()[\\]{}]/g, ' ')
+        .split(/\\s+/)
+        .map(part => part.trim())
+        .filter(part => part && part !== 'بن' && part !== 'ابن');
+    }
+
+    // Compose exactly four name parts from the stored name, then verified parent links.
+    // No names are guessed from similarity or array order.
+    function getDirectoryFourPartName(member, byId) {
+      const parts = [];
+      const seen = new Set();
+      let current = member;
+      while (current && parts.length < 4 && !seen.has(String(current.id))) {
+        seen.add(String(current.id));
+        const tokens = getDirectoryNameTokens(current.name);
+        for (const token of tokens) {
+          if (parts.length >= 4) break;
+          if (parts.length && token === parts[parts.length - 1] && current !== member) continue;
+          parts.push(token);
+        }
+        current = current.parentId ? byId.get(String(current.parentId)) : null;
+      }
+      return parts.slice(0, 4).join(' ');
+    }
+
+    function directoryDateValue(value) {
+      if (value == null || value === '') return 0;
+      if (typeof value === 'number' && Number.isFinite(value)) return value < 100000000000 ? value * 1000 : value;
+      if (typeof value === 'object') {
+        if (typeof value.toMillis === 'function') return value.toMillis();
+        if (typeof value.seconds === 'number') return value.seconds * 1000;
+        if (typeof value._seconds === 'number') return value._seconds * 1000;
+        return 0;
+      }
+      const parsed = Date.parse(String(value));
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function getDirectoryMemberTimestamp(member) {
+      const dateFields = ['phoneUpdatedAt','phoneAddedAt','createdAt','created_at','createdTs','created_ts','addedAt','added_at','addedTs','added_ts','registeredAt','registered_at','joinedAt','dateAdded'];
+      for (const field of dateFields) {
+        const value = directoryDateValue(member[field]);
+        if (value) return value;
+      }
+
+      // New UI-created IDs embed Date.now(); this also supports records created before date fields were added.
+      const idTimestamp = String(member.id || '').match(/^(?:p|m)_(\\d{13})(?:_|$)/);
+      if (idTimestamp) return Number(idTimestamp[1]);
+
+      // Older change logs can supply the phone-entry date for records that predate timestamps.
+      const matchingLogs = logs.filter(entry =>
+        entry && entry.target === member.name &&
+        (entry.type === 'add' || (entry.type === 'edit' && /هاتف|تليفون|رقم/i.test(String(entry.detail || ''))))
+      );
+      const loggedTime = matchingLogs.reduce((latest, entry) =>
+        Math.max(latest, directoryDateValue(entry.ts || entry.time)), 0);
+      if (loggedTime) return loggedTime;
+
+      // Legacy f_ identifiers are sequential source IDs, not calendar dates; use them only as a stable fallback.
+      const legacySequence = String(member.id || '').match(/(?:^|_)(\\d{5,})(?:$|_)/);
+      return legacySequence ? Number(legacySequence[1]) : 0;
+    }
+
+    function getDirectoryPhoneMembers() {
+      return members
+        .filter(member => String(member.phone || '').trim().length > 0)
+        .slice()
+        .sort((a, b) => getDirectoryMemberTimestamp(b) - getDirectoryMemberTimestamp(a));
+    }
+
     function renderDirectory() {
-      const q = document.getElementById('dirSearch').value.trim();
+      const q = document.getElementById('dirSearch').value.trim().toLocaleLowerCase('ar');
       const grid = document.getElementById('directoryGrid');
+      const summary = document.getElementById('directorySummary');
       if (grid) grid.setAttribute('dir', 'rtl');
-      const list = members.filter(m => !q || (m.name + ' ' + m.phone + ' ' + m.address + ' ' + m.role).includes(q));
-      grid.innerHTML = list.map((m, idx) => {
-        const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
-        return renderPersonCard(m, avs[idx % avs.length], 'role-indigo', false);
-      }).join('');
+      if (!grid) return;
+      const byId = new Map(members.map(member => [String(member.id), member]));
+      const phoneMembers = getDirectoryPhoneMembers();
+      const list = phoneMembers.filter(member => {
+        const fullName = getDirectoryFourPartName(member, byId);
+        const haystack = [fullName, member.name, member.phone, member.address, member.role].join(' ').toLocaleLowerCase('ar');
+        return !q || haystack.includes(q);
+      });
+      if (summary) summary.textContent = list.length
+        ? 'يعرض ' + list.length + ' عضوًا لديهم أرقام هواتف — الأحدث تسجيلًا أولًا'
+        : 'لا توجد نتائج لأعضاء لديهم أرقام هواتف مطابقة للبحث';
+      const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
+      grid.innerHTML = list.map((member, idx) =>
+        renderPersonCard(member, avs[idx % avs.length], 'role-indigo', false, 0, false, getDirectoryFourPartName(member, byId))
+      ).join('');
     }
 
     function logPhoneFor(target) {
@@ -1167,8 +1254,9 @@ const LINEAGE_77 = window.LINEAGE_77;
     });
 
     document.getElementById('btnExportCsv').addEventListener('click', () => {
-      const rows = [['الاسم','صلة القرابة','رقم التليفون','العنوان','ملاحظات']];
-      members.forEach(m => rows.push([m.name, m.role, m.phone, m.address, m.note]));
+      const byId = new Map(members.map(member => [String(member.id), member]));
+      const rows = [['الاسم الرباعي','صلة القرابة','رقم التليفون','العنوان','ملاحظات']];
+      getDirectoryPhoneMembers().forEach(m => rows.push([getDirectoryFourPartName(m, byId), m.role, m.phone, m.address, m.note]));
       const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
