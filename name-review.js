@@ -661,6 +661,11 @@ import {
         return;
       }
 
+      // A father-linked profile identifies a relative, not the registrant's own contact record.
+      if (state.profile.linkMode !== "self") {
+        if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
+        return;
+      }
       const linkedPersonId = String(state.profile.treePersonId || state.profile.mappedPersonId || "");
       if (!linkedPersonId) {
         if (typeof window.clearPrivateMemberData === "function") window.clearPrivateMemberData();
