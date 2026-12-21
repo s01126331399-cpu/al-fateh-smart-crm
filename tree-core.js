@@ -1194,14 +1194,27 @@ const LINEAGE_77 = window.LINEAGE_77;
           if ((old.phone || '') !== phone) changes.push(`الهاتف: «${old.phone || 'فارغ'}» ← «${phone || 'فارغ'}»`);
           if ((old.address || '') !== address) changes.push(`العنوان: «${old.address || 'فارغ'}» ← «${address || 'فارغ'}»`);
           if ((old.note || '') !== note) changes.push(`الملاحظة: تم تحديثها`);
-          members[idx] = { ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role, phone, address, note };
+          const phoneChanged = String(old.phone || '').trim() !== phone;
+          const phoneChangeTime = new Date().toISOString();
+          const phoneMeta = phoneChanged && phone ? {
+            phoneAddedAt: String(old.phone || '').trim() ? (old.phoneAddedAt || old.createdAt || phoneChangeTime) : phoneChangeTime,
+            phoneUpdatedAt: phoneChangeTime
+          } : {};
+          members[idx] = { ...old, name, parentId: old.id === 'p_root' ? '' : parentId, role, phone, address, note, ...phoneMeta };
           if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(members[idx]);
           addLog('edit', name, changes.length ? changes.join(' · ') : 'تم حفظ البيانات دون تغيير ظاهر');
         }
         showToast('تم حفظ التعديل وتسجيله في السجل');
       } else {
-        const newId = 'p_' + Date.now();
-        const newMemberObj = { id: newId, name, parentId, role, phone, address, note };
+        const createdTs = Date.now();
+        const createdAt = new Date(createdTs).toISOString();
+        const newId = 'p_' + createdTs;
+        const newMemberObj = {
+          id: newId, name, parentId, role, phone, address, note,
+          createdAt, createdTs,
+          phoneAddedAt: phone ? createdAt : '',
+          phoneUpdatedAt: phone ? createdAt : ''
+        };
         members.push(newMemberObj);
         expandedNodes.add(parentId);
         if (typeof window.cloudSaveMember === 'function') window.cloudSaveMember(newMemberObj);
