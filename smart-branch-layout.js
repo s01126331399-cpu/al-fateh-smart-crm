@@ -4,9 +4,16 @@
     if (!root) return;
 
     root.querySelectorAll('.branch-level, .whole-tree-branches').forEach(level => {
-      const nodes = [...level.children].filter(el =>
-        el.classList.contains('branch-node') || el.classList.contains('whole-tree-branch')
-      );
+      // Smart kinship branches wrap sibling cards in grouping rows.
+      // Flatten only these presentation wrappers before balancing their spacing.
+      const nodes = [...level.children].flatMap(el => {
+        if (el.matches('.branch-node, .whole-tree-branch')) return [el];
+        if (el.matches('.terminal-sibling-group, .branch-sibling-row')) return [...el.children];
+        if (el.matches('.branch-level')) return [...el.children].flatMap(group =>
+          group.matches('.terminal-sibling-group, .branch-sibling-row') ? [...group.children] : [group]
+        );
+        return [];
+      }).filter(el => el.matches('.branch-node, .whole-tree-branch'));
       if (!nodes.length) return;
 
       let leafCount = 0;
