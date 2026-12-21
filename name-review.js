@@ -6,7 +6,7 @@ import {
   onSnapshot, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-  getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut
+  getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signInWithPopup, GoogleAuthProvider, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getStorage, ref as storageRef, uploadBytes, getBlob
@@ -134,7 +134,7 @@ import {
   const roleTitle = role => role === "admin" ? "مسؤول اعتماد" : role === "reviewer" ? "مراجع" : "عضو";
   const isReviewer = () => !!state.profile && ["reviewer", "admin"].includes(state.profile.role);
   const isAdmin = () => !!state.profile && state.profile.role === "admin";
-  const isVerifiedUser = () => !!state.user && !!state.user.phoneNumber && !!state.profile && state.profile.phoneVerified === true;
+  const isVerifiedUser = () => !!state.user && !!state.profile && ((!!state.user.phoneNumber && state.profile.phoneVerified === true && state.profile.phoneNumber === state.user.phoneNumber) || (state.user.emailVerified === true && state.profile.googleVerified === true && state.profile.email === state.user.email));
 
   function readMembers() {
     if (typeof window.getTreeMembers === "function") return window.getTreeMembers();
@@ -611,7 +611,8 @@ import {
         '<button type="button" class="' + (createMode ? "active" : "") + '" data-nr-action="auth-mode" data-mode="register">حساب جديد</button>' +
       '</div>' +
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
-      '<form id="nrAuthForm" class="nr-form" novalidate>' +
+      '<button type="button" class="nr-primary nr-google-login" data-nr-action="google-signin">الدخول باستخدام Google</button><p class="nr-muted">تسجيل Google مجاني ولا يستهلك رسائل SMS. بعد الدخول يلزم ربط حسابك باسم موجود في الشجرة.</p>
+      <form id="nrAuthForm" class="nr-form" novalidate>' +
         (createMode ?
           '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" value="' + esc(registrationDraft ? registrationDraft.fullName : "") + '" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
           '<div class="nr-name-warning"><b>تأكيد صحة الاسم</b><span>اكتب اسمك من 4 أو 5 أسماء كما تعرفه بدقة. لا تستخدم اسمًا مختصرًا أو اسم شخص آخر.</span></div>' +
@@ -688,11 +689,11 @@ import {
   async function loadProfile(user) {
     state.user = user;
     state.profile = null;
-    if (!user || !user.phoneNumber) return;
+    if (!user) return;
     const snap = await getDoc(doc(db, COL.users, user.uid));
     if (snap.exists()) {
       const profile = snap.data();
-      if (profile.phoneVerified === true && profile.phoneNumber === user.phoneNumber) {
+      if ((user.phoneNumber && profile.phoneVerified === true && profile.phoneNumber === user.phoneNumber) || (user.emailVerified === true && profile.googleVerified === true && profile.email === user.email)) {
         state.profile = profile;
       }
     }
@@ -803,8 +804,8 @@ import {
       return false;
     }
     await state.user.reload();
-    if (!state.user.phoneNumber) {
-      authScreen("login", "هذا الحساب لم يسجل الدخول برقم موبايل موثّق. استخدم حساب الهاتف.");
+    if (!state.user.phoneNumber && !(state.user.emailVerified === true && state.profile && state.profile.googleVerified === true)) {
+      authScreen("login", "سجّل الدخول بحساب Google موثّق أو برقم هاتف.");
       return false;
     }
     if (!state.profile) await loadProfile(state.user);
@@ -1259,7 +1260,36 @@ import {
 
   async function handleAction(button) {
     const action = button.dataset.nrAction;
-    if (action === "auth-mode") {
+    if (action === "google-signin") {
+      try {
+        if (!entrySelection || !entrySelection.personId || !getPerson(entrySelection.personId)) {
+          showModal("اختار اسمك من الشجرة أولًا", "", '<div class="nr-notice">ارجع لبوابة الموقع وابحث عن اسمك وحدد السجل الصحيح، ثم اضغط تسجيل Google.</div>');
+          return;
+        }
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        if (!user.email || !user.emailVerified) throw new Error("يجب استخدام حساب Google ببريد إلكتروني موثّق.");
+        const profileRef = doc(db, COL.users, user.uid);
+        const existing = await getDoc(profileRef);
+        if (!existing.exists()) {
+          const person = getPerson(entrySelection.personId);
+          if (!person) throw new Error("الاسم المختار لم يعد موجودًا في الشجرة. حدّث الصفحة وأعد الاختيار.");
+          const profile = { uid: user.uid, displayName: user.displayName || person.name, fullName: user.displayName || person.name, email: user.email, googleVerified: true, phoneVerified: false, linkMode: "self", mappedPersonId: String(person.id), mappedPersonName: String(person.name), treePersonId: String(person.id), fatherPersonId: "", linkStatus: "linked", nameConfirmed: true, role: "member", authProvider: "google", createdAt: serverTimestamp(), createdAtIso: new Date().toISOString() };
+          await setDoc(profileRef, profile);
+        }
+        await loadProfile(user);
+        if (!state.profile) throw new Error("تم تسجيل Google لكن تعذر تحميل ملف العضو. راجع صلاحيات Firestore.");
+        await redirectToOwnTree();
+        await loadPrivateMemberDataForCurrentUser();
+        startPrivateActivityListeners();
+        window.dispatchEvent(new Event("fazara-auth-state"));
+      } catch (error) {
+        console.error("Google sign-in failed:", error);
+        authScreen("login", friendlyError(error));
+      }
+    } else if (action === "auth-mode") {
       if (button.dataset.mode === "register" && entrySelection) registrationDraft = makeEntryRegistrationDraft(entrySelection);
       authScreen(button.dataset.mode === "register" ? "register" : "login");
     } else if (action === "map-select") {
@@ -1390,7 +1420,7 @@ import {
       const authButton = $("#reviewAuthBtn");
       const dashboardButton = $("#reviewDashboardBtn");
       if (!user) {
-        if (authButton) authButton.textContent = "دخول بالموبايل";
+        if (authButton) authButton.textContent = "دخول / Google";
         if (dashboardButton) dashboardButton.classList.add("hidden");
         $("#privacyMigrationBtn")?.classList.add("hidden");
         stopPrivateActivityListeners();
