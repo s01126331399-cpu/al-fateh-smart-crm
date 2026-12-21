@@ -158,11 +158,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
     function updateStats() {
       document.getElementById('statMembers').textContent = members.length;
-      document.getElementById('statPhones').textContent = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
+      const privatePhoneCount = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
+      document.getElementById('statPhones').textContent = privateMemberData.size ? privatePhoneCount : '—';
       document.getElementById('statLineage').textContent = LINEAGE_77.length;
       document.getElementById('statLogs').textContent = logs.length;
       const pm = document.getElementById('pillMembers'); if (pm) pm.textContent = members.length;
-      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = Array.from(privateMemberData.values()).filter(m => String(m.phone || '').trim()).length;
+      const pp = document.getElementById('pillPhones'); if (pp) pp.textContent = privateMemberData.size ? privatePhoneCount : 'خاص';
       const pl = document.getElementById('pillLogs'); if (pl) pl.textContent = logs.length;
     }
 
