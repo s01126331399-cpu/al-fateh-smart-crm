@@ -39,7 +39,7 @@ function nrField(field) {
 ```text
 match /fazara_review_users/{uid} {
   allow read: if nrSignedIn() && (request.auth.uid == uid || nrReviewer());
-  allow create: if nrSignedIn()
+  allow create: if request.auth != null
     && request.auth.uid == uid
     && request.resource.data.uid == request.auth.uid
     && request.resource.data.role == 'member'
