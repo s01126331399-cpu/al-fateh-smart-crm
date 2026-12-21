@@ -3,9 +3,15 @@
 هذا الدليل خاص بمجموعات النظام الجديدة فقط. **لا تستبدل قواعد Firestore الحالية بالكامل**؛ الموقع الحالي يعتمد على مجموعات أخرى للمزامنة، واستبدال قواعدها دون مراجعتها قد يوقف الشجرة. أضف القواعد التالية إلى القواعد الحالية داخل:
 `match /databases/{database}/documents {`
 
-## 1) تفعيل تسجيل الدخول
+## 1) تفعيل تسجيل الدخول برقم الهاتف
 
-من Firebase Console افتح Authentication ثم Sign-in method، وفعّل Email/Password. يطلب النظام تأكيد البريد الإلكتروني قبل السماح بالتقييم.
+1. افتح Firebase Console ثم Authentication → Sign-in method.
+2. فعّل Phone كوسيلة تسجيل دخول.
+3. افتح Authentication → Settings → Authorized domains وأضف نطاق GitHub Pages: `s01126331399-cpu.github.io`، وأي نطاق مخصص تستخدمه للموقع.
+4. تأكد من السماح بإرسال رسائل SMS إلى مصر ضمن إعدادات الهاتف/سياسة SMS وحدود المشروع.
+5. اختبر إرسال الرمز على رقم حقيقي قبل إعلان فتح التسجيل.
+
+يستخدم الموقع Firebase Phone Authentication مع اختبار reCAPTCHA. رمز SMS يثبت السيطرة على رقم الموبايل فقط؛ لا يثبت وحده صحة الاسم أو النسب. راجع حدود إرسال الرسائل وأي متطلبات فوترة ظاهرة في مشروع Firebase قبل فتح التسجيل على نطاق واسع.
 
 ## 2) قواعد Firestore الإضافية
 
@@ -13,7 +19,13 @@
 
 ```text
 function nrSignedIn() {
-  return request.auth != null && request.auth.token.email_verified == true;
+  return request.auth != null && (
+    request.auth.token.phone_number != null
+    || request.auth.token.email_verified == true
+  );
+}
+function nrMemberPath(personId) {
+  return /databases/$(database)/documents/fazara_members/$(personId);
 }
 function nrUserPath(uid) {
   return /databases/$(database)/documents/fazara_review_users/$(uid);
@@ -40,11 +52,31 @@ function nrField(field) {
 match /fazara_review_users/{uid} {
   allow read: if nrSignedIn() && (request.auth.uid == uid || nrReviewer());
   allow create: if request.auth != null
+    && request.auth.token.phone_number != null
     && request.auth.uid == uid
     && request.resource.data.uid == request.auth.uid
     && request.resource.data.role == 'member'
+    && request.resource.data.phoneVerified == true
+    && request.resource.data.phoneNumber == request.auth.token.phone_number
+    && request.resource.data.nameConfirmed == true
+    && request.resource.data.fullName is string
+    && request.resource.data.fullName.size() >= 7
+    && request.resource.data.fullName.size() <= 150
+    && request.resource.data.nameParts is list
+    && request.resource.data.nameParts.size() in [4, 5]
+    && request.resource.data.linkMode in ['self', 'father']
+    && request.resource.data.treePersonId is string
+    && request.resource.data.mappedPersonId == request.resource.data.treePersonId
+    && request.resource.data.mappedPersonName is string
+    && exists(nrMemberPath(request.resource.data.mappedPersonId))
+    && get(nrMemberPath(request.resource.data.mappedPersonId)).data.name
+      == request.resource.data.mappedPersonName
     && request.resource.data.keys().hasOnly([
-      'uid', 'displayName', 'email', 'role', 'createdAt', 'createdAtIso'
+      'uid', 'displayName', 'fullName', 'nameParts',
+      'phoneNumber', 'phoneVerified', 'linkMode',
+      'mappedPersonId', 'mappedPersonName', 'treePersonId',
+      'fatherPersonId', 'nameConfirmed', 'role',
+      'createdAt', 'createdAtIso'
     ]);
   allow update: if nrSignedIn()
     && request.auth.uid == uid
@@ -138,7 +170,10 @@ match /fazara_name_review_audit/{eventId} {
 
 ```text
 function nrStorageSignedIn() {
-  return request.auth != null && request.auth.token.email_verified == true;
+  return request.auth != null && (
+    request.auth.token.phone_number != null
+    || request.auth.token.email_verified == true
+  );
 }
 function nrStorageReviewer() {
   return nrStorageSignedIn()
@@ -162,13 +197,13 @@ match /fazara-review-evidence/{uid}/{allPaths=**} {
 
 ## 4) تعيين أول مسؤول اعتماد
 
-1. افتح الموقع بعد نشر التحديث، وأنشئ حسابًا ببريدك، ثم أكّد البريد وسجّل الدخول.
-2. سيظهر معرّف الحساب داخل رسالة إنشاء الحساب. انسخه.
+1. افتح الموقع بعد نشر التحديث، وأنشئ حسابًا برقم موبايلك، واكتب اسمك الرباعي أو الخماسي واربطه بسجلك أو بسجل والدك في الخريطة.
+2. أكّد رمز SMS ثم سجّل الدخول. سيُنشأ مستند الحساب تلقائيًا في `fazara_review_users`.
 3. افتح Firestore Database ثم مجموعة `fazara_review_users`.
 4. افتح المستند الذي يحمل معرّف حسابك، وغيّر حقل `role` من `member` إلى `admin`.
 5. أعد تسجيل الدخول. سيظهر لك زر «لوحة التقييمات» وصلاحية اعتماد التصحيحات والحالات.
 
-لإضافة مراجع آخر، أنشئ له حسابًا بالطريقة نفسها ثم غيّر قيمة `role` في مستنده إلى `reviewer`. لا تمنح هذه الصلاحية بمجرد إدخال اسم المراجع.
+لإضافة مراجع آخر، اطلب منه التسجيل والتحقق برقم هاتفه وربط اسمه أو اسم والده بسجل في الخريطة، ثم غيّر قيمة `role` في مستنده إلى `reviewer`. لا تمنح هذه الصلاحية بمجرد إدخال الاسم أو الهاتف.
 
 ## 5) المجموعات التي ينشئها النظام
 
@@ -181,7 +216,8 @@ match /fazara-review-evidence/{uid}/{allPaths=**} {
 
 ## تنبيهات مهمة
 
-- تأكيد البريد يثبت أن المستخدم يسيطر على صندوق البريد فقط؛ ولا يثبت أنه من القبيلة أو أن لديه معرفة بالنسب. ترقية الحساب إلى مراجع أو مسؤول يجب أن تتم بعد التحقق الإداري من صاحبه.
+- تأكيد SMS يثبت أن المستخدم يسيطر على رقم الهاتف فقط؛ ولا يثبت أنه من القبيلة أو أن لديه معرفة بالنسب. اختيار الاسم أو الأب من الخريطة والإقرار بصحة الاسم بيانات يصرّح بها المستخدم، ويجب التحقق منها إداريًا عند الحاجة. ترقية الحساب إلى مراجع أو مسؤول يجب أن تتم بعد التحقق الإداري من صاحبه.
+- يُطلب من العضو اسم من أربعة أو خمسة أجزاء، كما يُطلب منه اختيار سجل موجود في الخريطة: سجله هو أو سجل والده. إذا كان السجل المختار غير صحيح، لا تُكمل التسجيل قبل التصحيح الإداري.
 - إذا رُفض طلب تصحيح، يستطيع صاحبه تقديم الطلب مرة أخرى بعد استكمال الدليل؛ أما الطلب المقبول فلا يُعاد فتحه من العضو.
 - لا تغيّر هذه المجموعات أي سجل في `fazara_members` بمجرد التصويت.
 - اعتماد اقتراح الاسم أو الأب قد يطبّق التغيير على سجل الشجرة إذا كان الربط واضحًا وفريدًا. أما المحاور التي لا يقابلها حقل مستقل في بنية الشجرة فتُعتمد كمقترح للمراجعة اليدوية.
