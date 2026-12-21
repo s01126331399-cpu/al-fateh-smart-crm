@@ -1275,10 +1275,6 @@ import {
     const action = button.dataset.nrAction;
     if (action === "google-signin") {
       try {
-        if (!entrySelection || !entrySelection.personId || !getPerson(entrySelection.personId)) {
-          showModal("اختار اسمك من الشجرة أولًا", "", '<div class="nr-notice">ارجع لبوابة الموقع وابحث عن اسمك وحدد السجل الصحيح، ثم اضغط تسجيل Google.</div>');
-          return;
-        }
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
         const result = await signInWithPopup(auth, provider);
@@ -1287,6 +1283,13 @@ import {
         const profileRef = doc(db, COL.users, user.uid);
         const existing = await getDoc(profileRef);
         if (!existing.exists()) {
+          if (!entrySelection || !entrySelection.personId || !getPerson(entrySelection.personId)) {
+            await signOut(auth);
+            state.user = null;
+            state.profile = null;
+            showModal("اختار اسمك من الشجرة أولًا", "", '<div class="nr-notice">حساب Google جديد يحتاج إلى اختيار اسمك الموجود في الخريطة أو اسم والدك من بوابة الموقع قبل إنشاء ملف العضو.</div>');
+            return;
+          }
           const person = getPerson(entrySelection.personId);
           if (!person) throw new Error("الاسم المختار لم يعد موجودًا في الشجرة. حدّث الصفحة وأعد الاختيار.");
           const profile = { uid: user.uid, displayName: user.displayName || person.name, fullName: user.displayName || person.name, email: user.email, googleVerified: true, phoneVerified: false, linkMode: "self", mappedPersonId: String(person.id), mappedPersonName: String(person.name), treePersonId: String(person.id), fatherPersonId: "", linkStatus: "linked", nameConfirmed: true, role: "member", authProvider: "google", createdAt: serverTimestamp(), createdAtIso: new Date().toISOString() };
