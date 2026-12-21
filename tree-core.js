@@ -397,8 +397,8 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       // Show two additional descendant generations by default, while keeping
       // distant branches collapsible for large families.
-      const open = context.openAllByDefault || context.focusPathIds.has(person.id) ||
-        depth <= 2 || (descendantDepth !== undefined && descendantDepth <= 4);
+      const open = context.focusPathIds.has(person.id) ||
+        (descendantDepth !== undefined && descendantDepth <= 2);
       const card = renderKinshipCard(person, context, relation, children.length > 0, open, false);
       const childrenHtml = children.length ? `
         <div class="children-stack" ${open?'':'hidden'}>
@@ -454,7 +454,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const familyCount = countKinshipSubtree(branchRoot.id, childrenMap);
       const context = {
         focus,parent,branchRoot,childrenMap,pathUp,pathIndexById,focusPathIds,
-        descendantDepths,siblingIds,uncleIds,openAllByDefault:familyCount<=70
+        descendantDepths,siblingIds,uncleIds,openAllByDefault:false
       };
       const ancestorsHtml = ancestorsAboveRoot.length ? `
         <div class="kinship-ancestor-area">
@@ -466,8 +466,8 @@ const LINEAGE_77 = window.LINEAGE_77;
               </button>`).join('<span class="kinship-ancestor-arrow" aria-hidden="true">←</span>')}
           </div>
         </div>` : '';
-      const openAllButton = familyCount > 70
-        ? '<button type="button" class="kinship-open-all" data-kin-open-all>فتح جميع الفروع</button>'
+      const openAllButton = familyCount > 24
+        ? '<button type="button" class="kinship-open-all" data-kin-open-all>فتح كل الفروع (' + familyCount.toLocaleString('ar-EG') + ')</button>'
         : '';
       const rootChildren = childrenMap.get(branchRoot.id) || [];
       const rootCard = renderKinshipCard(branchRoot, context, 'الأصل المشترك', rootChildren.length > 0, true, true);
@@ -907,7 +907,9 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const root = document.getElementById('fluidTreeRoot');
-        const focusCard = root?.querySelector('.focus-hero-card') ||
+        const focusCard = root?.querySelector('.kinship-current-person .kinship-selected-card') ||
+          root?.querySelector('.kinship-selected-card') ||
+          root?.querySelector('.focus-hero-card') ||
           root?.querySelector('[data-tree-member="' + CSS.escape(String(person.id)) + '"]');
         (focusCard || document.querySelector('.tree-canvas') || document.getElementById('treeStage'))
           ?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
