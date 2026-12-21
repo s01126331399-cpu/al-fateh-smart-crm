@@ -66,18 +66,34 @@ service cloud.firestore {
     // Public tree reads are retained so the family tree remains viewable.
     // Canonical family-tree writes are restricted to the manually appointed admin.
     match /fazara_members/{personId} {
-      allow read: if true;
+      // Public queries succeed only after the migration has removed every private field.
+      // The admin can still read the legacy records to run the migration.
+      allow read: if admin()
+        || resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'role']);
+      allow delete: if admin();
+    }
+
+    // Contact fields, notes, and other non-genealogy fields live here.
+    // Members may read only the record linked to their own verified tree profile.
+    match /fazara_member_private/{personId} {
+      allow get: if admin()
+        || (hasLinkedProfile()
+          && get(reviewUserPath(request.auth.uid)).data.treePersonId == personId);
+      allow list: if admin();
       allow create, update, delete: if admin();
     }
 
-    // Public activity history remains readable. Only the admin can append or alter it.
+    // These historical collections may contain contact details in older records.
+    // Reads are limited to linked reviewers and admins.
     match /fazara_logs/{logId} {
-      allow read: if true;
+      allow read: if reviewer();
       allow create, update, delete: if admin();
     }
 
     match /fazara_audit_events/{eventId} {
-      allow read: if true;
+      allow read: if reviewer();
       allow create, update, delete: if admin();
     }
 
