@@ -199,6 +199,7 @@ import {
   }
 
   function closeModal() {
+    clearRecaptchaVerifier();
     const overlay = $("#nameReviewOverlay");
     if (overlay) overlay.classList.add("hidden");
     document.body.classList.remove("nr-lock-scroll");
@@ -1006,6 +1007,16 @@ import {
     const action = button.dataset.nrAction;
     if (action === "auth-mode") {
       authScreen(button.dataset.mode === "register" ? "register" : "login");
+    } else if (action === "map-select") {
+      updateMapSelection(button.dataset.person);
+    } else if (action === "resend-otp") {
+      if (pendingPhoneFlow) await requestSmsCode(pendingPhoneFlow.phone, pendingPhoneFlow.mode, pendingPhoneFlow.draft);
+    } else if (action === "go-own-tree") {
+      await redirectToOwnTree();
+    } else if (action === "start-linked-review") {
+      if (state.profile && state.profile.treePersonId) await openPerson(state.profile.treePersonId, "name");
+    } else if (action === "hide-login-notice") {
+      $("#nrPostLoginNotice")?.classList.add("hidden");
     } else if (action === "field") {
       state.field = button.dataset.field;
       await loadPersonData();
@@ -1018,23 +1029,20 @@ import {
       await openPerson(button.dataset.person, "name");
     } else if (action === "correction-accept") {
       try { await handleCorrection(button.dataset.correction, "accepted"); }
-      catch (error) { renderDashboard(); showModal("تعذر اعتماد الطلب", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
+      catch (error) { showModal("تعذر اعتماد الطلب", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
     } else if (action === "correction-reject") {
       try { await handleCorrection(button.dataset.correction, "rejected"); }
-      catch (error) { renderDashboard(); showModal("تعذر رفض الطلب", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
+      catch (error) { showModal("تعذر رفض الطلب", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
     } else if (action === "status-save") {
       try { await changePersonStatus(button.dataset.person); }
-      catch (error) { renderDashboard(); showModal("تعذر حفظ الحالة", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
+      catch (error) { showModal("تعذر حفظ الحالة", "", '<div class="nr-notice">' + esc(friendlyError(error)) + '</div>'); }
     } else if (action === "signout") {
+      clearRecaptchaVerifier();
       await signOut(auth);
       state.profile = null;
       state.user = null;
+      $("#nrPostLoginNotice")?.classList.add("hidden");
       authScreen("login", "تم تسجيل الخروج.");
-    } else if (action === "open-tree-help") {
-      closeModal();
-      const target = document.getElementById("treeSearch");
-      if (target) target.focus();
-      alert("اضغط اسم أي فرد في الشجرة، ثم اختر «تقييم» من الإجراءات التي تظهر على بطاقته.");
     }
   }
 
