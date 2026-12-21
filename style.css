@@ -5224,3 +5224,155 @@ body .children-stack{border-color:#a5c9eb!important}
 @media(max-width:640px){
   .directory-open-tree{min-height:36px;font-size:12px}
 }
+
+
+/* Smart person-focused family tree: readable cards, clear focus and balanced relatives. */
+#fluidTreeRoot.kinship-focus-root {
+  align-items: center !important;
+  width: max-content !important;
+  min-width: 100% !important;
+  gap: 18px !important;
+}
+.kinship-family-panel {
+  width: min(960px, calc(100vw - 44px));
+  max-width: 960px;
+  box-sizing: border-box;
+  direction: rtl;
+  padding: 12px 16px;
+  border: 1px solid #c8dced;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255,255,255,.98), rgba(239,248,255,.96));
+  box-shadow: 0 6px 20px rgba(39,84,125,.08);
+  text-align: right;
+}
+.kinship-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.kinship-panel-head h3 { margin: 0 0 3px; color: #1e4770; font-size: 15px; }
+.kinship-panel-head p { margin: 0; color: #59728c; font-size: 11px; }
+.kinship-member-count {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #e6f4ff;
+  color: #185b88;
+  border: 1px solid #c6e4f8;
+  font-size: 10px;
+  font-weight: 800;
+}
+.kinship-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+  color: #55718a;
+  font-size: 10px;
+}
+.kinship-open-all {
+  border: 1px solid #8bc5e8;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: #edf8ff;
+  color: #155b87;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.kinship-root-branch { margin-top: 2px; }
+.kinship-focus-root .kinship-tree-card {
+  width: clamp(132px, 12vw, 176px) !important;
+  min-width: clamp(132px, 12vw, 176px) !important;
+  max-width: 176px !important;
+  min-height: 44px;
+  padding: 8px 10px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #c5d9e9 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 3px 10px rgba(37,75,110,.10) !important;
+}
+.kinship-focus-root .kinship-tree-card .p-name {
+  display: block !important;
+  max-width: 154px !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  color: #244b6c !important;
+}
+.kinship-focus-root .kinship-selected-card {
+  border: 2px solid #d7a943 !important;
+  background: linear-gradient(145deg, #fff9e9, #e9f7ff) !important;
+  box-shadow: 0 0 0 4px rgba(215,169,67,.16), 0 7px 18px rgba(35,85,125,.14) !important;
+}
+.kinship-focus-root .kinship-selected-card .p-name {
+  color: #123f61 !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+.kinship-relation-label {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf5fb;
+  color: #52718c;
+  font-size: 9px;
+  font-weight: 800;
+}
+.kinship-focus-root .kinship-selected-card .kinship-relation-label {
+  background: #fff0c7;
+  color: #805a13;
+}
+.kinship-focus-root .branch-level,
+.kinship-focus-root .whole-tree-branches {
+  gap: clamp(8px, 1vw, 16px) !important;
+  padding-top: 28px !important;
+}
+.kinship-focus-root .branch-node > .children-stack {
+  margin-top: 3px !important;
+  padding-top: 18px !important;
+}
+.kinship-focus-root .kinship-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  margin-top: 4px;
+  border: 1px solid #9ccbe6;
+  border-radius: 50%;
+  background: #eff9ff;
+  color: #17638f;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.kinship-family-note {
+  margin: 4px 0 12px;
+  color: #71869a;
+  font-size: 10px;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .kinship-family-panel { width: calc(100vw - 26px); padding: 10px; }
+  .kinship-panel-head h3 { font-size: 13px; }
+  .kinship-focus-root .kinship-tree-card {
+    width: 126px !important;
+    min-width: 126px !important;
+    max-width: 126px !important;
+    padding: 7px 8px !important;
+  }
+  .kinship-focus-root .kinship-tree-card .p-name { font-size: 11px !important; max-width: 108px !important; }
+  .kinship-focus-root .kinship-selected-card .p-name { font-size: 12px !important; }
+  .kinship-focus-root .branch-level,
+  .kinship-focus-root .whole-tree-branches { gap: 6px !important; padding-top: 24px !important; }
+}
