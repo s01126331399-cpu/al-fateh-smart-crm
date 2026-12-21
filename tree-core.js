@@ -121,7 +121,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const latest = logs.find(l => (l.type === 'add' || l.type === 'edit') && l.target === name);
       return latest ? (latest.type === 'add' ? ' recent-added' : ' recent-edited') : '';
     }
-    function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded, displayNameOverride = '') {
+    function renderPersonCard(m, colorClass, roleClass, isRoot, childCount, isExpanded, displayNameOverride = '', directoryMode = false) {
       const changeClass = recentChangeClass(m.name); 
       const quickActions = (id) => '<div class="smart-card-actions" data-smart-actions="'+id+'"><button type="button" class="smart-action-edit" data-edit="'+id+'" aria-label="تعديل" title="تعديل">✎</button><button type="button" class="smart-action-delete" data-del="'+id+'" aria-label="حذف" title="حذف">×</button><button type="button" class="smart-action-sibling" data-inline-open-add="'+id+'" data-inline-kind="sibling" aria-label="إضافة أخ" title="إضافة أخ">أخ</button><button type="button" class="smart-action-child" data-inline-open-add="'+id+'" data-inline-kind="child" aria-label="إضافة ابن" title="إضافة ابن">ابن</button></div>';
 
@@ -139,7 +139,7 @@ const LINEAGE_77 = window.LINEAGE_77;
         if (hasPhone) metaParts.push('📞 ' + m.phone);
         if (hasAddr) metaParts.push('📍 ' + m.address);
         const displayName = cardDisplayName;
-        const clickAttr = childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`;
+        const clickAttr = directoryMode ? '' : (childCount > 0 ? `data-toggle-branch="${m.id}"` : `data-edit="${m.id}"`);
         return `
           <div class="mini-chip ${isRoot ? 'root-style' : ''} ${m.isMe ? 'me-highlight' : ''}${changeClass}">
             <div class="mini-chip-main" ${clickAttr} title="${esc(m.name)}">
@@ -965,7 +965,7 @@ const LINEAGE_77 = window.LINEAGE_77;
       const avs = ['av-teal','av-amber','av-sky','av-indigo','av-rose'];
       grid.innerHTML = list.map((member, idx) => {
         const displayName = displayNames.get(String(member.id)) || member.name;
-        const card = renderPersonCard(member, avs[idx % avs.length], 'role-indigo', false, 0, false, displayName);
+        const card = renderPersonCard(member, avs[idx % avs.length], 'role-indigo', false, 0, false, displayName, true);
         return '<div class="directory-member-entry" data-directory-member-id="' + esc(member.id) + '" tabindex="0" role="group" aria-label="فتح شجرة ' + esc(displayName) + '">' +
           card +
           '<button type="button" class="directory-open-tree" data-directory-open-tree="' + esc(member.id) + '">عرض فرعه في الشجرة <span aria-hidden="true">↗</span></button>' +
