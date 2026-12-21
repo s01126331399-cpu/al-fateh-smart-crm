@@ -15,9 +15,10 @@
     const children = list.filter(m => m.parentId === person.id);
     const siblings = person.parentId ? list.filter(m => m.parentId === person.parentId && m.id !== person.id) : [];
     const row = (label,value) => value ? '<div class="member-detail-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>' : '';
-    const phone = String(person.phone || '').trim();
+    const privateInfo = typeof window.getPrivateMemberFields === 'function' ? window.getPrivateMemberFields(person.id) : {};
+    const phone = String(privateInfo.phone || '').trim();
     body.innerHTML = '<div class="member-detail-name">'+esc(person.name)+'</div>'+
-      '<div class="member-detail-facts">'+row('الاسم الكامل',person.name)+row('الأب / الأصل',parent ? parent.name : 'الجذر الأعلى')+row('الصفة',person.role)+row('الهاتف',phone)+row('العنوان',person.address)+row('ملاحظات',person.note)+row('عدد الأبناء',children.length)+row('الإخوة',siblings.length)+'</div>'+
+      '<div class="member-detail-facts">'+row('الاسم الكامل',person.name)+row('الأب / الأصل',parent ? parent.name : 'الجذر الأعلى')+row('الصفة',person.role)+row('الهاتف',phone)+row('العنوان',privateInfo.address)+row('ملاحظات',privateInfo.note)+row('عدد الأبناء',children.length)+row('الإخوة',siblings.length)+'</div>'+
       (phone ? '<a class="member-detail-call" href="tel:'+esc(phone)+'">📞 اتصال مباشر</a>' : '')+
       '<div class="member-detail-relatives">'+(children.length ? '<h3>الأبناء</h3><div class="member-detail-chips">'+children.slice(0,60).map(m=>'<button type="button" data-detail-relative="'+esc(m.id)+'">'+esc(m.name)+'</button>').join('')+'</div>' : '')+
       (siblings.length ? '<h3>الإخوة</h3><div class="member-detail-chips">'+siblings.slice(0,60).map(m=>'<button type="button" data-detail-relative="'+esc(m.id)+'">'+esc(m.name)+'</button>').join('')+'</div>' : '')+'</div>';
