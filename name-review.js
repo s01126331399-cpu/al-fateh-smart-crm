@@ -486,8 +486,7 @@ import {
       currentValueSnapshot: getPersonContext(state.person.id).values[state.field],
       reviewerUid: state.user.uid,
       reviewerName: state.profile.displayName || state.user.displayName || state.user.email,
-      reviewerEmail: state.user.email || "",
-      vote: vote.value,
+            vote: vote.value,
       comment,
       suggestedValue: vote.value === "incorrect" ? suggestedValue : "",
       reason: vote.value === "incorrect" ? reason : "",
@@ -663,7 +662,7 @@ import {
       disputed: state.dashboardRows.filter(row => row.counts.incorrect > 0).length,
       pending: pending.length
     };
-    const list = rows.slice(0, 250).map(row => {
+    const list = rows.map(row => {
       const status = STATUS.find(item => item.id === row.status.status) || STATUS[0];
       return '<button type="button" class="nr-dashboard-row" data-nr-action="dashboard-person" data-person="' + esc(row.person.id) + '">' +
         '<span><b>' + esc(row.person.name) + '</b><small>' + esc(row.person.id) + '</small></span>' +
@@ -672,7 +671,7 @@ import {
         (row.pending ? '<span class="nr-pending-count">' + row.pending + ' طلب</span>' : '') +
       '</button>';
     }).join("");
-    const correctionList = pending.slice(0, 100).map(item =>
+    const correctionList = pending.map(item =>
       '<div class="nr-correction-row"><div><b>' + esc(item.personNameSnapshot || item.personId) + ' · ' + esc(item.fieldTitle || fieldTitle(item.fieldKey)) + '</b><small>من: ' + esc(item.proposerName || "عضو") + '</small><p><del>' + esc(item.oldValue || "") + '</del> ← <strong>' + esc(item.proposedValue || "") + '</strong></p><small>' + esc(item.reason || "") + '</small></div>' +
       (isAdmin() ? '<div class="nr-correction-actions"><button data-nr-action="correction-accept" data-correction="' + esc(item.id) + '" class="nr-approve">اعتماد</button><button data-nr-action="correction-reject" data-correction="' + esc(item.id) + '" class="nr-reject">رفض</button></div>' : '<span class="nr-muted">بانتظار المسؤول</span>') +
       '</div>'
