@@ -761,12 +761,12 @@ const LINEAGE_77 = window.LINEAGE_77;
 
       const normalizeText = value => String(value || '')
         .normalize('NFKC')
-        .replace(/[\\u064B-\\u065F\\u0670]/g, '')
+        .replace(/[\u064B-\u065F\u0670]/g, '')
         .replace(/[أإآ]/g, 'ا')
         .replace(/ى/g, 'ي')
         .replace(/ة/g, 'ه')
         .replace(/[ـ]/g, '')
-        .replace(/\\s+/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim()
         .toLocaleLowerCase('ar');
 
