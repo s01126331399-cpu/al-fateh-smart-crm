@@ -12,7 +12,7 @@
     else {
       const authBtn = document.getElementById("reviewAuthBtn");
       if (authBtn) authBtn.click();
-      else alert("تعديل الشجرة متاح بعد تسجيل الدخول برقم الهاتف.");
+      else alert("تعديل شجرة النسب متاح للمسؤول المعتمد فقط.");
     }
   };
   const block = event => {
@@ -50,7 +50,7 @@
   document.head.appendChild(style);
   const notice = document.createElement("div");
   notice.id = "fazaraReadOnlyNotice";
-  notice.textContent = "🔒 الموقع للعرض والبحث فقط. لتقييم الأسماء أو إضافة/تعديل/حذف أي بيانات، سجّل الدخول برقم الهاتف من زر «دخول بالموبايل».";
+  notice.textContent = "🔒 عرض الشجرة والبحث متاحان للجميع. تقييم الأسماء وطلبات التصحيح بعد توثيق رقم الموبايل. تعديل بيانات النسب للمسؤول المعتمد فقط.";
   const main = document.querySelector("main.container");
   if (main) main.parentNode.insertBefore(notice, main);
   const sync = () => document.body.classList.toggle("fazara-edit-authenticated", canEdit());
