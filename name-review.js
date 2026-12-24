@@ -620,8 +620,8 @@ import {
         '<button type="button" class="' + (createMode ? "active" : "") + '" data-nr-action="auth-mode" data-mode="register">حساب جديد</button>' +
       '</div>' +
       (message ? '<div class="nr-notice">' + esc(message) + '</div>' : '') +
-      '<button type="button" class="nr-primary nr-google-login" data-nr-action="google-signin">الدخول باستخدام Google</button><p class="nr-muted">تسجيل Google مجاني ولا يستهلك رسائل SMS. بعد الدخول يلزم ربط حسابك باسم موجود في الشجرة.</p>
-      <form id="nrAuthForm" class="nr-form" novalidate>' +
+      '<button type="button" class="nr-primary nr-google-login" data-nr-action="google-signin">الدخول باستخدام Google</button><p class="nr-muted">تسجيل Google مجاني ولا يستهلك رسائل SMS. بعد الدخول يلزم ربط حسابك باسم موجود في الشجرة.</p>' +
+      '<form id="nrAuthForm" class="nr-form" novalidate>' +
         (createMode ?
           '<label>الاسم الرباعي أو الخماسي بالكامل<input name="fullName" required maxlength="150" autocomplete="name" value="' + esc(registrationDraft ? registrationDraft.fullName : "") + '" placeholder="مثال: محمد أحمد سليمان رمضان"></label>' +
           '<div class="nr-name-warning"><b>تأكيد صحة الاسم</b><span>اكتب اسمك من 4 أو 5 أسماء كما تعرفه بدقة. لا تستخدم اسمًا مختصرًا أو اسم شخص آخر.</span></div>' +
