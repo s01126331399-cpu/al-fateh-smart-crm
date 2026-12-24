@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<link rel="stylesheet" href="fazara-ui-fix.css?v=20261224-1">
   <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,8 +14,74 @@
   <link rel="icon" type="image/webp" href="assets/fazara-logo.webp" />
 
   <link rel="stylesheet" href="style.css?v=20261221-fazara-ui-fix1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="fazara-ui-fix.css?v=20261224-1" />
+  <style id="fazara-inline-fixes">
+    html, body, button, input, select, textarea {
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    html, body { min-height: 100vh; }
+    body { padding-bottom: 84px !important; }
+    nav.bottom-nav.no-print {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      z-index: 900 !important;
+    }
+    #fabAddPerson.fab-gold {
+      bottom: 78px !important;
+      left: 14px !important;
+      right: auto !important;
+      z-index: 910 !important;
+    }
+    select#treePrintSize {
+      width: auto !important;
+      min-width: 96px !important;
+      max-width: 140px !important;
+      display: inline-block !important;
+    }
+    #searchResultsBox {
+      max-width: min(560px, 94vw);
+      line-height: 1.7;
+    }
+    #onboardOverlay .onboard-card {
+      position: relative;
+    }
+    .onboard-close-x {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #fff;
+      color: #0f172a;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+    .onboard-close-x:hover { background: #f1f5f9; }
+    .log-empty-note {
+      text-align: center;
+      padding: 20px 14px;
+      color: #64748b;
+      font-size: 13px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      margin: 8px 0;
+    }
+  </style>
 </head>
-  <script src="fazara-view-persist.js?v=20261224-1" defer></script>
 <body>
 
   <header>
@@ -138,7 +203,7 @@
         <button id="zoomInBtn" type="button" class="side-ctrl-btn" title="تكبير">+</button>
         <button id="zoomFocusBtn" type="button" class="side-ctrl-btn" title="تركيز وتكبير على الشخص المحدد">◎</button>
         <button id="radGoMe" type="button" class="side-ctrl-btn" title="العودة إلى سليمان رمضان">⌂</button>
-        <button id="radGoRoot" type="button" class="side-ctrl-btn" title="الجذر الأعلى: سيف الدين">♛</button>
+        <button id="radGoRoot" type="button" class="side-ctrl-btn" title="الجذر الأعلى: سيف الدين" aria-label="الجذر الأعلى"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2 2-9 4.5 4L12 5l2.5 6L19 7l2 9H3Z"/></svg></button>
       </div>
 
 
@@ -743,7 +808,7 @@
   </script>
 
   <a class="donation-fab no-print" href="https://wa.me/201011050361?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%AF%D8%B9%D9%85%20%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B4%D8%AC%D8%B1%D8%A9%20%D9%82%D8%A8%D9%8A%D9%84%D8%A9%20%D9%81%D8%B2%D8%A7%D8%B1%D8%A9" target="_blank" rel="noopener" aria-label="تبرع لدعم تصميم الموقع">💚 دعم وتبرع لتطوير الموقع<br><small>إنستاباي أو محفظة · 01011050361</small></a>
-  <style>.donation-fab{position:fixed;right:14px;bottom:88px;z-index:37;display:block;text-align:center;text-decoration:none;color:#123b2e;background:linear-gradient(135deg,#d1fae5,#6ee7b7);border:1px solid #34d399;border-radius:16px;padding:9px 13px;font-weight:800;font-size:12px;box-shadow:0 6px 20px #0004}.donation-fab small{font-size:10px;font-weight:700}.donation-fab:hover{filter:brightness(1.05)}@media(max-width:600px){.donation-fab{right:8px;bottom:82px;padding:7px 9px;font-size:11px}}</style>
+  <style>.donation-fab{position:fixed;right:14px;bottom:78px;z-index:910;display:block;text-align:center;text-decoration:none;color:#123b2e;background:linear-gradient(135deg,#d1fae5,#6ee7b7);border:1px solid #34d399;border-radius:999px;padding:6px 12px;font-weight:700;font-size:11px;line-height:1.25;max-width:calc(100vw - 110px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.16)}.donation-fab small{font-size:9.5px;font-weight:600}.donation-fab:hover{filter:brightness(1.05)}@media(max-width:600px){.donation-fab{right:8px;bottom:76px;padding:5px 10px;font-size:10.5px}}</style>
 
   <button type="button" id="fabAddPerson" class="fab-gold no-print">
     <span style="font-size:17px; line-height:1;">+</span>
@@ -780,6 +845,7 @@
   <!-- Welcome Onboarding Modal (opens on first visit to ask full info & jump directly to user's name!) -->
   <div id="onboardOverlay" class="onboard-bg hidden no-print">
     <div class="onboard-card">
+      <button type="button" class="onboard-close-x" aria-label="إغلاق" onclick="document.getElementById('obSkipBtn')?.click()">×</button>
       <div class="onboard-logo" style="width:112px;height:82px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;overflow:hidden;"><img src="assets/fazara-logo.webp" alt="شعار فزارة" style="width:100%;height:100%;object-fit:contain;" /></div>
       <div class="onboard-title">أهلًا بك في شجرة قبيلة فزارة</div>
       <div class="onboard-sub">اختر اسمك الموجود في الشجرة لفتح فرعك. إنشاء الحساب وتأكيد رقم الهاتف يتم من زر «دخول بالموبايل».</div>
@@ -885,7 +951,7 @@
   <script type="module">
   // Load the account/auth module with explicit diagnostics so import/runtime failures
   // never masquerade as a generic "not loaded" button message.
-  import("./name-review.js?v=20261221-auth-diagnostic3")
+  import("./name-review.js?v=20261224-auth-fix4")
     .then(() => {
       window.dispatchEvent(new CustomEvent("fazara-auth-module-ready"));
       console.info("[Fazara] name-review module loaded");
@@ -903,5 +969,41 @@
     });
 </script>
   <script src="tree-edit-auth-guard.js?v=20261221-security-final2"></script>
+  <script>
+    (function () {
+      const VIEW_KEY = "fazara_saved_tree_view";
+      function attachViewPersistence() {
+        const sel = document.getElementById("single-tree-view");
+        if (!sel || sel.dataset.persistBound) return;
+        sel.dataset.persistBound = "1";
+        const saved = localStorage.getItem(VIEW_KEY);
+        if (saved && Array.from(sel.options).some(o => o.value === saved) && sel.value !== saved) {
+          sel.value = saved;
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        sel.addEventListener("change", () => localStorage.setItem(VIEW_KEY, sel.value));
+      }
+      function ensureEmptyLogs() {
+        [["logsList", "لا توجد تعديلات مسجّلة حاليًا."], ["auditEventsList", "لا توجد أحداث تدقيق مسجّلة حاليًا."]].forEach(([id, msg]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (!el.textContent.trim() && !el.querySelector(".log-empty-note")) {
+            el.innerHTML = '<div class="log-empty-note">' + msg + '</div>';
+          }
+        });
+      }
+      window.addEventListener("load", () => {
+        setTimeout(attachViewPersistence, 600);
+        setTimeout(ensureEmptyLogs, 900);
+      });
+      document.querySelectorAll('[data-bnav="tree"]').forEach(btn => {
+        btn.addEventListener("click", () => setTimeout(attachViewPersistence, 120));
+      });
+      document.querySelectorAll('[data-bnav="logs"]').forEach(btn => {
+        btn.addEventListener("click", () => setTimeout(ensureEmptyLogs, 150));
+      });
+    })();
+  </script>
+  <script src="fazara-view-persist.js?v=20261224-1" defer></script>
 </body>
 </html>
